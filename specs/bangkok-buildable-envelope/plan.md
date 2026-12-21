@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 2/11 slices complete · **Status:** building S0-S5 (overnight run, stops at C2) · **Part:** single
+**Progress:** 3/11 slices complete · **Status:** building S0-S5 (overnight run, stops at C2) · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -45,7 +45,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | # | Slice | What it delivers (end-to-end) | Blocked by | Agents | Status |
 |---|-------|-------------------------------|------------|--------|--------|
 | S0 | Scaffold | Vite + React + TS app that builds, with test runners and the core geo helpers | None | builder, validator | [x] |
-| S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [wip] |
+| S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [x] |
 | S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [x] |
 | S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [wip] |
 | S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [] |
