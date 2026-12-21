@@ -1,0 +1,368 @@
+<!-- Source: github.com/disler/planf3, .claude/skills/planf3/SKILL.md ("Plan Template"), commit f34b7ba5ff8167ef6283791763f4b578bfb3a2c0, MIT License. Placeholder figures removed. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: Bangkok buildable envelope tool (zone ย.10-7)</title>
+<style>
+  body { font: 15px/1.55 -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; color: #1d2433; background: #f6f7f9; margin: 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; background: #fff; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 36px 0 10px; border-bottom: 1px solid #e3e6eb; padding-bottom: 4px; }
+  h3 { font-size: 16px; margin: 22px 0 6px; }
+  h4 { font-size: 14px; margin: 14px 0 4px; color: #3a4459; }
+  code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+  .status { background: #e6f0ff; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+  .tag.existing { background: #e8e8e8; } .tag.new { background: #dff5e3; }
+  .phase { border: 1px solid #e3e6eb; border-radius: 8px; padding: 6px 16px 12px; margin: 14px 0; }
+  .loop { background: #fff7e0; border-left: 3px solid #e0a800; padding: 6px 10px; margin-top: 10px; font-size: 13px; }
+  .checklist { list-style: none; padding-left: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #e3e6eb; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f8; }
+  details { margin: 6px 0; } summary { cursor: pointer; font-weight: 600; }
+  .qa-answer { margin: 4px 0 10px 16px; }
+  .meta dl { display: grid; grid-template-columns: 120px 1fr; gap: 2px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== HEADER + UPDATABLE METADATA ===== -->
+  <header>
+    <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
+    <p><strong>Progress:</strong> 0/11 slices complete · <strong>Status:</strong> ready to build (waiting for candidate approval) · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <details class="meta">
+      <summary>Metadata</summary>
+      <dl>
+        <dt>created</dt>      <dd>2026-12-22T03:15+05:30</dd>
+        <dt>modified</dt>     <dd>2026-12-22T03:15+05:30</dd>
+        <dt>commits</dt>      <dd>none yet</dd>
+        <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
+        <dt>session id</dt>      <dd>the session that called start_assignment</dd>
+        <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
+        <dt>forward refs</dt> <dd><code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></dd>
+      </dl>
+    </details>
+  </header>
+
+  <!-- ===== PURPOSE / PROBLEM / SOLUTION ===== -->
+  <section id="purpose">
+    <h2>Purpose</h2>
+    <p>Build the General Machines take-home tool. A developer draws a plot in Asok / Phrom Phong, marks the road it faces, picks condo, hotel or office, and sees the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it. The deadline is 2026-12-24 01:44 IST and the submit target is 2026-12-23 23:44 IST.</p>
+  </section>
+
+  <section id="problem">
+    <h2>Problem</h2>
+    <p>The answer to "what can I build here" depends on zone rules (2013 Bangkok plan, zone ย.10, art. 17: FAR 8, OSR 4%, planting 50% of open space, hotel and office limits by road width and station distance) and on national rules (Reg 55: setbacks, the 2x road-height plane; Reg 33: the 23 m high-rise class, 10 m road, 12 m frontage, 6 m setbacks, FAR 10 cap). These rules sit in Thai documents. The brief requires any plot shape, accurate geometry, the real site in 3D, live updates, and a client-ready finish.</p>
+  </section>
+
+  <section id="solution">
+    <h2>Solution</h2>
+    <p>A static Vite + React + TypeScript site. A pure TypeScript core turns the plot, the road edges, the type and the rule data (each value with its clause) into a stepped envelope (1 m height bands with per-edge setbacks via Clipper2) and designs A (low-rise under 23 m) and B (high-rise). MapLibre renders it over OpenFreeMap tiles among the context buildings, roads and stations from a static Overture/OSM extract. The site deploys on Cloudflare Pages, and the code sits in a public GitHub repo, both after candidate approval.</p>
+    <table>
+      <tr><th>Checkpoint</th><th>When</th><th>What</th></tr>
+      <tr><td>C1</td><td>now</td><td>Plan approval, including dependency list D1</td></tr>
+      <tr><td>C2</td><td>22 Dec 09:30 IST</td><td>Morning review of overnight slices S0-S4</td></tr>
+      <tr><td>C3</td><td>before S7</td><td>Approval to create the repo, push and deploy</td></tr>
+      <tr><td>C4</td><td>23 Dec 12:00 IST</td><td>Go / no-go for the photoreal stretch S9</td></tr>
+      <tr><td>C5</td><td>23 Dec 18:00 IST</td><td>Code freeze</td></tr>
+      <tr><td>C6</td><td>before submit</td><td>Candidate reviews every submit_application field</td></tr>
+    </table>
+  </section>
+
+  <!-- ===== RELEVANT FILES ===== -->
+  <section id="files" class="files">
+    <h2>Relevant Files</h2>
+
+    <h3>Existing Files</h3>
+    <ul>
+      <li><span class="tag existing">existing</span> <code>context/full-brief.md</code> — source of truth for the task</li>
+      <li><span class="tag existing">existing</span> <code>DECISIONS.md</code> — dated decision log, every build-time call goes here</li>
+      <li><span class="tag existing">existing</span> <code>.gitignore</code> — keep <code>.secrets/</code>, add <code>.venv/</code>, <code>dist/</code>, <code>e2e/screenshots/</code></li>
+      <li><span class="tag existing">existing</span> <code>specs/bangkok-buildable-envelope/research/*.md</code> — zoning, building code, site and stack digests</li>
+      <li><span class="tag existing">existing</span> <code>specs/bangkok-buildable-envelope/research/sources/*.txt</code> — clause texts of the 2013 plan, Reg 55, Reg 33</li>
+    </ul>
+
+    <h3>New Files</h3>
+    <ul>
+      <li><span class="tag new">new</span> <code>package.json, vite.config.ts, tsconfig*.json, playwright.config.ts, index.html</code> — S0 scaffold</li>
+      <li><span class="tag new">new</span> <code>src/core/**</code> — S0 geo helpers, S3 rules and envelope, S4 designs and checklist</li>
+      <li><span class="tag new">new</span> <code>src/map/**, src/ui/**, src/state/**, src/App.tsx</code> — S1, S5, S6, S8</li>
+      <li><span class="tag new">new</span> <code>scripts/data/**, public/data/**</code> — S2 site data and provenance</li>
+      <li><span class="tag new">new</span> <code>e2e/*.spec.ts</code> — S1, S5, S6, S8 browser tests with screenshots</li>
+      <li><span class="tag new">new</span> <code>README.md, submission/*.md</code> — S10 fact pack and checklist</li>
+    </ul>
+  </section>
+
+  <!-- ===== IMPLEMENTATION PHASES ===== -->
+  <section id="phases">
+    <h2>Implementation Phases</h2>
+    <p><strong>IMPORTANT:</strong> Execute every phase and task step by step, in order, top to bottom. Phases marked parallel may run at the same time when their dependencies are met.</p>
+    <p>Status markers: <code>[]</code> idle · <code>[wip]</code> in progress · <code>[x]</code> complete · <code>[f]</code> failed. All start as <code>[]</code>; the Build Plan workflow updates them as it works.</p>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S0: Scaffold</h3>
+      <p>Blocked by: none. Tier: balanced. Parallel with S2.</p>
+      <h4>1. Build the app shell</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Vite + React + TS app with the D1 dependencies and npm scripts dev, build, typecheck, test, e2e</li>
+        <li><code class="status">[]</code> <code>src/core/geo/projection.ts</code> (local equirectangular) and <code>units.ts</code> (m² to rai-ngan-wah)</li>
+        <li><code class="status">[]</code> Update <code>.gitignore</code></li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Vitest: projection round-trip &lt; 1 cm at 1 km, a 40 × 60 m rectangle reads 2,400 m² ± 1, 2,400 m² reads 1 rai 2 ngan 0 wah².</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; git check-ignore .secrets/access-key</code> — scaffold builds, helpers are correct, key stays ignored</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S1: Map and plot drawing</h3>
+      <p>Blocked by: S0. Tier: balanced. Parallel with S3.</p>
+      <h4>1. Map and drawing</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Full-screen MapLibre map with an OpenFreeMap style, pitched 3D, centred on Asok / Phrom Phong</li>
+        <li><code class="status">[]</code> terra-draw polygon draw and vertex edit; live area in m² and rai-ngan-wah</li>
+        <li><code class="status">[]</code> Refuse a self-intersecting polygon with a message; add test hook <code>window.__site.setPlot(ring)</code></li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Playwright: the canvas renders, setPlot with an L-shaped ring gives the expected area ± 1 m², screenshot <code>e2e/screenshots/s1.png</code>.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npx playwright test e2e/s1.spec.ts</code> — drawing works and the area is right</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S2: Site data</h3>
+      <p>Blocked by: none. Tier: balanced. Parallel.</p>
+      <h4>1. Extract and trace</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Overture buildings for the ย.10-7 bbox + 300 m, via <code>overturemaps</code> in <code>.venv</code>; <code>height_m</code> + <code>height_source</code></li>
+        <li><code class="status">[]</code> OSM roads (name, class, <code>width_m</code> + <code>width_source</code>) and BTS/MRT platforms via one developer-time Overpass query</li>
+        <li><code class="status">[]</code> Zone ย.10-7 boundary traced from the annex text (<code>ย.๑๐-๗</code> in the plan text) over OSM roads, annex text quoted in properties</li>
+        <li><code class="status">[]</code> <code>public/data/README.md</code> with provenance, licences, dates, commands, real-vs-estimated shares</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>A Node validation script checks parsing, geometry validity, required properties, the zone containment probes (Phrom Phong BTS inside, a point north of Sukhumvit outside) and total gzip size &lt; 10 MB.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>node scripts/data/validate.mjs</code> — data is complete, valid and small enough</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S3: Rule engine and envelope core</h3>
+      <p>Blocked by: S0. Tier: deep. Parallel with S1.</p>
+      <h4>1. Core</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>src/core/rules/data.ts</code>: every rule with value, unit, Thai and English name, document, clause, URL, confidence</li>
+        <li><code class="status">[]</code> <code>src/core/geo/setback.ts</code>: per-edge setback (Clipper2 open-segment round offsets, union, subtract)</li>
+        <li><code class="status">[]</code> <code>src/core/envelope.ts</code>: 1 m bands; side 2 m / 3 m / 6 m by height; road edge max(ข้อ 41, h/2 − W); ordinary and high-rise sets; high-rise gated by Reg 33 ข้อ 2</li>
+        <li><code class="status">[]</code> <code>src/core/compute.ts</code>: rules list, envelope, max GFA (FAR 8 + bonus ≤ 20%, ≤ 10 for high-rise)</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Hand-calculated cases: rectangle on a 12 m road, concave L-plot with 2,000 sampled points, ข้อ 41 for widths 5, 8, 12, 25 m, the 2x plane per band, high-rise denial on an 8 m road or 10 m frontage, every rule has a clause, compute median &lt; 16 ms.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npx vitest run src/core</code> — the envelope is correct and fast</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S4: Design and checklist core</h3>
+      <p>Blocked by: S3. Tier: deep. Parallel with S5.</p>
+      <h4>1. Designs</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Design A under 23 m (condo 2.8 m, hotel 3.2 m, office 3.8 m floor-to-floor); footprint shrinks until open space passes</li>
+        <li><code class="status">[]</code> Design B in the high-rise envelope until FAR, OSR or the envelope binds; floor override per design</li>
+        <li><code class="status">[]</code> Checklist: FAR, OSR 4%, planting 50%, national open space, setbacks, 2x plane, high-rise and extra-large class and access, FAR ≤ 10, hotel &gt; 80 rooms, office &gt; 10,000 m², parking and EIA notes</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Floor table sums to GFA within 0.5 m²; A &lt; 23 m for each type; B fails access on an 8 m road; 9 condo floors in A flip the high-rise checks; each item shows measured value, limit, result and clause.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npx vitest run src/core</code> — designs fit and the checklist reacts</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S5: Live envelope on the map</h3>
+      <p>Blocked by: S1, S2, S3. Tier: deep.</p>
+      <h4>1. Wire the core into the map</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Click a plot edge to mark it as a road edge; name and width pre-filled from the nearest road within 30 m, labelled estimated, editable</li>
+        <li><code class="status">[]</code> Type selector, bonus inputs, rules panel with clause and per-rule "preview without this rule"</li>
+        <li><code class="status">[]</code> Stepped translucent envelope, context buildings, zone outline, stations with 500 m rings, zone banner, nearest station distance</li>
+        <li><code class="status">[]</code> Recompute on every edit, throttled to animation frames</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Playwright: set a plot, mark a road edge, change the type and the width, assert the panel values change; screenshots <code>e2e/screenshots/s5-*.png</code>.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npx playwright test e2e/s5.spec.ts</code> — live updates without reload</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S6: Designs on the map</h3>
+      <p>Blocked by: S4, S5. Tier: balanced.</p>
+      <h4>1. Design cards and massing</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Cards for A and B: floors stepper, GFA, FAR, height, units or rooms, checklist, floor table</li>
+        <li><code class="status">[]</code> Solid massing inside the envelope; highlight the selected design</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Playwright: stepping floors past a limit turns the matching checks red; the floor table sum equals the GFA; screenshots.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npx playwright test e2e/s6.spec.ts</code> — end-to-end v1 works</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S7: Deploy v1 (gated, checkpoint C3)</h3>
+      <p>Blocked by: S6. Tier: balanced. Parallel with S8. Every step here needs the candidate's approval first.</p>
+      <h4>1. Publish</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>git check-ignore .secrets/access-key</code> and a key scan of the tree and history</li>
+        <li><code class="status">[]</code> Create the public GitHub repo and push</li>
+        <li><code class="status">[]</code> Connect Cloudflare Pages (Git integration by the candidate, or <code>wrangler pages deploy</code> if approved)</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>HTTP check and the Playwright smoke test against the live URL.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>curl -sI &lt;live-url&gt; | head -1 &amp;&amp; BASE_URL=&lt;live-url&gt; npx playwright test e2e/smoke.spec.ts</code> — public, no sign-in, works</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S8: Hardening and client polish</h3>
+      <p>Blocked by: S6. Tier: deep. Parallel with S7.</p>
+      <h4>1. Harden and polish</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Bad input: self-intersection, &lt; 3 vertices, &lt; 100 m², &gt; 5 ha, outside or partly outside the zone, no road edge, bad road width</li>
+        <li><code class="status">[]</code> Three demo plots: Sukhumvit Road irregular, narrow soi, corner plot</li>
+        <li><code class="status">[]</code> Legend, attribution, "Method and sources" panel with clauses and limits, visual design, loading and error states</li>
+        <li><code class="status">[]</code> 60 fps vertex drag, lazy-loaded building data</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Playwright "break it" suite with no uncaught console errors; bundle size check (&lt; 2 MB gzip excluding data).</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code> — survives bad input, looks finished</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S9: Photoreal toggle (stretch, gated, checkpoint C4)</h3>
+      <p>Blocked by: S7. Tier: balanced. Only if S7 is live by 23 Dec 12:00 IST and the candidate approves a domain-restricted Google Map Tiles key.</p>
+      <h4>1. Toggle</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Photorealistic 3D Tiles toggle with Google attribution; the default view stays the massing model</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Playwright against the live URL with the toggle on and off.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>BASE_URL=&lt;live-url&gt; npx playwright test e2e/photoreal.spec.ts</code> — toggle works, default does not need the key</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S10: Submission fact pack</h3>
+      <p>Blocked by: S7, S8. Tier: balanced. No write-up prose: the candidate writes the doc.</p>
+      <h4>1. Pack</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Repo <code>README.md</code>: setup, method, data and rule sources, limits</li>
+        <li><code class="status">[]</code> <code>submission/facts.md</code>: links, key numbers, decision-log pointers, transcript file list</li>
+        <li><code class="status">[]</code> <code>submission/checklist.md</code>: the 7 doc parts, the 4 checked links, the transcript sharing plan (R1), the fields to collect</li>
+      </ul>
+      <h4>2. Testing Strategy</h4>
+      <p>Each doc part maps to a fact source or is marked for the candidate.</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>grep -c "candidate writes" submission/checklist.md</code> — nothing is authored for the candidate</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+  </section>
+
+  <!-- ===== GLOBAL VALIDATION ===== -->
+  <section id="validation">
+    <h2>Validation Commands</h2>
+    <p>Execute these commands to validate the entire plan is complete:</p>
+    <ul class="checklist">
+      <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build</code> — the code compiles and the core tests pass</li>
+      <li><code class="status">[]</code> <code>npx playwright test</code> — every browser test passes, including the "break it" suite</li>
+      <li><code class="status">[]</code> <code>node scripts/data/validate.mjs</code> — the site data is valid</li>
+      <li><code class="status">[]</code> <code>git check-ignore .secrets/access-key</code> plus a key scan of the pushed history — the key never leaves <code>.secrets/</code></li>
+      <li><code class="status">[]</code> <code>curl -sI &lt;live-url&gt;</code> and <code>curl -sI &lt;repo-url&gt;</code> — both public with no sign-in</li>
+    </ul>
+    <div class="loop">🔁 <strong>The plan is not complete until every box is checked and every command passes. If for some reason a step is not possible to complete, mark it with [f] and move on if possible.</strong></div>
+  </section>
+
+  <!-- ===== QUESTIONABLES ===== -->
+  <section id="questionables">
+    <h2>Questionables</h2>
+    <details><summary>AS1. The plot's road edge lies on the near road boundary, with no road-widening line.</summary><p class="qa-answer">The 2x plane and the ข้อ 41 setbacks are converted from the road width on that basis. Roads in the plan's ก/ข lists count at their planned width (art. 36). This is not modelled and is listed as a known limit.</p></details>
+    <details><summary>AS2. Side walls have openings (2 m / 3 m setbacks).</summary><p class="qa-answer">Conservative and the common condo case. Solid-wall options are a note, not an input.</p></details>
+    <details><summary>AS3. Floor-to-floor heights and unit sizes are design assumptions.</summary><p class="qa-answer">Condo 2.8 m, unit 35 m², net/gross 0.70. Hotel 3.2 m, room 30 m², net/gross 0.60. Office 3.8 m. All labelled in the UI.</p></details>
+    <details><summary>AS4. GFA = the sum of floor plates, parking included, no deductions.</summary><p class="qa-answer">Reg 33 ข้อ 1 gives no parking exemption. Parking demand is info from a secondary source.</p></details>
+    <details><summary>AS5. The 6 m high-rise setback satisfies the 6 m fire-access ring.</summary><p class="qa-answer">Stated in the checklist.</p></details>
+    <details><summary>AS6. Height is measured to the roof-deck floor (Reg 33 ข้อ 1).</summary><p class="qa-answer">Reg 55 ข้อ 44 says "highest part". Parapets and rooftop plant are ignored and logged as a known difference.</p></details>
+    <details><summary>AS7. Station distance is measured from the OSM platform geometry.</summary><p class="qa-answer">When there is no platform, the station node is used and flagged. Art. 37 measures from the platform boundary.</p></details>
+    <details><summary>AS8. The submission doc is a Google Doc. Transcripts are shared link-only outside the public repo.</summary><p class="qa-answer">R1: this session's transcript contains the access key, and transcripts must stay raw. The candidate decides at S10.</p></details>
+    <details><summary>D1. Dependencies approved with the plan.</summary><p class="qa-answer">npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with Chromium). Python in <code>.venv</code>: overturemaps. Separate approvals later: wrangler (S7), the photoreal library (S9).</p></details>
+  </section>
+
+  <!-- ===== NOTES ===== -->
+  <section id="notes">
+    <h2>Notes</h2>
+    <h3>Decisions from the interview</h3>
+    <table>
+      <tr><th>Q</th><th>Decision</th></tr>
+      <tr><td>Q5</td><td>Approve the plan tonight; builders work locally overnight; code freeze 23 Dec 18:00 IST</td></tr>
+      <tr><td>Q6</td><td>Static site, all geometry in the browser, static site data, no backend</td></tr>
+      <tr><td>Q7</td><td>Condo (deepest), hotel, office on one rule engine</td></tr>
+      <tr><td>Q8</td><td>MapLibre massing model; photoreal toggle as gated stretch</td></tr>
+      <tr><td>Q9</td><td>User clicks the road edges; width pre-filled from OSM, labelled estimated, editable</td></tr>
+      <tr><td>Q10</td><td>Designs A (under 23 m) and B (high-rise), editable floors, live checklist</td></tr>
+      <tr><td>Q11</td><td>Zone ย.10, sub-area ย.10-7 (Asok / Phrom Phong), 2013 plan art. 17</td></tr>
+      <tr><td>Q12</td><td>Public GitHub repo, Cloudflare Pages</td></tr>
+    </table>
+    <h3>Risks</h3>
+    <ul>
+      <li>R1. The access key is in this session's raw transcript. Share transcripts link-only, outside the public repo.</li>
+      <li>R2. Sparse building heights. Fallback floors × 3 m, else 9 m, shown lighter.</li>
+      <li>R3. The hand-traced zone boundary may be off and does not exclude other-zone parcels.</li>
+      <li>R4. Rule interpretation errors (AS1-AS7). Each rule shows its clause; core tests use hand calculations.</li>
+      <li>R5. Clipper2 open-path round offsets may misbehave. Fallback: hand-built capsules with polygon-clipping (needs approval).</li>
+      <li>R6. OpenFreeMap outage. Fallback: self-hosted PMTiles (needs approval).</li>
+      <li>R7. Slippage. Cut S9 first, then S8 polish items, never S0-S7.</li>
+      <li>R8. The 2013 plan's term was extended and the 4th revision is pending. The tool states the plan version.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ul>
+      <li>2013 Bangkok plan, Royal Gazette เล่ม 130 ตอนที่ 41 ก: <code>research/sources/bkk-comprehensive-plan-2556.txt</code></li>
+      <li>Reg 55 (2543) and Reg 33 (2535): <code>research/sources/reg55-2543.txt</code>, <code>reg33-2535-*.txt</code></li>
+      <li>Digests: <code>research/zoning.md</code>, <code>research/building-code.md</code>, <code>research/site-and-stack.md</code></li>
+    </ul>
+  </section>
+
+  <!-- ===== AMENDMENTS ===== -->
+  <section id="amendments">
+    <h2>Amendments</h2>
+    <details>
+      <summary>2026-12-22T03:15+05:30 — Plan created</summary>
+      <p>First version, from the interview Q5-Q12 and research passes 1-2.</p>
+    </details>
+  </section>
+
+</main>
+</body>
+</html>

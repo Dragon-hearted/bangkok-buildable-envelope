@@ -1,0 +1,415 @@
+# Plan: Bangkok buildable envelope tool (zone ย.10-7)
+
+> A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
+
+**Progress:** 0/11 slices complete · **Status:** ready to build (waiting for candidate approval) · **Part:** single
+
+> **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
+> All tasks start [] ; the build workflow updates them as it works.
+
+> **Build this plan:** `/build-plan specs/bangkok-buildable-envelope/plan.md`. The orchestrator dispatches
+> builders and validators per slice in dependency order. After edits, refresh `plan.html` from `templates/plan.html`.
+
+## TL;DR (read this first)
+
+A static Vite + React + TypeScript site. All rules and geometry run in the browser, so every change updates in one frame with no server. A pure TypeScript core turns the plot, the roads, the building type and the rule data (2013 Bangkok plan art. 17, Reg 55, Reg 33, each value with its clause) into a stepped 3D envelope and two designs (A low-rise under 23 m, B high-rise). MapLibre draws it over OpenFreeMap tiles, among the real buildings from a static Overture/OSM extract. Agents build the core and the data overnight in parallel. The candidate reviews in the morning, approves each outward step (repo, deploy), and writes the submission doc.
+
+## Clock
+
+- Deadline: 2026-12-24 01:44 IST (2026-12-23T20:14:58Z). Submit target: 2026-12-23 23:44 IST.
+- Overnight build: 22 Dec 03:30-09:30 IST, local commits only. Morning review checkpoint 09:30 IST.
+- End-to-end v1 deployed: target 22 Dec 20:00 IST. Photoreal gate: 23 Dec 12:00 IST. Code freeze: 23 Dec 18:00 IST.
+- Call `time_left` at each checkpoint and log the hours left.
+
+## What you get when this ships
+
+- G1. Any plot shape, drawn and edited on the map, with area in m² and rai-ngan-wah.
+- G2. The rules that apply, each with its value, Thai name, and the source clause, for condo, hotel or office.
+- G3. A stepped 3D envelope that follows the plot outline. Each rule can be switched off in preview to show what it changes.
+- G4. Two designs per type with editable floors, a floor-area table that sums to the GFA, and a pass/fail checklist.
+- G5. The plot among the real buildings, roads and BTS/MRT stations of Asok / Phrom Phong.
+- G6. Live at a public Cloudflare Pages URL, public GitHub repo, and a fact pack for the candidate's write-up.
+
+## Non-goals (out of scope)
+
+- N1. Other zones or the 4th-revision plan. Rule values sit in one data file so they can be swapped later.
+- N2. A backend, accounts, saving projects, or exports.
+- N3. Real architectural plans: unit layouts, cores, structure, parking layouts. Designs are massing only.
+- N4. Airport and Rattanakosin height limits, EIA approval logic, and land-title data. The tool shows these as notes, not checks.
+- N5. Mobile layout. A laptop browser is the target.
+- N6. Writing any part of the submission doc's prose. The candidate writes it (brief section 6).
+
+## The slices (how the work is cut)
+
+| # | Slice | What it delivers (end-to-end) | Blocked by | Agents | Status |
+|---|-------|-------------------------------|------------|--------|--------|
+| S0 | Scaffold | Vite + React + TS app that builds, with test runners and the core geo helpers | None | builder, validator | [] |
+| S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [] |
+| S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [] |
+| S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [] |
+| S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [] |
+| S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [] |
+| S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [] |
+| S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [] |
+| S8 | Hardening and client polish | Bad-input handling, demo plots, legend, method and sources panel, performance, "try to break it" tests | S6 | builder (deep), validator | [] |
+| S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
+| S10 | Submission fact pack | README, data and rule sources, transcript list, submission checklist; no write-up prose | S7, S8 | builder, validator | [] |
+
+**Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
+
+<details>
+<summary>Build order (slice dependency graph)</summary>
+
+```mermaid
+flowchart LR
+  S0[S0 Scaffold] --> S1[S1 Map and drawing]
+  S0 --> S3[S3 Rule engine core]
+  S2[S2 Site data] --> S5
+  S1 --> S5[S5 Live envelope]
+  S3 --> S5
+  S3 --> S4[S4 Design core]
+  S4 --> S6[S6 Designs on map]
+  S5 --> S6
+  S6 --> S7[S7 Deploy v1, gated]
+  S6 --> S8[S8 Hardening and polish]
+  S7 --> S9[S9 Photoreal, stretch, gated]
+  S7 --> S10[S10 Fact pack]
+  S8 --> S10
+```
+
+Overnight wave 1: S0 and S2 in parallel. Wave 2: S1 and S3 in parallel. Wave 3: S4 (and S5 if S1, S2 and S3 pass validation).
+
+</details>
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+  UI[React panels: inputs, rules, designs] --> ST[App state: plot, road edges, type, bonus, floors]
+  MAP[MapLibre map + terra-draw] --> ST
+  ST --> CORE[Pure TS core: compute input to result]
+  DATA[Static GeoJSON: buildings, roads, stations, zone] --> MAP
+  DATA --> CORE
+  RULES[Rule data with clauses: plan art. 17, Reg 55, Reg 33] --> CORE
+  CORE --> ENV[Envelope bands]
+  CORE --> DES[Designs A and B + checklists]
+  ENV --> MAP
+  DES --> MAP
+  DES --> UI
+  TILES[OpenFreeMap base tiles, live] --> MAP
+```
+
+---
+
+<details>
+<summary>Deep dive: architecture and data model</summary>
+
+### Core contract (src/core, pure, no DOM)
+
+`compute(input: SiteInput): SiteResult`, deterministic. It runs in one animation frame (target < 16 ms median for a 20-vertex plot).
+
+- `SiteInput`: `plot` (lon/lat ring), `roadEdges` (edge index, road name, width m, width source: tag | lanes | class | user), `type` (condo | hotel | office), `bonus` (rainwater m³, green level 0-4), `floorsOverride` (A?, B?), `disabledRules` (preview only), `stationDistanceM`, `insideZone` (inside | partial | outside).
+- `SiteResult`: `plotAreaM2`, `rules[]` (id, Thai name, English name, value, unit, applies: yes | no | info, source doc + clause, reason), `envelope` (ordinary and high-rise sets of height bands, each band = base m, top m, metric polygon), `maxGfaM2`, `designs[A,B]` (floors[] with area, GFA, FAR, height, footprint, open space, units/rooms, checklist[]), `warnings[]`.
+
+### Geometry method
+
+- Project lon/lat to a local metric plane (equirectangular at the plot centroid). Error is under 0.1% at plot scale.
+- Per-edge setback: for each edge i, offset the open segment by d_i with round ends (Clipper2 open-path offset), union all, subtract from the plot. Every remaining point is at least d_i from edge i, and concave plots work.
+- Height bands every 1 m up to the cap. In each band, the setbacks depend on height:
+  - Side edges: 2 m below 9 m, 3 m from 9 m to below 23 m (Reg 55 ข้อ 50, walls with openings assumed). For a high-rise: 6 m (Reg 33 ข้อ 4).
+  - Road edges: the larger of the ข้อ 41 setback (converted from centreline or road boundary to the plot edge) and h/2 − W, from the 2x plane (ข้อ 44: distance to the far road boundary ≥ h/2). Corner plots measure to the wider road (ข้อ 46).
+- Two envelopes: ordinary (up to 23 m) and high-rise (above 23 m, only if the road is ≥10 m and frontage ≥12 m, Reg 33 ข้อ 2). The high-rise one is empty, with the reason, when access fails.
+- Max GFA = plot area × FAR (8, plus bonus up to +20% per arts. 55-57), and never above 10:1 for high-rise or extra-large (Reg 33 ข้อ 5).
+
+### Rule data (src/core/rules/data.ts)
+
+One typed table. Each entry has its id, value, unit, Thai and English names, document, clause, a source URL, and a confidence flag: primary | secondary. Sources: `research/zoning.md`, `research/building-code.md`, `research/sources/*.txt`.
+
+### Site data (public/data)
+
+- `buildings.geojson`: Overture buildings in the ย.10-7 bbox plus a 300 m margin. `height_m` comes from `height`, else `num_floors` × 3 m, else 9 m, with `height_source` set.
+- `roads.geojson`: OSM highway ways with name, class, `width_m` from `width`, else `lanes` × 3.2, else a class default, with `width_source` set.
+- `stations.geojson`: BTS/MRT platforms (or station nodes, flagged).
+- `zone-y10-7.geojson`: the ย.10-7 boundary traced from the annex text over OSM roads, with the annex text quoted in its properties.
+- `README.md`: provenance, licences (ODbL attribution), extraction dates, commands.
+
+</details>
+
+<details>
+<summary>Deep dive: per-slice build detail</summary>
+
+### S0. Scaffold
+- **What to build:** Vite + React + TypeScript app with the approved dependencies, npm scripts (`dev`, `build`, `typecheck`, `test`, `e2e`), Vitest and Playwright configs, `src/core/geo/projection.ts` and `src/core/geo/units.ts` (m² to rai-ngan-wah: 1 rai = 1,600 m², 1 ngan = 400 m², 1 wah² = 4 m²). `.gitignore` keeps `.secrets/`, `node_modules/`, `.venv/`, `dist/`.
+- **Acceptance criteria:**
+  - [ ] `npm run build` and `npm run typecheck` pass.
+  - [ ] Unit tests: projection round-trip error < 1 cm at 1 km; a 40 × 60 m rectangle reads 2,400 m² ± 1; 2,400 m² reads 1 rai 2 ngan 0 wah².
+  - [ ] `git check-ignore .secrets/access-key` passes.
+- **Blocked by:** none. **Tier:** balanced. **Parallel:** yes (with S2).
+- **Validation:** `npm run typecheck && npm test && npm run build && git check-ignore .secrets/access-key`
+
+### S1. Map and plot drawing
+- **What to build:** a full-screen MapLibre map with an OpenFreeMap style, pitched 3D view centred on Asok / Phrom Phong, and terra-draw polygon drawing with vertex editing. A side panel shows the plot area live. A test hook `window.__site.setPlot(ring)` exists for e2e tests.
+- **Acceptance criteria:**
+  - [ ] The user draws a polygon of any shape, then drags vertices. The area updates during the drag.
+  - [ ] A self-intersecting polygon is refused with a message.
+  - [ ] Playwright: the map canvas renders, `setPlot` with an L-shaped ring shows the expected area ± 1 m², and a screenshot is saved to `e2e/screenshots/s1.png`.
+- **Blocked by:** S0. **Tier:** balanced. **Parallel:** yes (with S3).
+- **Validation:** `npm run typecheck && npm test && npx playwright test e2e/s1.spec.ts`
+
+### S2. Site data
+- **What to build:** extraction scripts in `scripts/data/` and their outputs in `public/data/`, per the data model above. Buildings come from Overture (`overturemaps` CLI in a local `.venv`). Roads and stations come from one small developer-time Overpass query, which the usage policy allows, and are never called from the site. Trace the zone boundary from the annex text in `research/sources/bkk-comprehensive-plan-2556.txt` (search `ย.๑๐-๗`) over OSM road geometry.
+- **Acceptance criteria:**
+  - [ ] All four GeoJSON files exist, parse, and have valid geometries.
+  - [ ] Every building has `height_m` and `height_source`, and every road has `width_m` and `width_source`. The README reports the share of real versus estimated values.
+  - [ ] The zone polygon contains Phrom Phong BTS and does not contain a point north of Sukhumvit Road.
+  - [ ] Total gzip size of `public/data` < 10 MB.
+- **Blocked by:** none. **Tier:** balanced. **Parallel:** yes.
+- **Validation:** `node scripts/data/validate.mjs` (checks the four criteria and prints the counts)
+
+### S3. Rule engine and envelope core
+- **What to build:** `src/core/rules/data.ts`, `src/core/geo/setback.ts`, `src/core/envelope.ts` and `src/core/compute.ts` (envelope part), per the deep dive. Every rule carries its clause.
+- **Acceptance criteria:**
+  - [ ] Rectangle 40 × 60 m, road edge on a 12 m road, others plain: the band at 5 m has the setbacks 1.2 m (road, ข้อ 41: 1/10 × 12) and 2 m (sides), checked by area against a hand calculation.
+  - [ ] Concave L-shaped plot: a test samples 2,000 points and finds that every point in the buildable polygon is at least d_i from edge i, and that no point outside it inside the plot is.
+  - [ ] ข้อ 41 conversion tested for road widths 5, 8, 12 and 25 m.
+  - [ ] 2x plane: for a band at height h, every point is ≥ h/2 from the far road boundary.
+  - [ ] Road 8 m or frontage 10 m: the high-rise envelope is empty, and the reason cites Reg 33 ข้อ 2.
+  - [ ] Every rule in the result has a document and a clause.
+  - [ ] `compute` median < 16 ms on a 20-vertex plot (Vitest timing test).
+- **Blocked by:** S0. **Tier:** deep. **Parallel:** yes (with S1).
+- **Validation:** `npm run typecheck && npx vitest run src/core`
+
+### S4. Design and checklist core
+- **What to build:** designs A and B per type in `src/core/designs.ts` and `src/core/checklist.ts`.
+  - A: the top floor deck stays under 23 m (floor-to-floor: condo 2.8 m, hotel 3.2 m, office 3.8 m, all labelled as assumptions). Each floor fits its envelope band. The footprint shrinks by a uniform inset until open space passes.
+  - B: floors are added inside the high-rise envelope until FAR, OSR or the envelope stops them.
+  - The floor override changes the floor count.
+  - The checklist covers: FAR (art. 17, with bonus), plan OSR 4% and planting 50% of open space, national open space (Reg 55 ข้อ 33 / Reg 33 ข้อ 6), side and road setbacks, the 2x plane, the high-rise class and access, the extra-large class, FAR ≤10 (Reg 33 ข้อ 5), hotel rooms over 80, office over 10,000 m² (with the road or station exception), and info notes for parking and EIA (secondary source).
+- **Acceptance criteria:**
+  - [ ] The floor table sums to the GFA within 0.5 m², and FAR = GFA / plot area.
+  - [ ] Design A's height is < 23 m for each type. Design B fails high-rise access on an 8 m road.
+  - [ ] Raising A's floors to 9 (condo) flips the high-rise checks.
+  - [ ] Each checklist item shows the measured value, the limit, pass/fail and the clause.
+- **Blocked by:** S3. **Tier:** deep. **Parallel:** yes (with S5 if S5 is unblocked).
+- **Validation:** `npm run typecheck && npx vitest run src/core`
+
+### S5. Live envelope on the map
+- **What to build:** click a plot edge to mark it as a road edge. The width and name are pre-filled from the nearest road in `roads.geojson` within 30 m, labelled "estimated", and editable. Add the type selector, the bonus inputs, a rules panel (value, Thai name, clause, applies or not) with a per-rule "preview without this rule" switch, and the envelope as stepped translucent `fill-extrusion` bands. Show the context buildings (white extrusions, estimated heights lighter), the zone outline, the stations with 500 m rings, a zone banner (inside, partial or outside), and the nearest station distance. Recompute on every edit, throttled to animation frames.
+- **Acceptance criteria:**
+  - [ ] Changing the road width, the type or a vertex updates the envelope and the panel with no reload.
+  - [ ] Switching off one rule in preview visibly changes the envelope.
+  - [ ] Playwright: set a plot, mark a road edge, change the type and the width, and assert that the panel values change. Screenshots go to `e2e/screenshots/s5-*.png`.
+- **Blocked by:** S1, S2, S3. **Tier:** deep. **Parallel:** no.
+- **Validation:** `npm run typecheck && npm test && npx playwright test e2e/s5.spec.ts`
+
+### S6. Designs on the map
+- **What to build:** cards for A and B (floors stepper, GFA, FAR, height, units or rooms, checklist, expandable floor table), solid massing inside the translucent envelope, and a highlight on the selected design.
+- **Acceptance criteria:**
+  - [ ] Stepping the floors past a limit turns the matching checks red, live.
+  - [ ] The floor table sum equals the card's GFA.
+  - [ ] Playwright covers the above, with screenshots.
+- **Blocked by:** S4, S5. **Tier:** balanced. **Parallel:** no.
+- **Validation:** `npm run typecheck && npm test && npx playwright test e2e/s6.spec.ts`
+
+### S7. Deploy v1 (gated, checkpoint C3)
+- **What to build:** after the candidate approves, run `git check-ignore .secrets/access-key`, scan the tree for the access key, create the public GitHub repo, push, and connect Cloudflare Pages (Git integration in the dashboard, done by the candidate, or `wrangler pages deploy` if approved).
+- **Acceptance criteria:**
+  - [ ] The live URL returns HTTP 200 with no sign-in, and the Playwright smoke test passes against it.
+  - [ ] A key scan of the pushed tree and history finds nothing.
+- **Blocked by:** S6. **Tier:** balanced. **Parallel:** with S8.
+- **Validation:** `curl -sI <live-url> | head -1 && BASE_URL=<live-url> npx playwright test e2e/smoke.spec.ts`
+
+### S8. Hardening and client polish
+- **What to build:**
+  - Bad input: self-intersecting plot, under 3 vertices, a plot under 100 m², a plot over 5 ha, a plot partly or fully outside the zone, no road edge, a road width that is zero, negative or not a number.
+  - Three demo plots: an irregular plot on Sukhumvit Road, a plot on a narrow soi, and a corner plot.
+  - Legend, attribution (© OpenStreetMap contributors, Overture Maps Foundation, OpenFreeMap), a "Method and sources" panel with each clause and the known limits, a clean visual design, and loading and error states.
+  - Performance: 60 fps vertex drag on a laptop, lazy loading of the building data.
+- **Acceptance criteria:**
+  - [ ] A Playwright "break it" suite covers every bad input above, with no uncaught error in the console.
+  - [ ] Each demo plot loads in one click.
+  - [ ] The production bundle (excluding data) is < 2 MB gzip.
+- **Blocked by:** S6. **Tier:** deep. **Parallel:** with S7.
+- **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
+
+### S9. Photoreal toggle (stretch, gated, checkpoint C4)
+- **What to build:** only if S7 is live by 23 Dec 12:00 IST and the candidate approves creating a domain-restricted Google Map Tiles key. Add a toggle for Photorealistic 3D Tiles with the required Google attribution. Pick the library at that time. The default view stays the massing model.
+- **Acceptance criteria:**
+  - [ ] The toggle works on the live URL, and the default view does not depend on the key.
+- **Blocked by:** S7. **Tier:** balanced.
+- **Validation:** `BASE_URL=<live-url> npx playwright test e2e/photoreal.spec.ts`
+
+### S10. Submission fact pack
+- **What to build:**
+  - A repo `README.md` with setup, the method, the data and rule sources, and the limits.
+  - `submission/facts.md` with links, key numbers, decision-log pointers and the transcript file list with session ids.
+  - `submission/checklist.md` covering the 7 doc parts, the 4 server-checked links, the transcript sharing plan (R1) and the `submit_application` fields still to collect from the candidate.
+  - No write-up prose.
+- **Acceptance criteria:**
+  - [ ] Every doc part has a source in the fact pack or is marked "candidate writes".
+- **Blocked by:** S7, S8. **Tier:** balanced.
+- **Validation:** `grep -c "candidate writes" submission/checklist.md`
+
+</details>
+
+<details>
+<summary>Relevant and new files</summary>
+
+**Existing (touched):**
+- `.gitignore`: add `.venv/`, `dist/`, `e2e/screenshots/` (keep `.secrets/`).
+- `DECISIONS.md`: every build-time call.
+
+**New:**
+- `package.json`, `vite.config.ts`, `tsconfig*.json`, `playwright.config.ts`, `index.html`: S0.
+- `src/core/**`: S0 (geo), S3 (rules, setback, envelope), S4 (designs, checklist).
+- `src/map/**`, `src/ui/**`, `src/App.tsx`: S1, S5, S6, S8.
+- `scripts/data/**`, `public/data/**`: S2.
+- `e2e/*.spec.ts`: S1, S5, S6, S8.
+- `README.md`, `submission/*.md`: S10.
+
+</details>
+
+<details>
+<summary>Team and agent map</summary>
+
+| Slice | Builder | Validator | Parallel? | File ownership |
+|-------|---------|-----------|-----------|----------------|
+| S0 | builder (balanced) | validator | yes, with S2 | root configs, `src/core/geo/*` |
+| S1 | builder (balanced) | validator | yes, with S3 | `src/map/*`, `src/ui/PlotPanel*`, `src/App.tsx`, `e2e/s1*` |
+| S2 | builder (balanced) | validator | yes | `scripts/data/*`, `public/data/*` |
+| S3 | builder (deep) | validator | yes, with S1 | `src/core/rules/*`, `src/core/geo/setback*`, `src/core/envelope*`, `src/core/compute*` |
+| S4 | builder (deep) | validator | yes, with S5 | `src/core/designs*`, `src/core/checklist*` |
+| S5 | builder (deep) | validator | no | `src/map/*`, `src/ui/*`, `src/state/*`, `e2e/s5*` |
+| S6 | builder (balanced) | validator | no | `src/ui/Design*`, `src/map/designLayer*`, `e2e/s6*` |
+| S7 | orchestrator with candidate | validator | with S8 | git remote, CI and Pages config only |
+| S8 | builder (deep) | validator | with S7 | `src/ui/*`, `src/map/*`, `e2e/break*` |
+| S9 | builder (balanced) | validator | no | `src/map/photoreal*` |
+| S10 | builder (balanced) | validator | no | `README.md`, `submission/*` |
+
+Each builder gets a fresh context with: this plan, `CONTEXT.md`, the relevant research digest, and the clause texts it needs. Builders make local commits only. No builder pushes, deploys, creates links or adds a dependency outside the approved list.
+
+</details>
+
+<details>
+<summary>Key terms (domain glossary)</summary>
+
+| Term | Meaning |
+|------|---------|
+| Plot | The land parcel drawn on the map, any polygon. |
+| Road edge | A plot edge the user marks as facing a public road, with that road's width. |
+| FAR | Total floor area ÷ plot area. ย.10: max 8 (+20% bonus cap). |
+| OSR | Open space ÷ total floor area. ย.10: min 4%, half of it planted. |
+| Envelope | The stepped 3D space allowed after every rule; ordinary (< 23 m) and high-rise sets. |
+| High-rise | Height ≥ 23 m to the roof-deck floor (Reg 33 ข้อ 1). |
+| Extra-large | ≥ 10,000 m² total or on one floor (Reg 33 ข้อ 1). |
+| 2x plane | Height at any point ≤ 2 × distance to the far road boundary (Reg 55 ข้อ 44). |
+| Design A / B | Low-rise under 23 m / high-rise, both inside the envelope. |
+
+**Source of truth:** `specs/bangkok-buildable-envelope/CONTEXT.md` (glossary and decisions) · `DECISIONS.md` (dated decision log; it replaces separate ADR files per CLAUDE.md).
+
+</details>
+
+---
+
+## Questionables
+
+<details>
+<summary>AS1. The plot's road edge lies on the near road boundary, with no road-widening line.</summary>
+
+The 2x plane and the ข้อ 41 setbacks are converted from the road width on that basis. Roads in the plan's ก/ข lists count at their planned width (art. 36). This is not modelled and is listed as a known limit.
+
+</details>
+
+<details>
+<summary>AS2. Side walls are assumed to have openings (2 m / 3 m setbacks), not solid walls (0.5 m or on the boundary).</summary>
+
+Conservative and the common condo case. Solid-wall options are a note, not an input.
+
+</details>
+
+<details>
+<summary>AS3. Floor-to-floor heights and unit sizes are design assumptions.</summary>
+
+Condo 2.8 m, average unit 35 m², net/gross 0.70. Hotel 3.2 m, room 30 m², net/gross 0.60. Office 3.8 m. All labelled in the UI.
+
+</details>
+
+<details>
+<summary>AS4. GFA = the sum of the floor plates, with parking included and no deductions.</summary>
+
+Reg 33 ข้อ 1 gives no parking exemption. Parking demand is shown as info from a secondary source.
+
+</details>
+
+<details>
+<summary>AS5. The 6 m high-rise setback is taken to satisfy the 6 m fire-access ring.</summary>
+
+The ring must be a clear way. We treat it as satisfied by the setback strip and state that in the checklist.
+
+</details>
+
+<details>
+<summary>AS6. Height is measured to the roof-deck floor (Reg 33 ข้อ 1). Parapets and rooftop plant are ignored.</summary>
+
+Reg 55 ข้อ 44 says "highest part". This is logged as a known difference.
+
+</details>
+
+<details>
+<summary>AS7. Station distance is measured from the OSM platform geometry, or from the station node, flagged, when there is no platform.</summary>
+
+Art. 37 measures from the platform boundary.
+
+</details>
+
+<details>
+<summary>AS8. The submission doc is a Google Doc. Transcripts are shared link-only outside the public repo.</summary>
+
+R1: this session's transcript contains the access key, and transcripts must be raw. The candidate decides the sharing method at S10.
+
+</details>
+
+<details>
+<summary>D1. Dependencies to approve now with the plan (no others without asking).</summary>
+
+- npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with its Chromium download).
+- Python, in a project `.venv`: overturemaps (for the S2 extract only).
+- Later, separate approvals: wrangler (S7, only if Git integration is not used) and the photoreal library (S9).
+
+</details>
+
+## Risks
+
+- R1. The access key appears in this session's transcript, which must stay raw. Share transcripts link-only, outside the public repo.
+- R2. Bangkok building heights are sparse, so the context may look flat. Mitigation: floors × 3 m, else 9 m, with estimated heights shown lighter.
+- R3. The hand-traced zone boundary may be off, and it does not exclude other-zone parcels inside it. Stated in the tool and the write-up.
+- R4. Rule interpretation errors (ข้อ 41/44 conversions, AS1-AS7). Mitigation: each rule shows its clause, and the core tests use hand-calculated cases.
+- R5. The Clipper2 open-path round offset may not behave as expected. Fallback: build each edge's capsule polygon by hand and union it with polygon-clipping (needs approval).
+- R6. OpenFreeMap outage during review. Fallback: a self-hosted PMTiles extract of Bangkok (needs approval).
+- R7. Slippage. Cut order: S9, then S8 polish items, never S0-S7.
+- R8. The 2013 plan's 5-year term was extended and the 4th revision is pending. The tool states the plan version and date.
+
+## Amendments
+
+<details>
+<summary>2026-12-22T03:15+05:30 — Plan created</summary>
+
+First version, from the interview Q5-Q12 and research passes 1-2.
+
+</details>
+
+## Metadata
+
+<details>
+<summary>Plan metadata (append-only)</summary>
+
+- **created:** 2026-12-22T03:15+05:30
+- **modified:** 2026-12-22T03:15+05:30
+- **commits:** none yet
+- **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
+- **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-devanshurana-testing-generalist-engineer-assignment/`)
+- **back refs:** `context/full-brief.md`, `DECISIONS.md`
+- **forward refs:** `/build-plan specs/bangkok-buildable-envelope/plan.md`
+- **source artifacts:** specs/bangkok-buildable-envelope/CONTEXT.md, specs/bangkok-buildable-envelope/research/*.md, DECISIONS.md
+
+</details>
