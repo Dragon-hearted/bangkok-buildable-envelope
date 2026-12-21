@@ -3,3 +3,7 @@
 .env.*
 node_modules/
 .DS_Store
+.venv/
+dist/
+e2e/screenshots/
+test-results/
