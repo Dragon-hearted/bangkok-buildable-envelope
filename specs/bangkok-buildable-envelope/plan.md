@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 3/11 slices complete · **Status:** building S0-S5 (overnight run, stops at C2) · **Part:** single
+**Progress:** 3/11 slices complete · **Status:** paused at C2: S3 blocked (polygon boolean library), S4 and S5 not started · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -47,7 +47,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S0 | Scaffold | Vite + React + TS app that builds, with test runners and the core geo helpers | None | builder, validator | [x] |
 | S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [x] |
 | S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [x] |
-| S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [wip] |
+| S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [f] |
 | S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [] |
 | S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [] |
@@ -407,14 +407,31 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 </details>
 
+<details>
+<summary>2026-12-22T05:21+05:30 — S3 blocked at C2 (polygon boolean engine)</summary>
+
+- Risk R5 came true. clipper2-js 1.2.4 is the latest release, and it failed three validation cycles with a new failure each time:
+  - Cycle 1: wrong shapes on rotated plots (343 of 360 rotations through compute).
+  - Cycle 2: wrong shapes on notched plots.
+  - Cycle 3: `Union` hangs (about 1 in 310 notched plots) and agreeing runs miss area with no warning.
+- The workarounds are union-first, sub-grid shifts and checked runs. They removed every wrong shape the validators found, but they cannot stop a hang inside a synchronous library call.
+- S3 stays [f] and uncommitted (working tree, `src/core/**`). The rule data, the clause interpretations, the 2x plane by half-plane cuts and the tests all passed review. Only the boolean step fails.
+- S4 and S5 are not started.
+- Decision needed at C2:
+  - O1: approve a replacement engine (R5: polygon-clipping, or the researcher's ranked pick).
+  - O2: stay within D1. Run `compute` in a Web Worker with a timeout, and fix C3 (return the largest checked run, add a tightness check).
+- Evidence: `runs/2026-12-22-overnight/findings/S3.md`, `S3-cycle2.md`, `S3-cycle3.md`.
+
+</details>
+
 ## Metadata
 
 <details>
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T02:16+05:30
-- **commits:** none yet
+- **modified:** 2026-12-22T05:21+05:30
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-devanshurana-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`

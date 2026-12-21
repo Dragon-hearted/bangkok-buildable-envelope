@@ -33,13 +33,13 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 0/11 slices complete · <strong>Status:</strong> ready to build (waiting for candidate approval) · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 3/11 slices complete · <strong>Status:</strong> paused at C2: S3 blocked (polygon boolean library), S4 and S5 not started · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
-        <dt>modified</dt>     <dd>2026-12-22T02:16+05:30</dd>
-        <dt>commits</dt>      <dd>none yet</dd>
+        <dt>modified</dt>     <dd>2026-12-22T05:21+05:30</dd>
+        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
         <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
@@ -104,7 +104,7 @@
     <p>Status markers: <code>[]</code> idle · <code>[wip]</code> in progress · <code>[x]</code> complete · <code>[f]</code> failed. All start as <code>[]</code>; the Build Plan workflow updates them as it works.</p>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S0: Scaffold</h3>
+      <h3><code class="status">[x]</code> Phase S0: Scaffold</h3>
       <p>Blocked by: none. Tier: balanced. Parallel with S2.</p>
       <h4>1. Build the app shell</h4>
       <ul class="checklist">
@@ -121,7 +121,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S1: Map and plot drawing</h3>
+      <h3><code class="status">[x]</code> Phase S1: Map and plot drawing</h3>
       <p>Blocked by: S0. Tier: balanced. Parallel with S3.</p>
       <h4>1. Map and drawing</h4>
       <ul class="checklist">
@@ -138,7 +138,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S2: Site data</h3>
+      <h3><code class="status">[x]</code> Phase S2: Site data</h3>
       <p>Blocked by: none. Tier: balanced. Parallel.</p>
       <h4>1. Extract and trace</h4>
       <ul class="checklist">
@@ -148,7 +148,7 @@
         <li><code class="status">[]</code> <code>public/data/README.md</code> with provenance, licences, dates, commands, real-vs-estimated shares</li>
       </ul>
       <h4>2. Testing Strategy</h4>
-      <p>A Node validation script checks parsing, geometry validity, required properties, the zone containment probes (Phrom Phong BTS inside, a point north of Sukhumvit outside) and total gzip size &lt; 10 MB.</p>
+      <p>A Node validation script checks parsing, geometry validity, required properties, the zone probes (Phrom Phong BTS within 25 m of the boundary, the Soi 22 midpoint inside, a point north of Sukhumvit and a point on Ratchadaphisek outside; amended 2026-12-22), measured dual-carriageway widths and total gzip size &lt; 10 MB.</p>
       <ul class="checklist">
         <li><code class="status">[]</code> <code>node scripts/data/validate.mjs</code> — data is complete, valid and small enough</li>
       </ul>
@@ -156,7 +156,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S3: Rule engine and envelope core</h3>
+      <h3><code class="status">[f]</code> Phase S3: Rule engine and envelope core</h3>
       <p>Blocked by: S0. Tier: deep. Parallel with S1.</p>
       <h4>1. Core</h4>
       <ul class="checklist">
@@ -361,6 +361,25 @@
     <details>
       <summary>2026-12-22T02:16+05:30 — Scope trimmed (ponytail pass)</summary>
       <p>Cut bonus FAR inputs, the station 500 m rings, the "Method and sources" panel, lazy data loading, and AS8. S10 shrinks from a submission fact pack to the repo README. Max GFA drops the ข้อ 5 cap from the formula, because FAR 8 never reaches 10.</p>
+    </details>
+    <details>
+      <summary>2026-12-22T02:35+05:30 — Overnight build deviations (S0, S2)</summary>
+      <ul>
+        <li>S0: <code>.npmrc</code> sets <code>legacy-peer-deps=true</code>. npm had auto-installed <code>@angular/core</code> and <code>@angular/common</code> as peers of <code>clipper2-js</code>. They are outside D1 and unused, so they are removed.</li>
+        <li>S2: Overpass returned HTTP 502 on the one allowed query. Roads come from Overture <code>segment</code> and stations from Overture <code>infrastructure</code> (not <code>place</code>: it had only noisy points, while <code>infrastructure</code> has BTS platform polygons for art. 37).</li>
+        <li>S2: the zone follows the annex text, which puts the west edge 200 m east of Ratchadaphisek and the south edge 200 m north of Rama IV. The earlier summary "Ratchadaphisek to Rama IV" missed both strips.</li>
+        <li>S2: the criterion "the zone contains Phrom Phong BTS" contradicted the annex (the station stands over Sukhumvit Road, the north edge). It now reads: the station is within 25 m of the boundary, the zone contains the midpoint of Soi 22, and it excludes Ratchadaphisek Road.</li>
+        <li>S2: roads drawn as two carriageways get a measured right-of-way width. One carriageway's 9.6 m would fail the 10 m high-rise access rule on Sukhumvit.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-22T05:21+05:30 — S3 blocked at C2 (polygon boolean engine)</summary>
+      <ul>
+        <li>Risk R5 came true. clipper2-js 1.2.4 (the latest release) failed three validation cycles, with a new failure each time. Cycle 1: wrong shapes on rotated plots. Cycle 2: wrong shapes on notched plots. Cycle 3: <code>Union</code> hangs (about 1 in 310 notched plots), and agreeing runs miss area with no warning.</li>
+        <li>S3 stays [f] and uncommitted. The rule data, the clause interpretations, the 2x plane and the tests passed review. Only the boolean step fails. S4 and S5 are not started.</li>
+        <li>Decision needed at C2. O1: approve a replacement engine (R5). O2: stay within D1, with compute in a Web Worker with a timeout and the C3 fix.</li>
+        <li>Evidence: <code>runs/2026-12-22-overnight/findings/S3.md</code>, <code>S3-cycle2.md</code>, <code>S3-cycle3.md</code>.</li>
+      </ul>
     </details>
   </section>
 
