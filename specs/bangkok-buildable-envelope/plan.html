@@ -38,7 +38,7 @@
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
-        <dt>modified</dt>     <dd>2026-12-22T02:08+05:30</dd>
+        <dt>modified</dt>     <dd>2026-12-22T02:16+05:30</dd>
         <dt>commits</dt>      <dd>none yet</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
@@ -93,7 +93,7 @@
       <li><span class="tag new">new</span> <code>src/map/**, src/ui/**, src/state/**, src/App.tsx</code> — S1, S5, S6, S8</li>
       <li><span class="tag new">new</span> <code>scripts/data/**, public/data/**</code> — S2 site data and provenance</li>
       <li><span class="tag new">new</span> <code>e2e/*.spec.ts</code> — S1, S5, S6, S8 browser tests with screenshots</li>
-      <li><span class="tag new">new</span> <code>README.md, submission/*.md</code> — S10 fact pack and checklist</li>
+      <li><span class="tag new">new</span> <code>README.md</code> — S10 repo README</li>
     </ul>
   </section>
 
@@ -163,7 +163,7 @@
         <li><code class="status">[]</code> <code>src/core/rules/data.ts</code>: every rule with value, unit, Thai and English name, document, clause, URL, confidence</li>
         <li><code class="status">[]</code> <code>src/core/geo/setback.ts</code>: per-edge setback (Clipper2 open-segment round offsets, union, subtract)</li>
         <li><code class="status">[]</code> <code>src/core/envelope.ts</code>: 1 m bands; side 2 m / 3 m / 6 m by height; road edge max(ข้อ 41, h/2 − W); ordinary and high-rise sets; high-rise gated by Reg 33 ข้อ 2</li>
-        <li><code class="status">[]</code> <code>src/core/compute.ts</code>: rules list, envelope, max GFA (FAR 8 + bonus ≤ 20%, ≤ 10 for high-rise)</li>
+        <li><code class="status">[]</code> <code>src/core/compute.ts</code>: rules list, envelope, max GFA (plot area × FAR 8)</li>
       </ul>
       <h4>2. Testing Strategy</h4>
       <p>Hand-calculated cases: rectangle on a 12 m road, concave L-plot with 2,000 sampled points, ข้อ 41 for widths 5, 8, 12, 25 m, the 2x plane per band, high-rise denial on an 8 m road or 10 m frontage, every rule has a clause, compute median &lt; 16 ms.</p>
@@ -196,8 +196,8 @@
       <h4>1. Wire the core into the map</h4>
       <ul class="checklist">
         <li><code class="status">[]</code> Click a plot edge to mark it as a road edge; name and width pre-filled from the nearest road within 30 m, labelled estimated, editable</li>
-        <li><code class="status">[]</code> Type selector, bonus inputs, rules panel with clause and per-rule "preview without this rule"</li>
-        <li><code class="status">[]</code> Stepped translucent envelope, context buildings, zone outline, stations with 500 m rings, zone banner, nearest station distance</li>
+        <li><code class="status">[]</code> Type selector, rules panel with clause and per-rule "preview without this rule"</li>
+        <li><code class="status">[]</code> Stepped translucent envelope, context buildings, zone outline, stations, zone banner, nearest station distance</li>
         <li><code class="status">[]</code> Recompute on every edit, throttled to animation frames</li>
       </ul>
       <h4>2. Testing Strategy</h4>
@@ -248,8 +248,8 @@
       <ul class="checklist">
         <li><code class="status">[]</code> Bad input: self-intersection, &lt; 3 vertices, &lt; 100 m², &gt; 5 ha, outside or partly outside the zone, no road edge, bad road width</li>
         <li><code class="status">[]</code> Three demo plots: Sukhumvit Road irregular, narrow soi, corner plot</li>
-        <li><code class="status">[]</code> Legend, attribution, "Method and sources" panel with clauses and limits, visual design, loading and error states</li>
-        <li><code class="status">[]</code> 60 fps vertex drag, lazy-loaded building data</li>
+        <li><code class="status">[]</code> Legend, attribution, visual design, loading and error states</li>
+        <li><code class="status">[]</code> 60 fps vertex drag</li>
       </ul>
       <h4>2. Testing Strategy</h4>
       <p>Playwright "break it" suite with no uncaught console errors; bundle size check (&lt; 2 MB gzip excluding data).</p>
@@ -275,18 +275,16 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S10: Submission fact pack</h3>
-      <p>Blocked by: S7, S8. Tier: balanced. No write-up prose: the candidate writes the doc.</p>
-      <h4>1. Pack</h4>
+      <h3><code class="status">[]</code> Phase S10: Repo README</h3>
+      <p>Blocked by: S7, S8. Tier: balanced. No submission write-up: the candidate writes the doc.</p>
+      <h4>1. README</h4>
       <ul class="checklist">
-        <li><code class="status">[]</code> Repo <code>README.md</code>: setup, method, data and rule sources, limits</li>
-        <li><code class="status">[]</code> <code>submission/facts.md</code>: links, key numbers, decision-log pointers, transcript file list</li>
-        <li><code class="status">[]</code> <code>submission/checklist.md</code>: the 7 doc parts, the 4 checked links, the transcript sharing plan (R1), the fields to collect</li>
+        <li><code class="status">[]</code> Repo <code>README.md</code> with four sections: Setup, Method, Sources (data and rule clauses), Known limits</li>
       </ul>
       <h4>2. Testing Strategy</h4>
-      <p>Each doc part maps to a fact source or is marked for the candidate.</p>
+      <p>All four sections exist, and the setup commands run on a clean clone.</p>
       <ul class="checklist">
-        <li><code class="status">[]</code> <code>grep -c "candidate writes" submission/checklist.md</code> — nothing is authored for the candidate</li>
+        <li><code class="status">[]</code> <code>grep -c -E '^## (Setup|Method|Sources|Known limits)$' README.md</code> — prints 4</li>
       </ul>
       <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
     </div>
@@ -316,7 +314,6 @@
     <details><summary>AS5. The 6 m high-rise setback satisfies the 6 m fire-access ring.</summary><p class="qa-answer">Stated in the checklist.</p></details>
     <details><summary>AS6. Height is measured to the roof-deck floor (Reg 33 ข้อ 1).</summary><p class="qa-answer">Reg 55 ข้อ 44 says "highest part". Parapets and rooftop plant are ignored and logged as a known difference.</p></details>
     <details><summary>AS7. Station distance is measured from the OSM platform geometry.</summary><p class="qa-answer">When there is no platform, the station node is used and flagged. Art. 37 measures from the platform boundary.</p></details>
-    <details><summary>AS8. The submission doc is a Google Doc. Transcripts are shared link-only outside the public repo.</summary><p class="qa-answer">R1: this session's transcript contains the access key, and transcripts must stay raw. The candidate decides at S10.</p></details>
     <details><summary>D1. Dependencies approved with the plan.</summary><p class="qa-answer">npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with Chromium). Python in <code>.venv</code>: overturemaps. Separate approvals later: wrangler (S7), the photoreal library (S9).</p></details>
   </section>
 
@@ -360,6 +357,10 @@
     <details>
       <summary>2026-12-22T02:08+05:30 — Plan created</summary>
       <p>First version, from the interview Q5-Q12 and research passes 1-2.</p>
+    </details>
+    <details>
+      <summary>2026-12-22T02:16+05:30 — Scope trimmed (ponytail pass)</summary>
+      <p>Cut bonus FAR inputs, the station 500 m rings, the "Method and sources" panel, lazy data loading, and AS8. S10 shrinks from a submission fact pack to the repo README. Max GFA drops the ข้อ 5 cap from the formula, because FAR 8 never reaches 10.</p>
     </details>
   </section>
 

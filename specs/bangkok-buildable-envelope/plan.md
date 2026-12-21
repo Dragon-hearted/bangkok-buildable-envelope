@@ -28,16 +28,17 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 - G3. A stepped 3D envelope that follows the plot outline. Each rule can be switched off in preview to show what it changes.
 - G4. Two designs per type with editable floors, a floor-area table that sums to the GFA, and a pass/fail checklist.
 - G5. The plot among the real buildings, roads and BTS/MRT stations of Asok / Phrom Phong.
-- G6. Live at a public Cloudflare Pages URL, public GitHub repo, and a fact pack for the candidate's write-up.
+- G6. Live at a public Cloudflare Pages URL, with a public GitHub repo and README.
 
 ## Non-goals (out of scope)
 
-- N1. Other zones or the 4th-revision plan. Rule values sit in one data file so they can be swapped later.
+- N1. Other zones or the 4th-revision plan.
 - N2. A backend, accounts, saving projects, or exports.
 - N3. Real architectural plans: unit layouts, cores, structure, parking layouts. Designs are massing only.
 - N4. Airport and Rattanakosin height limits, EIA approval logic, and land-title data. The tool shows these as notes, not checks.
 - N5. Mobile layout. A laptop browser is the target.
-- N6. Writing any part of the submission doc's prose. The candidate writes it (brief section 6).
+- N6. Writing any part of the submission doc, or notes for it. The candidate writes it (brief section 6).
+- N7. Bonus FAR inputs (arts. 51-57). The rules panel lists the +20% bonus as info, and max FAR stays 8.
 
 ## The slices (how the work is cut)
 
@@ -51,9 +52,9 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [] |
-| S8 | Hardening and client polish | Bad-input handling, demo plots, legend, method and sources panel, performance, "try to break it" tests | S6 | builder (deep), validator | [] |
+| S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [] |
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
-| S10 | Submission fact pack | README, data and rule sources, transcript list, submission checklist; no write-up prose | S7, S8 | builder, validator | [] |
+| S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
 
@@ -73,7 +74,7 @@ flowchart LR
   S6 --> S7[S7 Deploy v1, gated]
   S6 --> S8[S8 Hardening and polish]
   S7 --> S9[S9 Photoreal, stretch, gated]
-  S7 --> S10[S10 Fact pack]
+  S7 --> S10[S10 Repo README]
   S8 --> S10
 ```
 
@@ -85,7 +86,7 @@ Overnight wave 1: S0 and S2 in parallel. Wave 2: S1 and S3 in parallel. Wave 3: 
 
 ```mermaid
 flowchart TD
-  UI[React panels: inputs, rules, designs] --> ST[App state: plot, road edges, type, bonus, floors]
+  UI[React panels: inputs, rules, designs] --> ST[App state: plot, road edges, type, floors]
   MAP[MapLibre map + terra-draw] --> ST
   ST --> CORE[Pure TS core: compute input to result]
   DATA[Static GeoJSON: buildings, roads, stations, zone] --> MAP
@@ -108,7 +109,7 @@ flowchart TD
 
 `compute(input: SiteInput): SiteResult`, deterministic. It runs in one animation frame (target < 16 ms median for a 20-vertex plot).
 
-- `SiteInput`: `plot` (lon/lat ring), `roadEdges` (edge index, road name, width m, width source: tag | lanes | class | user), `type` (condo | hotel | office), `bonus` (rainwater m³, green level 0-4), `floorsOverride` (A?, B?), `disabledRules` (preview only), `stationDistanceM`, `insideZone` (inside | partial | outside).
+- `SiteInput`: `plot` (lon/lat ring), `roadEdges` (edge index, road name, width m, width source: tag | lanes | class | user), `type` (condo | hotel | office), `floorsOverride` (A?, B?), `disabledRules` (preview only), `stationDistanceM`, `insideZone` (inside | partial | outside).
 - `SiteResult`: `plotAreaM2`, `rules[]` (id, Thai name, English name, value, unit, applies: yes | no | info, source doc + clause, reason), `envelope` (ordinary and high-rise sets of height bands, each band = base m, top m, metric polygon), `maxGfaM2`, `designs[A,B]` (floors[] with area, GFA, FAR, height, footprint, open space, units/rooms, checklist[]), `warnings[]`.
 
 ### Geometry method
@@ -119,7 +120,7 @@ flowchart TD
   - Side edges: 2 m below 9 m, 3 m from 9 m to below 23 m (Reg 55 ข้อ 50, walls with openings assumed). For a high-rise: 6 m (Reg 33 ข้อ 4).
   - Road edges: the larger of the ข้อ 41 setback (converted from centreline or road boundary to the plot edge) and h/2 − W, from the 2x plane (ข้อ 44: distance to the far road boundary ≥ h/2). Corner plots measure to the wider road (ข้อ 46).
 - Two envelopes: ordinary (up to 23 m) and high-rise (above 23 m, only if the road is ≥10 m and frontage ≥12 m, Reg 33 ข้อ 2). The high-rise one is empty, with the reason, when access fails.
-- Max GFA = plot area × FAR (8, plus bonus up to +20% per arts. 55-57), and never above 10:1 for high-rise or extra-large (Reg 33 ข้อ 5).
+- Max GFA = plot area × 8 (art. 17). The Reg 33 ข้อ 5 cap of 10 never binds in ย.10, so it shows only as a passing check.
 
 ### Rule data (src/core/rules/data.ts)
 
@@ -184,7 +185,7 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
   - A: the top floor deck stays under 23 m (floor-to-floor: condo 2.8 m, hotel 3.2 m, office 3.8 m, all labelled as assumptions). Each floor fits its envelope band. The footprint shrinks by a uniform inset until open space passes.
   - B: floors are added inside the high-rise envelope until FAR, OSR or the envelope stops them.
   - The floor override changes the floor count.
-  - The checklist covers: FAR (art. 17, with bonus), plan OSR 4% and planting 50% of open space, national open space (Reg 55 ข้อ 33 / Reg 33 ข้อ 6), side and road setbacks, the 2x plane, the high-rise class and access, the extra-large class, FAR ≤10 (Reg 33 ข้อ 5), hotel rooms over 80, office over 10,000 m² (with the road or station exception), and info notes for parking and EIA (secondary source).
+  - The checklist covers: FAR (art. 17), plan OSR 4% and planting 50% of open space, national open space (Reg 55 ข้อ 33 / Reg 33 ข้อ 6), side and road setbacks, the 2x plane, the high-rise class and access, the extra-large class, FAR ≤10 (Reg 33 ข้อ 5), hotel rooms over 80, office over 10,000 m² (with the road or station exception), and info notes for parking and EIA (secondary source).
 - **Acceptance criteria:**
   - [ ] The floor table sums to the GFA within 0.5 m², and FAR = GFA / plot area.
   - [ ] Design A's height is < 23 m for each type. Design B fails high-rise access on an 8 m road.
@@ -194,7 +195,7 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 - **Validation:** `npm run typecheck && npx vitest run src/core`
 
 ### S5. Live envelope on the map
-- **What to build:** click a plot edge to mark it as a road edge. The width and name are pre-filled from the nearest road in `roads.geojson` within 30 m, labelled "estimated", and editable. Add the type selector, the bonus inputs, a rules panel (value, Thai name, clause, applies or not) with a per-rule "preview without this rule" switch, and the envelope as stepped translucent `fill-extrusion` bands. Show the context buildings (white extrusions, estimated heights lighter), the zone outline, the stations with 500 m rings, a zone banner (inside, partial or outside), and the nearest station distance. Recompute on every edit, throttled to animation frames.
+- **What to build:** click a plot edge to mark it as a road edge. The width and name are pre-filled from the nearest road in `roads.geojson` within 30 m, labelled "estimated", and editable. Add the type selector, a rules panel (value, Thai name, clause, applies or not) with a per-rule "preview without this rule" switch, and the envelope as stepped translucent `fill-extrusion` bands. Show the context buildings (white extrusions, estimated heights lighter), the zone outline, the stations, a zone banner (inside, partial or outside), and the nearest station distance. Recompute on every edit, throttled to animation frames.
 - **Acceptance criteria:**
   - [ ] Changing the road width, the type or a vertex updates the envelope and the panel with no reload.
   - [ ] Switching off one rule in preview visibly changes the envelope.
@@ -223,8 +224,8 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 - **What to build:**
   - Bad input: self-intersecting plot, under 3 vertices, a plot under 100 m², a plot over 5 ha, a plot partly or fully outside the zone, no road edge, a road width that is zero, negative or not a number.
   - Three demo plots: an irregular plot on Sukhumvit Road, a plot on a narrow soi, and a corner plot.
-  - Legend, attribution (© OpenStreetMap contributors, Overture Maps Foundation, OpenFreeMap), a "Method and sources" panel with each clause and the known limits, a clean visual design, and loading and error states.
-  - Performance: 60 fps vertex drag on a laptop, lazy loading of the building data.
+  - Legend, attribution (© OpenStreetMap contributors, Overture Maps Foundation, OpenFreeMap), a clean visual design, and loading and error states.
+  - Performance: 60 fps vertex drag on a laptop.
 - **Acceptance criteria:**
   - [ ] A Playwright "break it" suite covers every bad input above, with no uncaught error in the console.
   - [ ] Each demo plot loads in one click.
@@ -239,16 +240,12 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 - **Blocked by:** S7. **Tier:** balanced.
 - **Validation:** `BASE_URL=<live-url> npx playwright test e2e/photoreal.spec.ts`
 
-### S10. Submission fact pack
-- **What to build:**
-  - A repo `README.md` with setup, the method, the data and rule sources, and the limits.
-  - `submission/facts.md` with links, key numbers, decision-log pointers and the transcript file list with session ids.
-  - `submission/checklist.md` covering the 7 doc parts, the 4 server-checked links, the transcript sharing plan (R1) and the `submit_application` fields still to collect from the candidate.
-  - No write-up prose.
+### S10. Repo README
+- **What to build:** a repo `README.md` with four sections: Setup, Method, Sources (data and rule clauses), Known limits. No submission write-up.
 - **Acceptance criteria:**
-  - [ ] Every doc part has a source in the fact pack or is marked "candidate writes".
+  - [ ] All four sections exist, and the setup commands run on a clean clone.
 - **Blocked by:** S7, S8. **Tier:** balanced.
-- **Validation:** `grep -c "candidate writes" submission/checklist.md`
+- **Validation:** `grep -c -E '^## (Setup|Method|Sources|Known limits)$' README.md` prints 4.
 
 </details>
 
@@ -265,7 +262,7 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 - `src/map/**`, `src/ui/**`, `src/App.tsx`: S1, S5, S6, S8.
 - `scripts/data/**`, `public/data/**`: S2.
 - `e2e/*.spec.ts`: S1, S5, S6, S8.
-- `README.md`, `submission/*.md`: S10.
+- `README.md`: S10.
 
 </details>
 
@@ -284,7 +281,7 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 | S7 | orchestrator with candidate | validator | with S8 | git remote, CI and Pages config only |
 | S8 | builder (deep) | validator | with S7 | `src/ui/*`, `src/map/*`, `e2e/break*` |
 | S9 | builder (balanced) | validator | no | `src/map/photoreal*` |
-| S10 | builder (balanced) | validator | no | `README.md`, `submission/*` |
+| S10 | builder (balanced) | validator | no | `README.md` |
 
 Each builder gets a fresh context with: this plan, `CONTEXT.md`, the relevant research digest, and the clause texts it needs. Builders make local commits only. No builder pushes, deploys, creates links or adds a dependency outside the approved list.
 
@@ -297,7 +294,7 @@ Each builder gets a fresh context with: this plan, `CONTEXT.md`, the relevant re
 |------|---------|
 | Plot | The land parcel drawn on the map, any polygon. |
 | Road edge | A plot edge the user marks as facing a public road, with that road's width. |
-| FAR | Total floor area ÷ plot area. ย.10: max 8 (+20% bonus cap). |
+| FAR | Total floor area ÷ plot area. ย.10: max 8. |
 | OSR | Open space ÷ total floor area. ย.10: min 4%, half of it planted. |
 | Envelope | The stepped 3D space allowed after every rule; ordinary (< 23 m) and high-rise sets. |
 | High-rise | Height ≥ 23 m to the roof-deck floor (Reg 33 ข้อ 1). |
@@ -363,13 +360,6 @@ Art. 37 measures from the platform boundary.
 </details>
 
 <details>
-<summary>AS8. The submission doc is a Google Doc. Transcripts are shared link-only outside the public repo.</summary>
-
-R1: this session's transcript contains the access key, and transcripts must be raw. The candidate decides the sharing method at S10.
-
-</details>
-
-<details>
 <summary>D1. Dependencies to approve now with the plan (no others without asking).</summary>
 
 - npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with its Chromium download).
@@ -398,13 +388,20 @@ First version, from the interview Q5-Q12 and research passes 1-2.
 
 </details>
 
+<details>
+<summary>2026-12-22T02:16+05:30 — Scope trimmed (ponytail pass)</summary>
+
+Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources" panel, lazy data loading, and AS8. S10 shrinks from a submission fact pack to the repo README. Max GFA drops the ข้อ 5 cap from the formula, because FAR 8 never reaches 10.
+
+</details>
+
 ## Metadata
 
 <details>
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T02:08+05:30
+- **modified:** 2026-12-22T02:16+05:30
 - **commits:** none yet
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-devanshurana-testing-generalist-engineer-assignment/`)
