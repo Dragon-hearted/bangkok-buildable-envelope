@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 1/11 slices complete · **Status:** building S0-S5 (overnight run, stops at C2) · **Part:** single
+**Progress:** 2/11 slices complete · **Status:** building S0-S5 (overnight run, stops at C2) · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -46,7 +46,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 |---|-------|-------------------------------|------------|--------|--------|
 | S0 | Scaffold | Vite + React + TS app that builds, with test runners and the core geo helpers | None | builder, validator | [x] |
 | S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [wip] |
-| S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [wip] |
+| S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [x] |
 | S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [wip] |
 | S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [] |
 | S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [] |
@@ -162,7 +162,8 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
 - **Acceptance criteria:**
   - [ ] All four GeoJSON files exist, parse, and have valid geometries.
   - [ ] Every building has `height_m` and `height_source`, and every road has `width_m` and `width_source`. The README reports the share of real versus estimated values.
-  - [ ] The zone polygon contains Phrom Phong BTS and does not contain a point north of Sukhumvit Road.
+  - [ ] Phrom Phong BTS is within 25 m of the zone boundary (it stands over Sukhumvit Road, the zone's north edge). The zone contains the midpoint of Soi Sukhumvit 22, and does not contain a point north of Sukhumvit Road or a point on Ratchadaphisek Road. (Amended 2026-12-22, see Amendments.)
+  - [ ] Roads drawn as two one-way carriageways carry a measured right-of-way width (`width_source: measured`), not one carriageway's width.
   - [ ] Total gzip size of `public/data` < 10 MB.
 - **Blocked by:** none. **Tier:** balanced. **Parallel:** yes.
 - **Validation:** `node scripts/data/validate.mjs` (checks the four criteria and prints the counts)
@@ -392,6 +393,17 @@ First version, from the interview Q5-Q12 and research passes 1-2.
 <summary>2026-12-22T02:16+05:30 — Scope trimmed (ponytail pass)</summary>
 
 Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources" panel, lazy data loading, and AS8. S10 shrinks from a submission fact pack to the repo README. Max GFA drops the ข้อ 5 cap from the formula, because FAR 8 never reaches 10.
+
+</details>
+
+<details>
+<summary>2026-12-22T02:35+05:30 — Overnight build deviations (S0, S2)</summary>
+
+- S0: `.npmrc` sets `legacy-peer-deps=true`. npm had auto-installed `@angular/core` and `@angular/common` as peers of `clipper2-js`. They are outside D1 and unused, so they are removed.
+- S2: Overpass returned HTTP 502 on the one allowed query. Roads come from Overture `segment` and stations from Overture `infrastructure` (not `place`: it had only noisy points, while `infrastructure` has BTS platform polygons for art. 37).
+- S2: the zone follows the annex text, which puts the west edge 200 m east of Ratchadaphisek and the south edge 200 m north of Rama IV. The plan's earlier summary "Ratchadaphisek to Rama IV" missed both strips.
+- S2: the criterion "the zone contains Phrom Phong BTS" contradicted the annex (the station stands over Sukhumvit Road, the north edge). It now reads: the station is within 25 m of the boundary, the zone contains the midpoint of Soi 22, and it excludes Ratchadaphisek Road.
+- S2: roads drawn as two carriageways get a measured right-of-way width. One carriageway's 9.6 m would fail the 10 m high-rise access rule on Sukhumvit.
 
 </details>
 

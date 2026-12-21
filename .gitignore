@@ -7,3 +7,4 @@ node_modules/
 dist/
 e2e/screenshots/
 test-results/
+scripts/data/.cache/
