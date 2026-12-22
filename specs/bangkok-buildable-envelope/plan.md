@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 10/11 slices complete · **Status:** S0-S8 and S10 complete; building S9 (approved at C4) · **Part:** single
+**Progress:** 11/11 slices complete · **Status:** all 11 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -53,7 +53,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [x] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [x] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [x] |
-| S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [wip] |
+| S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [x] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
@@ -476,6 +476,18 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 </details>
 
+<details>
+<summary>2026-12-22T23:56+05:30 — S9 photoreal toggle built, validated and live</summary>
+
+- The plan expected deck.gl's interleaved mode. It needs `map.transform`, which maplibre-gl 6 removed, so S9 uses the non-interleaved `MapboxOverlay`, with deck's canvas behind MapLibre's and the MapLibre base layers and background hidden while it is on. Camera sync matches `map.project` to within 0.01 px.
+- deck.gl and loaders.gl brought in 11 `npm audit` advisories. `overrides` for fflate 0.7.5 and image-size 2.0.3 bring the count back to 0.
+- Two validation cycles: S9.md (PASS, 5 warnings, fixed by the builder) and S9-cycle2.md (PASS, 3 warnings). The orchestrator fixed N1 and N2 in CSS. N3, more tests, is a follow-up.
+- Added beyond the plan: a 20 s load timeout, a check on each tileset file, and the plain text "Google Maps" in place of a logo.
+- Live on https://plot-envelope.pages.dev at 07343fc. The live check passed. A 60 s probe loaded 65 tileset and 260 tile files, all 200, with no errors, and showed the real Sukhumvit scene under the plot. Under software rendering, the detail arrives in 20-30 s.
+- Follow-ups: the high-rise envelope is hard to see over the imagery, and the Draco decoder could be self-hosted.
+
+</details>
+
 ## Metadata
 
 <details>
@@ -483,7 +495,7 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 - **created:** 2026-12-22T02:08+05:30
 - **modified:** 2026-12-22T20:15+05:30
-- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8)
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-<user>-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`

@@ -33,13 +33,13 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 10/11 slices complete · <strong>Status:</strong> S0-S8 and S10 complete; S9 gated at C4 (23 Dec 12:00 IST) · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 11/11 slices complete · <strong>Status:</strong> all 11 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
         <dt>modified</dt>     <dd>2026-12-22T20:15+05:30</dd>
-        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8)</dd>
+        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
         <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
@@ -260,7 +260,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S9: Photoreal toggle (stretch, gated, checkpoint C4)</h3>
+      <h3><code class="status">[x]</code> Phase S9: Photoreal toggle (stretch, gated, checkpoint C4)</h3>
       <p>Blocked by: S7. Tier: balanced. Only if S7 is live by 23 Dec 12:00 IST and the candidate approves a domain-restricted Google Map Tiles key.</p>
       <h4>1. Toggle</h4>
       <ul class="checklist">
@@ -416,6 +416,17 @@
         <li>At the candidate's request, the site moved to https://plot-envelope.pages.dev, a classic Cloudflare Pages project. The old Workers address was deleted after the new one passed its checks, and it returns 404.</li>
         <li>wrangler 4.176.2 hands Pages commands to Workers unless <code>--force</code> is passed, so the create and deploy commands use it. <code>wrangler.jsonc</code> is now a Pages config.</li>
         <li>Checks: every file returns 200, and 47 e2e tests pass against the new URL. The deploy came from a clean clone of f9e7b34, so the uncommitted S9 work stayed out.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-22T23:56+05:30 — S9 photoreal toggle built, validated and live</summary>
+      <ul>
+        <li>The plan expected deck.gl's interleaved mode. It needs <code>map.transform</code>, which maplibre-gl 6 removed, so S9 uses the non-interleaved <code>MapboxOverlay</code>, with deck's canvas behind MapLibre's and the MapLibre base layers and background hidden while it is on. Camera sync matches <code>map.project</code> to within 0.01 px.</li>
+        <li>deck.gl and loaders.gl brought in 11 <code>npm audit</code> advisories. <code>overrides</code> for fflate 0.7.5 and image-size 2.0.3 bring the count back to 0.</li>
+        <li>Two validation cycles: S9.md (PASS, 5 warnings, fixed by the builder) and S9-cycle2.md (PASS, 3 warnings). The orchestrator fixed N1 and N2 in CSS. N3, more tests, is a follow-up.</li>
+        <li>Added beyond the plan: a 20 s load timeout, a check on each tileset file, and the plain text "Google Maps" in place of a logo.</li>
+        <li>Live on https://plot-envelope.pages.dev at 07343fc. The live check passed. A 60 s probe loaded 65 tileset and 260 tile files, all 200, with no errors, and showed the real Sukhumvit scene under the plot. Under software rendering, the detail arrives in 20-30 s.</li>
+        <li>Follow-ups: the high-rise envelope is hard to see over the imagery, and the Draco decoder could be self-hosted.</li>
       </ul>
     </details>
   </section>
