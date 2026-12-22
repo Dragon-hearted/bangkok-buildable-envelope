@@ -1,10 +1,23 @@
 // Loading and error states of the base map, over the map.
 import type { MapProblem } from '../map/MapView';
+import { failureNotice } from '../map/photoreal';
 
 interface Props {
   ready: boolean;
   problem: MapProblem | null;
   onDismiss(): void;
+}
+
+/** The photoreal view failed and was switched off; the reason is plain words ("Google returned 403", or TIMED_OUT). */
+export function PhotorealNotice({ reason, onDismiss }: { reason: string; onDismiss(): void }) {
+  return (
+    <div className="map-notice warn bottom raised" role="alert" data-testid="photoreal-failed">
+      <p>{failureNotice(reason)}</p>
+      <button type="button" className="quiet" onClick={onDismiss}>
+        Dismiss
+      </button>
+    </div>
+  );
 }
 
 export default function MapNotice({ ready, problem, onDismiss }: Props) {

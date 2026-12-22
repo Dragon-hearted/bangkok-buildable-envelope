@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef } from 'react';
 import type { LonLat } from '../core/geo/projection';
 import type { SiteStore } from '../state/store';
+import { createPhotoreal, type Photoreal } from './photoreal';
 import { EDGE_PX, pickEdge } from './pickEdge';
 import { createPlotDraw, type PlotDraw } from './plotDraw';
 import { createSiteLayers, type SiteLayers } from './siteLayers';
@@ -18,8 +19,12 @@ const DATA_ATTRIBUTION = 'Site data © OpenStreetMap contributors, © Overture M
 export interface MapController {
   draw: PlotDraw;
   layers: SiteLayers;
+  /** The photoreal view (Google 3D Tiles), off by default. */
+  photoreal: Photoreal;
   /** Page coordinates (CSS pixels) of a lon/lat point. */
   toScreen(p: LonLat): [number, number];
+  /** Every map layer in drawing order, with its layout visibility (null when the style leaves it unset). */
+  getLayers(): { id: string; visibility: string | null }[];
   /** Resolves when the map has drawn the latest state and has no tile or source still loading (its 'idle' event). */
   whenIdle(): Promise<void>;
 }
@@ -73,12 +78,14 @@ export default function MapView({ store, onReady, onProblem }: Props) {
     map.on('error', (e) => onProblem({ kind: loaded ? 'tiles' : 'failed', message: describe(e) }));
 
     let draw: PlotDraw | undefined;
+    let photoreal: Photoreal | undefined;
     let unsubscribe: (() => void) | undefined;
     map.once('load', () => {
       loaded = true;
       draw = createPlotDraw(map, { onPlot: store.setPlot, onError: store.setPlotError, onDrag: store.setDragging });
       const layers = createSiteLayers(map);
       layers.update(store.getState());
+      photoreal = createPhotoreal(map);
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
       let roadMode = false;
       const sync = () => {
@@ -116,11 +123,14 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       onReady({
         draw,
         layers,
+        photoreal,
         toScreen(p) {
           const rect = map.getCanvasContainer().getBoundingClientRect();
           const { x, y } = map.project(p);
           return [rect.left + x, rect.top + y];
         },
+        getLayers: () =>
+          map.getLayersOrder().map((id) => ({ id, visibility: (map.getLayoutProperty(id, 'visibility') as string | undefined) ?? null })),
         // Two frames first, so a result computed in the next frame has reached the map's sources.
         whenIdle: () =>
           new Promise<void>((resolve) =>
@@ -137,6 +147,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
     return () => {
       onReady(null);
       unsubscribe?.();
+      photoreal?.destroy();
       draw?.destroy();
       map.remove();
     };

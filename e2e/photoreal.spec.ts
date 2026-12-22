@@ -1,0 +1,466 @@
+// S9: the photoreal toggle (Google Photorealistic 3D Tiles under the plot, envelope and massing).
+//
+// Locally (no BASE_URL) this file builds the app twice and serves each build itself: once with no key (the toggle
+// is disabled) and once with VITE_GOOGLE_MAP_TILES_KEY=test-key, set in this process's environment for that build
+// only. Every request to tile.googleapis.com is answered by a local fixture (e2e/fixtures/photorealTiles.ts), so no
+// request or quota reaches Google. Against BASE_URL, the tests that fit the deployed build run (a build with a key
+// runs the fixture tests; one without runs the no-key test). The live test, against Google itself, runs only with
+// PHOTOREAL_LIVE=1 and BASE_URL.
+import { expect, test as base, type Page, type Route } from '@playwright/test';
+import { build, preview, type PreviewServer } from 'vite';
+import { corruptTile, EXPECTED_ATTRIBUTION, fixtureTile, fixtureTileset, SESSION, TILES } from './fixtures/photorealTiles';
+
+// ponytail: declared here because @types/node is not an approved dependency.
+declare const process: { env: Record<string, string | undefined> };
+
+type Status = 'off' | 'loading' | 'on' | 'failed' | 'unconfigured';
+interface Site {
+  loadDemo(id: string): void;
+  setPhotoreal(on: boolean, options?: { loadTimeoutMs?: number }): void;
+  getResult(): { photoreal: Status; photorealAttribution: string; ordinary: { maxHeightM: number } | null };
+  getMassing(): { index: number }[];
+  getLayers(): { id: string; visibility: string | null }[];
+  toScreen(p: [number, number]): [number, number];
+  photorealProject(p: [number, number]): [number, number] | null;
+  whenIdle(): Promise<void>;
+}
+type Win = { __site: Site };
+
+/** Every test fails on a console error or an uncaught page error, except those matching allowedConsole (as in break.spec.ts). */
+const test = base.extend<{ allowedConsole: RegExp[]; pageErrors: string[] }>({
+  allowedConsole: [[], { option: true }],
+  pageErrors: [
+    async ({ page, allowedConsole }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !allowedConsole.some((r) => r.test(m.text()))) errors.push(`console: ${m.text()}`);
+      });
+      page.on('pageerror', (e) => errors.push(`page: ${e.message}`));
+      await use(errors);
+      expect(errors, 'console or page errors').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const LIVE = process.env.BASE_URL;
+const KEY = 'test-key';
+
+interface Served {
+  url: string;
+  server: PreviewServer;
+}
+
+/** Build the app with the given key in this process's environment (for this build only), and serve it. */
+async function serve(key: string, port: number): Promise<Served> {
+  const outDir = `test-results/photoreal-build-${port}`;
+  const before = process.env.VITE_GOOGLE_MAP_TILES_KEY;
+  process.env.VITE_GOOGLE_MAP_TILES_KEY = key;
+  try {
+    await build({ logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  } finally {
+    if (before === undefined) delete process.env.VITE_GOOGLE_MAP_TILES_KEY;
+    else process.env.VITE_GOOGLE_MAP_TILES_KEY = before;
+  }
+  const server = await preview({ logLevel: 'warn', build: { outDir }, preview: { port, strictPort: true } });
+  return { url: `http://localhost:${port}/`, server };
+}
+
+let keyed: Served | undefined;
+let unkeyed: Served | undefined;
+
+// Each parallel worker builds and serves its own pair, on its own ports (5184 and up; the dev server has 5183).
+test.beforeAll(async ({}, workerInfo) => {
+  test.setTimeout(180_000);
+  if (LIVE) return;
+  const port = 5184 + 2 * workerInfo.parallelIndex;
+  keyed = await serve(KEY, port);
+  unkeyed = await serve('', port + 1);
+});
+
+test.afterAll(async () => {
+  await keyed?.server.close();
+  await unkeyed?.server.close();
+});
+
+test.setTimeout(180_000);
+
+const site = (page: Page) => ({
+  loadDemo: (id: string) => page.evaluate((d) => (window as unknown as Win).__site.loadDemo(d), id),
+  setPhotoreal: (on: boolean, options?: { loadTimeoutMs?: number }) =>
+    page.evaluate(([o, opts]) => (window as unknown as Win).__site.setPhotoreal(o, opts), [on, options] as const),
+  summary: () => page.evaluate(() => (window as unknown as Win).__site.getResult()),
+  massing: () => page.evaluate(() => (window as unknown as Win).__site.getMassing()),
+  layers: () => page.evaluate(() => (window as unknown as Win).__site.getLayers()),
+  /** For each point: where deck.gl draws it and where MapLibre does, in page pixels. */
+  projections: (points: [number, number][]) =>
+    page.evaluate(
+      (ps) => ps.map((p) => ({ deck: (window as unknown as Win).__site.photorealProject(p), map: (window as unknown as Win).__site.toScreen(p) })),
+      points,
+    ),
+});
+const status = async (page: Page) => (await site(page).summary()).photoreal;
+
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
+  await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
+}
+
+/** As in break.spec.ts: the map has drawn and loaded everything, then half a second for labels to fade in. */
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.race([(window as unknown as Win).__site.whenIdle(), new Promise((r) => setTimeout(r, 20_000))]),
+  );
+  await page.waitForTimeout(500);
+}
+
+/** Our layers and terra-draw's; everything else is the OpenFreeMap base map. */
+const OURS = /^(site-|td-)/;
+const CONTEXT_BUILDINGS = ['site-buildings-est', 'site-buildings-real'];
+const OUR_DRAWING = ['site-envelope-ordinary', 'site-envelope-highrise', 'site-design', 'site-road-edges', 'site-edge-labels'];
+
+/** Requests that reached tile.googleapis.com (all answered by the fixture), by path and query. */
+interface Seen {
+  path: string;
+  params: URLSearchParams;
+}
+
+/** The fixture's own answer, a refusal, a network error, or a 200 with other JSON (root) or other bytes (tiles). */
+type Answer = 'ok' | { status: number } | 'abort' | { json: unknown } | { body: Uint8Array };
+
+/**
+ * Answer every tile.googleapis.com request from the fixture; root and tiles can be made to fail or wait, and the
+ * tiles' copyrights replaced.
+ */
+async function routeGoogle(
+  page: Page,
+  opts: { root?: Answer; tiles?: Answer; tileDelayMs?: number; copyrights?: { a: string; b: string } } = {},
+) {
+  const seen: Seen[] = [];
+  await page.route('**/tile.googleapis.com/**', async (route: Route) => {
+    const url = new URL(route.request().url());
+    seen.push({ path: url.pathname, params: url.searchParams });
+    const isRoot = url.pathname.endsWith('/v1/3dtiles/root.json');
+    const answer = (isRoot ? opts.root : opts.tiles) ?? 'ok';
+    if (!isRoot && opts.tileDelayMs) await new Promise((r) => setTimeout(r, opts.tileDelayMs));
+    if (answer === 'abort') return route.abort('failed');
+    if (answer !== 'ok' && 'status' in answer) return route.fulfill({ status: answer.status, body: 'refused by the test' });
+    if (answer !== 'ok' && 'json' in answer) return route.fulfill({ json: answer.json });
+    if (answer !== 'ok' && 'body' in answer) return route.fulfill({ body: answer.body as never, contentType: 'model/gltf-binary' });
+    if (isRoot) return route.fulfill({ json: fixtureTileset() });
+    const side = url.pathname.endsWith(TILES.a.file) ? 'a' : url.pathname.endsWith(TILES.b.file) ? 'b' : null;
+    if (!side) return route.fulfill({ status: 404, body: 'not in the fixture' });
+    return route.fulfill({ body: fixtureTile(side, opts.copyrights?.[side]) as never, contentType: 'model/gltf-binary' });
+  });
+  return seen;
+}
+
+/** The map's canvases: MapLibre's, and deck.gl's while photoreal is on (placed first, so it is drawn underneath). */
+function canvases(page: Page) {
+  return page.evaluate(() => {
+    const map = document.querySelector('.maplibregl-map')!;
+    const all = [...map.querySelectorAll('canvas')];
+    const deck = all.find((c) => !c.classList.contains('maplibregl-canvas'));
+    const holder = deck?.parentElement;
+    return {
+      count: all.length,
+      deckFirst: Boolean(holder && holder.parentElement === map && map.firstElementChild === holder),
+      deckPointerEvents: holder ? holder.style.pointerEvents : null,
+    };
+  });
+}
+
+/** "Google Maps" is plain text: no letter-by-letter styling, the line's own font, size and colour. */
+function plainText(page: Page) {
+  return page.evaluate(() => {
+    const maps = document.querySelector('[data-testid="google-maps"]')!;
+    const credits = document.querySelector('[data-testid="photoreal-credits"]')!;
+    const [m, c, body] = [maps, credits, document.body].map((e) => getComputedStyle(e));
+    return {
+      children: maps.children.length,
+      sameFont: m.fontFamily === body.fontFamily && m.fontWeight === c.fontWeight,
+      sameSize: m.fontSize === c.fontSize,
+      sameColour: m.color === c.color,
+    };
+  });
+}
+
+/** Whether the whole attribution line is on screen, unclipped, and clear of MapLibre's attribution and the legend. */
+function lineFit(page: Page) {
+  return page.evaluate(() => {
+    const line = document.querySelector<HTMLElement>('[data-testid="photoreal-attribution"]')!;
+    const credits = line.querySelector<HTMLElement>('[data-testid="photoreal-credits"]')!;
+    const r = line.getBoundingClientRect();
+    const above = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().bottom <= r.top + 0.5;
+    return {
+      unclipped: [line, credits].every((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight),
+      ellipsis: [line, credits].some((e) => getComputedStyle(e).textOverflow === 'ellipsis'),
+      onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && Math.abs(r.bottom - innerHeight) < 0.5,
+      clearOfMapLibre: above('.maplibregl-ctrl-bottom-right'),
+      clearOfLegend: above('[data-testid="legend"]'),
+      lines: Math.round(credits.clientHeight / parseFloat(getComputedStyle(credits).lineHeight)),
+    };
+  });
+}
+
+/** The deployed or local build has a key when its toggle is enabled. */
+async function configured(page: Page) {
+  return page.getByTestId('photoreal-toggle').isEnabled();
+}
+
+test.describe('without a key', () => {
+  test('the toggle is disabled with a note, and nothing goes to Google', async ({ page }) => {
+    const google: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('googleapis.com')) google.push(r.url());
+    });
+    await open(page, LIVE ?? unkeyed!.url);
+    test.skip(Boolean(LIVE) && (await configured(page)), 'the deployed build has a key');
+    const toggle = page.getByTestId('photoreal-toggle');
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).not.toBeChecked();
+    await expect(page.getByTestId('photoreal-note')).toHaveText('Photoreal view not configured');
+    expect(await status(page)).toBe('unconfigured');
+    // The hook is ignored too, and the default view is untouched.
+    await site(page).loadDemo('sukhumvit');
+    await site(page).setPhotoreal(true);
+    await page.waitForTimeout(1500);
+    const summary = await site(page).summary();
+    expect(summary.photoreal).toBe('unconfigured');
+    expect(summary.ordinary?.maxHeightM).toBeGreaterThan(0);
+    await expect(page.getByTestId('photoreal-attribution')).toHaveCount(0);
+    await expect(page.getByTestId('legend-photoreal')).toHaveCount(0);
+    expect(google).toEqual([]);
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-unconfigured.png' });
+  });
+});
+
+test.describe('with a key, Google answered by the fixture', () => {
+  test.beforeEach(async ({ page }) => {
+    await open(page, LIVE ?? keyed!.url);
+    test.skip(!(await configured(page)), 'the deployed build has no key');
+  });
+
+  test('on: base map and context buildings hidden, our layers on top, Google attribution; off: all restored', async ({ page }) => {
+    const seen = await routeGoogle(page);
+    await site(page).loadDemo('sukhumvit');
+    await settle(page);
+    const before = await site(page).layers();
+    expect(await status(page)).toBe('off');
+
+    await page.getByTestId('photoreal-toggle').check();
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+    await expect(page.getByTestId('photoreal-toggle')).toBeChecked();
+
+    // Every base map layer and both context building layers are hidden; our drawing layers keep their visibility.
+    const on = await site(page).layers();
+    const was = new Map(before.map((l) => [l.id, l.visibility]));
+    const base = on.filter((l) => !OURS.test(l.id));
+    expect(base.length).toBeGreaterThan(50);
+    expect(base.filter((l) => l.visibility !== 'none')).toEqual([]);
+    for (const id of CONTEXT_BUILDINGS) expect(on.find((l) => l.id === id)?.visibility).toBe('none');
+    for (const id of OUR_DRAWING) expect(on.find((l) => l.id === id)?.visibility).toBe(was.get(id));
+    // No deck.gl layer inside MapLibre: deck.gl draws on its own canvas, under MapLibre's, which draws all of ours.
+    expect(on.map((l) => l.id)).toEqual(before.map((l) => l.id));
+    expect(await canvases(page)).toEqual({ count: 2, deckFirst: true, deckPointerEvents: 'none' });
+    expect((await site(page).massing()).length).toBeGreaterThan(0);
+
+    // "Google Maps" in plain text and the attribution line along the foot of the map; the legend names the view.
+    const line = page.getByTestId('photoreal-attribution');
+    await expect(line).toBeVisible();
+    await expect(page.getByTestId('photoreal-credits')).toHaveText(EXPECTED_ATTRIBUTION);
+    await expect(page.getByTestId('google-maps')).toHaveText('Google Maps');
+    expect(await plainText(page)).toEqual({ children: 0, sameFont: true, sameSize: true, sameColour: true });
+    const box = (await line.boundingBox())!;
+    expect(box.y + box.height).toBeCloseTo(page.viewportSize()!.height, 0);
+    await expect(page.getByTestId('legend-photoreal')).toHaveText('Photorealistic 3D Tiles from Google');
+    await expect(page.getByTestId('legend-real')).toHaveCount(0);
+    await expect(page.locator('.maplibregl-ctrl-attrib')).not.toContainText('OpenFreeMap');
+
+    // One root request; the key on every request, and Google's session on the tiles.
+    expect(seen.filter((s) => s.path.endsWith('/root.json'))).toHaveLength(1);
+    for (const s of seen) {
+      if (LIVE) expect(s.params.get('key')).toBeTruthy();
+      else expect(s.params.get('key')).toBe(KEY);
+    }
+    const tiles = seen.filter((s) => s.path.endsWith('.glb'));
+    expect(tiles.length).toBeGreaterThanOrEqual(2);
+    for (const s of tiles) expect(s.params.getAll('session')).toContain(SESSION);
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-on.png' });
+
+    await page.getByTestId('photoreal-toggle').uncheck();
+    expect(await status(page)).toBe('off');
+    expect(await canvases(page)).toEqual({ count: 1, deckFirst: false, deckPointerEvents: null });
+    await expect(line).toHaveCount(0);
+    await expect(page.getByTestId('legend-photoreal')).toHaveCount(0);
+    await expect(page.getByTestId('legend-real')).toBeVisible();
+    // Exactly as before: same layers, same order, same visibility; the overlay and the depth clear are gone.
+    expect(await site(page).layers()).toEqual(before);
+    await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenFreeMap');
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-off.png' });
+  });
+
+  test('a long attribution shows in full, wrapped, at 1280 and 800 px wide', async ({ page }) => {
+    test.skip(Boolean(LIVE), 'fixture copyrights only');
+    await routeGoogle(page, {
+      copyrights: {
+        a: 'Google; Fixture Aerial Survey Office; Fixture Satellite Imagery Ltd',
+        b: 'Fixture City Mapping Department; Google; Fixture Elevation Partners',
+      },
+    });
+    const long =
+      'Google; Fixture Aerial Survey Office; Fixture City Mapping Department; Fixture Elevation Partners; Fixture Satellite Imagery Ltd';
+    await site(page).loadDemo('sukhumvit');
+    await site(page).setPhotoreal(true);
+    await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(long);
+    await expect(page.getByTestId('photoreal-credits')).toHaveText(long);
+    for (const width of [1280, 800]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect
+        .poll(() => lineFit(page).then(({ lines, ...fit }) => fit), { message: `${width} px wide` })
+        .toEqual({ unclipped: true, ellipsis: false, onScreen: true, clearOfMapLibre: true, clearOfLegend: true });
+      const { lines } = await lineFit(page);
+      expect(lines, `${width} px wide`).toBeLessThanOrEqual(3);
+      console.log(`attribution at ${width} px wide: ${lines} line(s)`);
+    }
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-attribution-800.png' });
+    await site(page).setPhotoreal(false);
+  });
+
+  test('no tile drawn in time: the view gives up, the base map is back, and a plain notice says so', async ({ page }) => {
+    test.skip(Boolean(LIVE), 'fixture tileset only');
+    // A valid root whose tiles have nothing to draw: the view would wait for good without the timeout.
+    await routeGoogle(page, { root: { json: fixtureTileset({ content: false }) } });
+    const before = await site(page).layers();
+    await site(page).setPhotoreal(true, { loadTimeoutMs: 4000 });
+    await page.waitForTimeout(2000);
+    expect(await status(page)).toBe('loading');
+    await expect.poll(() => status(page), { timeout: 10_000 }).toBe('failed');
+    const notice = page.getByTestId('photoreal-failed');
+    await expect(notice.locator('p')).toHaveText('The photoreal view took too long to load. The standard map is back.');
+    await expect(page.getByTestId('photoreal-toggle')).not.toBeChecked();
+    expect(await site(page).layers()).toEqual(before);
+    expect((await canvases(page)).count).toBe(1);
+    await notice.getByRole('button', { name: 'Dismiss' }).click();
+    expect(await status(page)).toBe('off');
+  });
+
+  test('camera sync: deck.gl draws every point where MapLibre does, at three cameras', async ({ page }) => {
+    await routeGoogle(page);
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    // Ground points across the view: the start view's centre, the three demo plots, and points off to the sides.
+    const points: [number, number][] = [
+      [100.5648, 13.7316],
+      [100.5643, 13.7339],
+      [100.5655, 13.7298],
+      [100.5672, 13.7322],
+      [100.5627, 13.7330],
+      [100.5661, 13.7341],
+    ];
+    const cameras: { name: string; go(): Promise<unknown> }[] = [
+      { name: 'start view (pitch 60, bearing -15, zoom 17)', go: async () => {} },
+      { name: 'Sukhumvit demo (pitch 50, bearing -15)', go: () => site(page).loadDemo('sukhumvit') },
+      { name: 'Narrow soi demo (pitch 50, bearing -70)', go: () => site(page).loadDemo('soi') },
+    ];
+    for (const camera of cameras) {
+      await camera.go();
+      await settle(page);
+      const pairs = await site(page).projections(points);
+      for (const { deck, map } of pairs) {
+        expect(deck, camera.name).not.toBeNull();
+        expect(Math.hypot(deck![0] - map[0], deck![1] - map[1]), `${camera.name}: deck ${deck} vs map ${map}`).toBeLessThan(0.5);
+      }
+      console.log(`camera sync, ${camera.name}: ${JSON.stringify(pairs.map((p) => [p.deck!.map((v) => +v.toFixed(2)), p.map.map((v) => +v.toFixed(2))]))}`);
+    }
+    await site(page).setPhotoreal(false);
+  });
+
+  test('off while loading, and on again: no error, nothing left behind', async ({ page }) => {
+    await routeGoogle(page, { tileDelayMs: 1500 });
+    const before = await site(page).layers();
+    // Off before the deck.gl code has even loaded.
+    await site(page).setPhotoreal(true);
+    await site(page).setPhotoreal(false);
+    expect(await status(page)).toBe('off');
+    expect(await site(page).layers()).toEqual(before);
+    // Off while the tiles are still on their way (their answers arrive after the overlay is gone).
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => canvases(page).then((c) => c.count)).toBe(2);
+    expect(await status(page)).toBe('loading');
+    await site(page).setPhotoreal(false);
+    await page.waitForTimeout(2500);
+    expect(await status(page)).toBe('off');
+    expect(await site(page).layers()).toEqual(before);
+    expect((await canvases(page)).count).toBe(1);
+    // And on again, fully.
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    await site(page).setPhotoreal(false);
+    expect(await site(page).layers()).toEqual(before);
+  });
+
+  const cases: { name: string; root?: Answer; tiles?: Answer; reason: string; console?: RegExp }[] = [
+    { name: 'the root tileset is refused (403)', root: { status: 403 }, reason: 'Google returned 403', console: /^Failed to load resource: the server responded with a status of 403/ },
+    { name: 'the tiles are rate-limited (429)', tiles: { status: 429 }, reason: 'Google returned 429', console: /^Failed to load resource: the server responded with a status of 429/ },
+    { name: 'a network error on the tiles', tiles: 'abort', reason: 'network error', console: /^Failed to load resource: net::ERR_FAILED/ },
+    // A plausible root that loaders.gl would throw on, uncaught ("boundingVolume must be defined").
+    { name: 'the root tileset has a root tile without a bounding volume', root: { json: { asset: { version: '1.0' }, geometricError: 1, root: {} } }, reason: 'the tiles could not be read' },
+    // Corrupt tiles: loaders.gl would log the tile URL, key included, as a console error.
+    { name: 'the tiles are corrupt glb files (cut short)', tiles: { body: corruptTile('truncated') }, reason: 'the tiles could not be read' },
+    { name: 'the tiles are not glb files at all', tiles: { body: corruptTile('garbage') }, reason: 'the tiles could not be read' },
+  ];
+  for (const { name, root, tiles, reason, console: allowed } of cases) {
+    test.describe(name, () => {
+      // Chromium logs a provoked failed request, and only that, as a console error; the other cases log none.
+      test.use({ allowedConsole: allowed ? [allowed] : [] });
+
+      test('the toggle goes off, the base map is back, and a plain notice says why', async ({ page }) => {
+        // No console message of any kind may carry the key (the tile URLs hold it).
+        const consoleText: string[] = [];
+        page.on('console', (m) => consoleText.push(m.text()));
+        await routeGoogle(page, { root, tiles });
+        await site(page).loadDemo('corner');
+        await settle(page);
+        const before = await site(page).layers();
+        await page.getByTestId('photoreal-toggle').check();
+        await expect.poll(() => status(page), { timeout: 30_000 }).toBe('failed');
+        const notice = page.getByTestId('photoreal-failed');
+        await expect(notice.locator('p')).toHaveText(`The photoreal view could not load (${reason}). The standard map is back.`);
+        await expect(page.getByTestId('photoreal-toggle')).not.toBeChecked();
+        await expect(page.getByTestId('photoreal-toggle')).toBeEnabled();
+        await expect(page.getByTestId('photoreal-attribution')).toHaveCount(0);
+        expect(await site(page).layers()).toEqual(before);
+        expect((await site(page).summary()).photorealAttribution).toBe('');
+        if (reason === 'Google returned 403') {
+          await settle(page);
+          await page.screenshot({ path: 'e2e/screenshots/s9-failed.png' });
+        }
+        expect((await canvases(page)).count).toBe(1);
+        await notice.getByRole('button', { name: 'Dismiss' }).click();
+        await expect(notice).toHaveCount(0);
+        expect(await status(page)).toBe('off');
+        expect(consoleText.filter((t) => t.includes('key=') || t.includes(KEY))).toEqual([]);
+      });
+    });
+  }
+});
+
+test.describe('live, against Google', () => {
+  test('real tiles load and the attribution names Google', async ({ page }) => {
+    test.skip(!(process.env.PHOTOREAL_LIVE === '1' && LIVE), 'needs PHOTOREAL_LIVE=1 and BASE_URL (uses one root request of the key)');
+    await open(page, LIVE!);
+    await site(page).loadDemo('sukhumvit');
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 60_000 }).toBe('on');
+    await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 60_000 }).toContain('Google');
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-live.png' });
+  });
+});

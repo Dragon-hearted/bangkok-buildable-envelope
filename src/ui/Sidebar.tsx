@@ -1,8 +1,10 @@
 import type { EnvelopeKind } from '../core/types';
+import type { PhotorealState } from '../map/photoreal';
 import type { DemoId } from '../state/demoPlots';
 import type { SiteState, SiteStore } from '../state/store';
 import DesignPanel from './DesignPanel';
 import EnvelopePanel, { type EnvelopeVisibility } from './EnvelopePanel';
+import PhotorealToggle from './PhotorealToggle';
 import PlotPanel from './PlotPanel';
 import RoadEdgesPanel from './RoadEdgesPanel';
 import RulesPanel from './RulesPanel';
@@ -17,6 +19,8 @@ interface Props {
   onDemo(id: DemoId): void;
   show: EnvelopeVisibility;
   onShow(kind: EnvelopeKind, visible: boolean): void;
+  photoreal: PhotorealState;
+  onPhotoreal(on: boolean): void;
 }
 
 /** Warnings the UI knows before compute runs. */
@@ -53,7 +57,7 @@ function DataStatus({ state }: { state: SiteState }) {
   return null;
 }
 
-export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onShow }: Props) {
+export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onShow, photoreal, onPhotoreal }: Props) {
   const { plot } = state;
   return (
     <aside className="panel" aria-label="Inputs and details">
@@ -61,6 +65,7 @@ export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onS
         <h1>Bangkok buildable envelope</h1>
         <p className="subtitle">Zone ย.10-7 · Asok / Phrom Phong · 2013 Bangkok plan</p>
       </header>
+      <PhotorealToggle state={photoreal} ready={ready} onChange={onPhotoreal} />
       <DataStatus state={state} />
       <PlotPanel plot={plot} error={state.plotError} ready={ready} roadMode={state.roadMode} onDraw={onDraw} onDemo={onDemo} />
       {plot && (

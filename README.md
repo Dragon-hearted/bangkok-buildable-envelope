@@ -22,6 +22,8 @@ npm run dev -- --port 5183 --strictPort
 
 Then open http://localhost:5183. Plain `npm run dev` uses Vite's default port, 5173.
 
+The optional Photoreal 3D toggle needs a Google Map Tiles API browser key: put `VITE_GOOGLE_MAP_TILES_KEY=<your key>` in a `.env.local` file (gitignored) and restart the dev server or rebuild. Without it the toggle is disabled and the rest of the tool works the same.
+
 Test and build:
 
 ```sh
@@ -136,6 +138,7 @@ Scope and data
 - The tool cannot tell whether a road is public; you decide which edges to mark.
 - MRT stations have no platform outline in the data, so their distance is measured to the station point. BTS distances use the platform.
 - The base map loads from OpenFreeMap. If that service is down, the map background is missing.
+- The Photoreal 3D view needs your own Google key (see Setup) and follows Google's Map Tiles API terms: while it is on, the OpenFreeMap base map and the context buildings are hidden, and the words "Google Maps" (in place of Google's logo) and Google's data attributions show in full along the foot of the map. If no tile has drawn after 20 seconds, the view turns itself off and the standard map comes back. Google bills per root tileset request (one each time the view is turned on). To decode Google's compressed tiles, the view loads Google's Draco decoder from gstatic.com and loaders.gl's decoder worker from unpkg.com.
 
 Rules not modelled or simplified
 

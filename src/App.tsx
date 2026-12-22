@@ -2,15 +2,26 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { compute } from './core/compute';
 import type { EnvelopeKind } from './core/types';
 import MapView, { type MapController, type MapProblem } from './map/MapView';
+import { photorealKey, type Photoreal, type PhotorealState } from './map/photoreal';
 import { demoPlot, type DemoId } from './state/demoPlots';
 import { loadSiteData } from './state/siteData';
 import { createSiteStore, summarize } from './state/store';
 import type { EnvelopeVisibility } from './ui/EnvelopePanel';
 import Legend from './ui/Legend';
-import MapNotice from './ui/MapNotice';
+import MapNotice, { PhotorealNotice } from './ui/MapNotice';
+import { GoogleAttribution, photorealShown } from './ui/PhotorealToggle';
 import ResultsCard from './ui/ResultsCard';
 import Sidebar from './ui/Sidebar';
 import ZoneBanner from './ui/ZoneBanner';
+
+/** Before the map is ready: off, or unconfigured without a key. */
+const PHOTOREAL_BEFORE_MAP: PhotorealState = { status: photorealKey() ? 'off' : 'unconfigured', attribution: '', failure: null };
+const noSubscribe = () => () => {};
+const beforeMap = () => PHOTOREAL_BEFORE_MAP;
+
+function usePhotoreal(photoreal: Photoreal | undefined): PhotorealState {
+  return useSyncExternalStore(photoreal?.subscribe ?? noSubscribe, photoreal?.getState ?? beforeMap);
+}
 
 export default function App() {
   const [store] = useState(() => createSiteStore({ compute }));
@@ -18,6 +29,7 @@ export default function App() {
   const [map, setMap] = useState<MapController | null>(null);
   const [mapProblem, setMapProblem] = useState<MapProblem | null>(null);
   const [show, setShow] = useState<EnvelopeVisibility>({ ordinary: true, highRise: true });
+  const photoreal = usePhotoreal(map?.photoreal);
 
   useEffect(() => {
     let live = true;
@@ -95,14 +107,18 @@ export default function App() {
       getMassing: () => map.layers.massing(),
       getResult() {
         store.flush();
-        return summarize(store.getState());
+        const { status, attribution } = map.photoreal.getState();
+        return { ...summarize(store.getState()), photoreal: status, photorealAttribution: attribution };
       },
+      setPhotoreal: (on, options) => map.photoreal.set(on, options),
+      photorealProject: (p) => map.photoreal.project(p),
       takeComputeTimes() {
         const out = times;
         times = [];
         return out;
       },
       toScreen: (p) => map.toScreen(p),
+      getLayers: () => map.getLayers(),
       whenIdle: () => map.whenIdle(),
     };
     return () => {
@@ -122,7 +138,11 @@ export default function App() {
         problem={mapProblem?.kind === 'tiles' && tilesDismissed ? null : mapProblem}
         onDismiss={() => setTilesDismissed(true)}
       />
-      <Legend />
+      <Legend photoreal={photorealShown(photoreal)} />
+      <GoogleAttribution state={photoreal} />
+      {photoreal.status === 'failed' && photoreal.failure && (
+        <PhotorealNotice reason={photoreal.failure} onDismiss={() => map?.photoreal.set(false)} />
+      )}
       {state.plot && state.result && (
         <ResultsCard
           result={state.result}
@@ -143,6 +163,8 @@ export default function App() {
         onDemo={loadDemo}
         show={show}
         onShow={onShow}
+        photoreal={photoreal}
+        onPhotoreal={(on) => map?.photoreal.set(on)}
       />
     </>
   );

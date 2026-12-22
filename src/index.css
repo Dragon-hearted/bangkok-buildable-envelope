@@ -930,10 +930,12 @@ body {
 /* Between the sidebar (ends at 372 px) and the legend (346 px wide from the right), so neither covers it. */
 .map-notice.bottom {
   top: auto;
-  bottom: 30px;
+  /* Above Google's attribution line when the photoreal view shows it (--google-line is unset otherwise). */
+  bottom: calc(var(--google-line, 0px) + 30px);
   left: 384px;
   transform: none;
-  max-width: min(460px, calc(100% - 384px - 358px));
+  /* At least 240 px, so a narrow window never squeezes the message into a column of single letters. */
+  max-width: max(240px, min(460px, calc(100% - 384px - 358px)));
   font-size: 0.8rem;
 }
 
@@ -963,4 +965,86 @@ body {
 
 .maplibregl-ctrl-attrib {
   font-size: 0.7rem;
+}
+
+/* Photoreal view switch, under the title. */
+.photoreal-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+
+.photoreal-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photoreal-toggle input:disabled,
+.photoreal-toggle input:disabled + * {
+  cursor: default;
+}
+
+.photoreal-toggle .hint {
+  margin: 0;
+}
+
+/* While photoreal is on: a sky behind the tiles (the base map, background included, is hidden). */
+.map.photoreal-on {
+  background: #dfe6ee;
+}
+
+/*
+ * "Google Maps" and the tiles' data attributions along the foot of the map, right of the sidebar. The line wraps
+ * (one line at 1280 px wide, up to three at 800 px for a long source list) and never clips: Google requires the
+ * attributions to be visible. GoogleAttribution sets --google-line to its height.
+ */
+.google-attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 384px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 24px;
+  padding: 5px 8px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #1c2430;
+  background: rgb(255 255 255 / 88%);
+}
+
+.google-maps {
+  flex: none;
+}
+
+.google-credits {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Google's line takes the foot of the map: MapLibre's attribution and the legend move up above it. */
+.map.photoreal-on .maplibregl-ctrl-bottom-right {
+  bottom: var(--google-line, 24px);
+}
+
+.map-legend.photoreal {
+  bottom: calc(var(--google-line, 24px) + 30px);
+}
+
+.legend-view {
+  margin: 6px 0 0;
+  font-weight: 700;
+  color: #1c2430;
+}
+
+/* The photoreal failure notice sits above the tile notice's place, so both can show. */
+.map-notice.bottom.raised {
+  bottom: calc(var(--google-line, 0px) + 92px);
 }

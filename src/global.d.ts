@@ -1,6 +1,7 @@
 import type { RuleId } from './core/rules/data';
 import type { BuildingType, DesignId } from './core/types';
 import type { MassingFloor } from './map/designLayer';
+import type { PhotorealStatus } from './map/photoreal';
 import type { DemoId } from './state/demoPlots';
 import type { ResultSummary, RoadEdgeOptions } from './state/store';
 
@@ -25,12 +26,19 @@ declare global {
       selectDesign(id: DesignId): void;
       /** The design floors rendered on the map now. */
       getMassing(): MassingFloor[];
-      /** Runs any pending recompute, then returns a JSON-safe summary. */
-      getResult(): ResultSummary;
+      /** Runs any pending recompute, then returns a JSON-safe summary, with the photoreal view's state. */
+      getResult(): ResultSummary & { photoreal: PhotorealStatus; photorealAttribution: string };
+      /** Turn the photoreal view (Google 3D Tiles) on or off, as the toggle does. Ignored without a key. loadTimeoutMs
+       * shortens the 20 s load timeout, for tests. */
+      setPhotoreal(on: boolean, options?: { loadTimeoutMs?: number }): void;
+      /** Where deck.gl draws a lon/lat point at ground level, in page pixels (compare toScreen); null when off. */
+      photorealProject(p: [number, number]): [number, number] | null;
       /** compute() durations in ms since the last call, one per recompute; the list is emptied. */
       takeComputeTimes(): number[];
       /** Page coordinates of a lon/lat point on the map. */
       toScreen(p: [number, number]): [number, number];
+      /** Every map layer in drawing order, with its layout visibility (null when unset). */
+      getLayers(): { id: string; visibility: string | null }[];
       /** Resolves when the map has drawn the latest state and nothing is still loading. */
       whenIdle(): Promise<void>;
     };

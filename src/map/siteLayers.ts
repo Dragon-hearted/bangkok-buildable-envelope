@@ -24,6 +24,10 @@ const ENVELOPE_LAYER: Record<EnvelopeKind, string> = {
   highRise: 'site-envelope-highrise',
 };
 
+/** The Overture context buildings, estimated and real heights (hidden in the photoreal view). */
+export const CONTEXT_BUILDING_LAYERS = ['site-buildings-est', 'site-buildings-real'] as const;
+const [BUILDINGS_EST, BUILDINGS_REAL] = CONTEXT_BUILDING_LAYERS;
+
 const ENVELOPE_OPACITY: Record<EnvelopeKind, number> = { ordinary: 0.45, highRise: 0.35 };
 /** With a design drawn inside: the envelope it comes from stays readable, the other one steps back. */
 const OPACITY_AROUND = 0.22;
@@ -180,8 +184,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   });
 
   // Estimated heights (floors x 3 m, or the 9 m default) are drawn lighter than real ones.
-  add({ id: 'site-buildings-est', type: 'fill-extrusion', source: 'site-buildings', filter: estimated, paint: buildingPaint(COLOURS.buildingEstimated, 0.75) });
-  add({ id: 'site-buildings-real', type: 'fill-extrusion', source: 'site-buildings', filter: real, paint: buildingPaint(COLOURS.building, 0.95) });
+  add({ id: BUILDINGS_EST, type: 'fill-extrusion', source: 'site-buildings', filter: estimated, paint: buildingPaint(COLOURS.buildingEstimated, 0.75) });
+  add({ id: BUILDINGS_REAL, type: 'fill-extrusion', source: 'site-buildings', filter: real, paint: buildingPaint(COLOURS.building, 0.95) });
   add({
     id: 'site-zone-line',
     type: 'line',
@@ -286,8 +290,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         // A filter change re-lays the buildings out, so only do it when the set changes.
         if (key !== hiddenKey) {
           hiddenKey = key;
-          map.setFilter('site-buildings-est', ['all', estimated, notHidden(hidden)]);
-          map.setFilter('site-buildings-real', ['all', real, notHidden(hidden)]);
+          map.setFilter(BUILDINGS_EST, ['all', estimated, notHidden(hidden)]);
+          map.setFilter(BUILDINGS_REAL, ['all', real, notHidden(hidden)]);
         }
       }
       if (state.result !== last.result) source('site-envelope').setData(envelopeFeatures(state.result));

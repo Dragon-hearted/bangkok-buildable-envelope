@@ -17,19 +17,30 @@ const ITEMS: { key: string; label: string; swatch: CSSProperties; className?: st
   { key: 'stations', label: 'BTS / MRT station', swatch: { background: `linear-gradient(90deg, ${COLOURS.bts} 50%, ${COLOURS.mrt} 50%)` }, className: 'dot' },
 ];
 
-export default function Legend() {
+/** The context buildings are hidden in the photoreal view, so their entries go too. */
+const CONTEXT_BUILDINGS = new Set(['real', 'estimated']);
+
+export default function Legend({ photoreal = false }: { photoreal?: boolean }) {
+  const items = photoreal ? ITEMS.filter((i) => !CONTEXT_BUILDINGS.has(i.key)) : ITEMS;
   return (
-    <details className="map-legend" open data-testid="legend">
+    <details className={`map-legend${photoreal ? ' photoreal' : ''}`} open data-testid="legend">
       <summary>Legend</summary>
+      {photoreal && (
+        <p className="legend-view" data-testid="legend-photoreal">
+          Photorealistic 3D Tiles from Google
+        </p>
+      )}
       <ul>
-        {ITEMS.map((i) => (
+        {items.map((i) => (
           <li key={i.key} data-testid={`legend-${i.key}`}>
             <span className={`swatch${i.className ? ` ${i.className}` : ''}`} style={i.swatch} />
             {i.label}
           </li>
         ))}
       </ul>
-      <p className="legend-note">Est. height: 94% of the buildings have no height in the map data and are drawn 9 m tall.</p>
+      {!photoreal && (
+        <p className="legend-note">Est. height: 94% of the buildings have no height in the map data and are drawn 9 m tall.</p>
+      )}
     </details>
   );
 }
