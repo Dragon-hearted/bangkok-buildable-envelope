@@ -14,6 +14,7 @@ import type { RoadEdgeState } from '../state/roadEdges';
 import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
 import { COLOURS } from './colours';
+import { createDesignLayer, type MassingFloor } from './designLayer';
 
 type FC = GeoJSON.FeatureCollection;
 const EMPTY: FC = { type: 'FeatureCollection', features: [] };
@@ -23,7 +24,14 @@ const ENVELOPE_LAYER: Record<EnvelopeKind, string> = {
   highRise: 'site-envelope-highrise',
 };
 
+const ENVELOPE_OPACITY: Record<EnvelopeKind, number> = { ordinary: 0.45, highRise: 0.35 };
+/** With a design drawn inside: the envelope it comes from stays readable, the other one steps back. */
+const OPACITY_AROUND = 0.22;
+const OPACITY_OTHER = 0.08;
+
 export interface SiteLayers {
+  /** The design floors drawn in the current view. */
+  massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
   /** Move the camera onto the plot, pitched, with room for the side panel. */
@@ -184,6 +192,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     layout: { 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 13, 'text-offset': [0, 1.3], 'text-anchor': 'top' },
     paint: { 'text-color': '#1c2430', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
   });
+  // Under the envelopes, so their translucent faces are drawn over the solid floors inside them.
+  const designs = createDesignLayer(map, add);
   for (const kind of ['ordinary', 'highRise'] as const) {
     add({
       id: ENVELOPE_LAYER[kind],
@@ -194,7 +204,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         'fill-extrusion-color': COLOURS[kind],
         'fill-extrusion-base': ['get', 'base'],
         'fill-extrusion-height': ['get', 'top'],
-        'fill-extrusion-opacity': kind === 'ordinary' ? 0.45 : 0.35,
+        'fill-extrusion-opacity': ENVELOPE_OPACITY[kind],
       },
     });
   }
@@ -225,7 +235,13 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   });
 
   const source = (id: string) => map.getSource(id) as GeoJSONSource;
-  let last: Pick<SiteState, 'data' | 'plot' | 'roadEdges' | 'result'> = { data: null, plot: null, roadEdges: [], result: null };
+  let last: Pick<SiteState, 'data' | 'plot' | 'roadEdges' | 'result' | 'selectedDesign'> = {
+    data: null,
+    plot: null,
+    roadEdges: [],
+    result: null,
+    selectedDesign: 'A',
+  };
   let hiddenKey = '';
 
   return {
@@ -252,12 +268,21 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         }
       }
       if (state.result !== last.result) source('site-envelope').setData(envelopeFeatures(state.result));
+      if (state.result !== last.result || state.selectedDesign !== last.selectedDesign) {
+        const around = designs.update(state.result, state.selectedDesign);
+        for (const kind of ['ordinary', 'highRise'] as const) {
+          const opacity = around === null ? ENVELOPE_OPACITY[kind] : around === kind ? OPACITY_AROUND : OPACITY_OTHER;
+          map.setPaintProperty(ENVELOPE_LAYER[kind], 'fill-extrusion-opacity', opacity);
+        }
+      }
       last = state;
     },
 
     setEnvelopeVisible(kind, visible) {
       map.setLayoutProperty(ENVELOPE_LAYER[kind], 'visibility', visible ? 'visible' : 'none');
     },
+
+    massing: designs.drawn,
 
     focus(ring) {
       if (ring.length < 3) return;

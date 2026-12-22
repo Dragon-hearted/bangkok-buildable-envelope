@@ -166,8 +166,8 @@ describe('checklist items', () => {
     const osr = buildChecklist({ ...m, gfaM2: 3000, footprintM2: 2300, openSpaceM2: 100 }, p.ctx());
     expect(get(osr, 'osr').measured).toBeCloseTo(100 / 30, 4);
     expect(get(osr, 'osr').status).toBe('fail');
-    expect(get(osr, 'planting').status).toBe('pass');
-    expect(get(osr, 'planting').note).toContain('design allocation');
+    expect(get(osr, 'planting')).toMatchObject({ status: 'info', measured: null, limit: 50 });
+    expect(get(osr, 'planting').note).toContain('Allocated, not measured');
   });
 
   it('23.00 m makes a high-rise: the Reg 33 items switch from info to checks', () => {
@@ -200,6 +200,8 @@ describe('checklist items', () => {
     const big = buildChecklist({ ...m, gfaM2: 30001 }, p.ctx());
     expect(get(big, 'access').limit).toBe(18);
     expect(get(big, 'access').status).toBe('fail');
+    expect(get(big, 'access').note).toContain('another ≥ 18 m road');
+    expect(get(xl, 'access').note).toContain('another ≥ 10 m road');
     expect(designClass(10, 5000, 10000).extraLarge).toBe(true);
     expect(designClass(22.99, 9999, 9999).reg33).toBe(false);
   });

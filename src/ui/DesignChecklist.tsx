@@ -1,0 +1,37 @@
+import type { CheckItem, CheckStatus, DesignId } from '../core/types';
+import { valueWithUnit } from './format';
+
+const STATUS: Record<CheckStatus, string> = { pass: 'Pass', fail: 'Fail', info: 'Info' };
+
+const show = (x: number, unit: string) => valueWithUnit(Math.round(x * 100) / 100, unit);
+
+/**
+ * "3.84 : 1 ≤ 8 : 1" where the relation holds; a failed item names what is required, which the measured value
+ * breaks; an unmeasured one says so.
+ */
+function values({ measured, limit, unit, op, status }: CheckItem): string {
+  if (measured === null) return limit === null ? 'Not measured' : `Not measured · required ${show(limit, unit)}`;
+  if (limit === null || op === null) return show(measured, unit);
+  if (status === 'fail') return `${show(measured, unit)} · required ${op} ${show(limit, unit)}`;
+  return `${show(measured, unit)} ${op} ${show(limit, unit)}`;
+}
+
+export default function DesignChecklist({ id, items }: { id: DesignId; items: CheckItem[] }) {
+  return (
+    <ul className="checks" aria-label={`Design ${id} checklist`}>
+      {items.map((c) => (
+        <li key={c.id} className={`check ${c.status}`} data-testid={`check-${id}-${c.id}`} data-status={c.status}>
+          <div className="check-head">
+            <span>{c.label}</span>
+            <span className="badge">{STATUS[c.status]}</span>
+          </div>
+          <div className="check-value">{values(c)}</div>
+          <div className="rule-source">
+            {c.doc}, {c.clause}
+          </div>
+          <p className="check-note">{c.note}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}

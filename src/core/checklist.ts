@@ -229,16 +229,17 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
         },
   );
   const plantMin = RULES['plan-planting'].value;
-  add('planting', 'plan-planting', 'Permeable planting', {
-    measured: plantMin,
-    limit: plantMin,
-    unit: '% of open space',
-    op: '≥',
-    status: 'pass',
-    note:
-      `A design allocation, not drawn: half of the open space (${m2((plantMin / 100) * d.openSpaceM2)}) ` +
-      'is set aside as permeable ground for planting.',
-  });
+  add(
+    'planting',
+    'plan-planting',
+    'Permeable planting',
+    nothing(
+      '% of open space',
+      `Allocated, not measured: the massing draws no landscape, so ${m2((plantMin / 100) * d.openSpaceM2)} ` +
+        '(half of the open space) is to be set aside as permeable ground for planting.',
+      plantMin,
+    ),
+  );
 
   // National open space: Reg 33 ข้อ 6 (share of the plot) for high-rise or extra-large,
   // else Reg 55 ข้อ 33 (share of the largest floor).
@@ -416,7 +417,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       op: '≥',
       status: cls.reg33 ? (ok ? 'pass' : 'fail') : 'info',
       note: cls.reg33
-        ? `${where} Not checked: the onward link to another ≥ ${p.minRoadM} m road, and ข้อ 2 ¶3.`
+        ? `${where} Not checked: the onward link to another ≥ ${needW} m road, and ข้อ 2 ¶3.`
         : `${reg33Only} ${where}`,
     });
   }

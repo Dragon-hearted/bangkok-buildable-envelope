@@ -1,6 +1,7 @@
 import type { EnvelopeKind } from '../core/types';
 import type { SiteState, SiteStore } from '../state/store';
-import EnvelopePanel, { type EnvelopeVisibility } from './EnvelopePanel';
+import DesignPanel from './DesignPanel';
+import EnvelopePanel,{ type EnvelopeVisibility } from './EnvelopePanel';
 import PlotPanel from './PlotPanel';
 import RoadEdgesPanel from './RoadEdgesPanel';
 import RulesPanel from './RulesPanel';
@@ -54,6 +55,16 @@ export default function Sidebar({ state, store, ready, onDraw, show, onShow }: P
             show={show}
             onShow={onShow}
           />
+          {state.result && (
+            <DesignPanel
+              designs={state.result.designs}
+              type={state.type}
+              selected={state.selectedDesign}
+              floorsOverride={state.floorsOverride}
+              onSelect={store.selectDesign}
+              onFloors={store.setFloors}
+            />
+          )}
           {state.result && <RulesPanel rules={state.result.rules} disabledRules={state.disabledRules} onToggle={store.toggleRule} />}
         </>
       )}

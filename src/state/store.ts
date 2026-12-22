@@ -2,7 +2,16 @@
 // Listeners hear every input change at once, and once more per frame when the new result is in.
 import type { LonLat } from '../core/geo/projection';
 import type { RuleId } from '../core/rules/data';
-import type { BuildingType, Envelope, SiteInput, SiteResult, ZoneStatus } from '../core/types';
+import type {
+  BuildingType,
+  CheckId,
+  Design,
+  DesignId,
+  Envelope,
+  SiteInput,
+  SiteResult,
+  ZoneStatus,
+} from '../core/types';
 import { nearestRoad } from './nearestRoad';
 import {
   remapRoadEdges,
@@ -23,6 +32,10 @@ export interface SiteState {
   roadEdges: RoadEdgeState[];
   type: BuildingType;
   disabledRules: RuleId[];
+  /** Floor counts the user set on designs A and B; a design left out keeps the tool's count. */
+  floorsOverride: { A?: number; B?: number };
+  /** The design whose massing is on the map. */
+  selectedDesign: DesignId;
   /** Map clicks mark road edges (corner editing paused), instead of editing corners. */
   roadMode: boolean;
   data: SiteData | null;
@@ -57,6 +70,9 @@ export interface SiteStore {
   removeRoadEdge(edgeIndex: number): void;
   clearRoadEdges(): void;
   setType(type: BuildingType): void;
+  /** Force a design's floor count (the core clamps it to its height cap), or null for the tool's count. */
+  setFloors(design: DesignId, floors: number | null): void;
+  selectDesign(design: DesignId): void;
   setDisabledRules(ids: RuleId[]): void;
   toggleRule(id: RuleId): void;
   /** Switch map clicks between marking road edges and editing corners. Off when there is no plot. */
@@ -78,6 +94,8 @@ const initial: SiteState = {
   roadEdges: [],
   type: 'condo',
   disabledRules: [],
+  floorsOverride: {},
+  selectedDesign: 'A',
   roadMode: false,
   data: null,
   dataError: null,
@@ -141,6 +159,7 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
         roadEdges: toRoadEdgeInputs(next.roadEdges),
         type: next.type,
         disabledRules: next.disabledRules,
+        floorsOverride: next.floorsOverride,
         stationDistanceM: next.station?.distanceM ?? null,
         insideZone: next.zone ?? 'inside',
       };
@@ -185,7 +204,9 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
       const prev = state.plot;
       // A new plot starts with no road edges; an edited one keeps them, following its corners.
       const roadEdges = ring && prev ? remapRoadEdges(prev, ring, state.roadEdges) : [];
-      set({ plot: ring, roadEdges, roadMode: ring ? state.roadMode : false });
+      // A new plot also starts from the tool's floor counts.
+      const floorsOverride = ring && prev ? state.floorsOverride : {};
+      set({ plot: ring, roadEdges, floorsOverride, roadMode: ring ? state.roadMode : false });
     },
 
     setPlotError: (plotError) => {
@@ -219,7 +240,19 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
 
     clearRoadEdges: () => set({ roadEdges: [] }),
 
-    setType: (type) => set({ type }),
+    // Floor heights differ by type, so a floor count set for one type does not carry over to another.
+    setType: (type) => {
+      if (type !== state.type) set({ type, floorsOverride: {} });
+    },
+
+    setFloors(design, floors) {
+      const n = floors === null || !Number.isFinite(floors) ? undefined : Math.max(1, Math.round(floors));
+      if (n !== state.floorsOverride[design]) set({ floorsOverride: { ...state.floorsOverride, [design]: n } });
+    },
+
+    selectDesign(selectedDesign) {
+      if (selectedDesign !== state.selectedDesign) set({ selectedDesign });
+    },
 
     setDisabledRules: (ids) => set({ disabledRules: [...new Set(ids)] }),
 
@@ -248,6 +281,15 @@ export interface EnvelopeSummary {
   reason: string | null;
 }
 
+export interface DesignSummary {
+  floorCount: number;
+  gfaM2: number;
+  far: number;
+  heightM: number;
+  floorAreaSumM2: number;
+  failing: CheckId[];
+}
+
 export interface ResultSummary {
   plotAreaM2: number | null;
   type: BuildingType;
@@ -267,6 +309,8 @@ export interface ResultSummary {
   ordinary: EnvelopeSummary | null;
   highRise: EnvelopeSummary | null;
   maxGfaM2: number | null;
+  selectedDesign: DesignId;
+  designs: Record<DesignId, DesignSummary> | null;
   rules: Record<string, { value: number | string | null; applies: string; disabled: boolean }>;
   warnings: { code: string; message: string }[];
   computeError: string | null;
@@ -283,6 +327,17 @@ function summarizeEnvelope(env: Envelope): EnvelopeSummary {
     groundAreaM2: round2(env.bands[0]?.areaM2 ?? 0),
     volumeM3: round2(env.bands.reduce((sum, b) => sum + b.areaM2 * (b.topM - b.baseM), 0)),
     reason: env.reason,
+  };
+}
+
+function summarizeDesign(d: Design): DesignSummary {
+  return {
+    floorCount: d.floorCount,
+    gfaM2: round2(d.gfaM2),
+    far: d.far,
+    heightM: d.heightM,
+    floorAreaSumM2: round2(d.floors.reduce((sum, f) => sum + f.areaM2, 0)),
+    failing: d.checklist.filter((c) => c.status === 'fail').map((c) => c.id),
   };
 }
 
@@ -309,6 +364,8 @@ export function summarize(s: SiteState): ResultSummary {
     ordinary: r ? summarizeEnvelope(r.envelope.ordinary) : null,
     highRise: r ? summarizeEnvelope(r.envelope.highRise) : null,
     maxGfaM2: r ? round2(r.maxGfaM2) : null,
+    selectedDesign: s.selectedDesign,
+    designs: r?.designs ? { A: summarizeDesign(r.designs[0]), B: summarizeDesign(r.designs[1]) } : null,
     rules: Object.fromEntries(
       (r?.rules ?? []).map((rule) => [rule.id, { value: rule.value, applies: rule.applies, disabled: rule.disabled }]),
     ),

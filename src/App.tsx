@@ -44,6 +44,9 @@ export default function App() {
       clearRoadEdges: () => store.clearRoadEdges(),
       setType: (type) => store.setType(type),
       setDisabledRules: (ids) => store.setDisabledRules(ids),
+      setFloors: (design, n) => store.setFloors(design, n),
+      selectDesign: (id) => store.selectDesign(id),
+      getMassing: () => map.layers.massing(),
       getResult() {
         store.flush();
         return summarize(store.getState());

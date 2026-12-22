@@ -2,6 +2,8 @@
 export const COLOURS = {
   ordinary: '#12b886',
   highRise: '#7048e8',
+  massing: '#f59f00',
+  beyondEnvelope: '#e03131',
   roadEdge: '#1971c2',
   zone: '#c2255c',
   bts: '#2f9e44',

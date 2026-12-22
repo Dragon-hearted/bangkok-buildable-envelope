@@ -445,3 +445,178 @@ body {
   font-size: 0.78rem;
   cursor: pointer;
 }
+
+/* Designs */
+.design {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.design.on {
+  padding: 9px;
+  border: 2px solid #f59f00;
+  cursor: default;
+}
+
+.panel .design-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  font-weight: 700;
+  text-align: left;
+  color: #1c2430;
+  background: none;
+}
+
+.design-on-map {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #1f5fd0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.panel .stepper button {
+  min-width: 30px;
+  padding: 2px 8px;
+}
+
+.panel .stepper .reset {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: #1c2430;
+  background: #f1f3f5;
+}
+
+.stepper output {
+  min-width: 3ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-reason {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: #5a6472;
+}
+
+.design-verdict {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.design-verdict.pass {
+  color: #2b8a3e;
+}
+
+.design-verdict.fail {
+  color: #c92a2a;
+}
+
+.checks {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: #f8f9fa;
+  border-left: 3px solid #adb5bd;
+  border-radius: 4px;
+}
+
+.check.pass {
+  border-left-color: #2b8a3e;
+}
+
+.check.fail {
+  background: #fdecec;
+  border-left-color: #c92a2a;
+}
+
+.check-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.check .badge {
+  color: #495057;
+  background: #e9ecef;
+}
+
+.check.pass .badge {
+  color: #fff;
+  background: #2b8a3e;
+}
+
+.check.fail .badge {
+  color: #fff;
+  background: #c92a2a;
+}
+
+.check-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.check-note {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: #343a40;
+}
+
+.floor-table {
+  margin-top: 8px;
+}
+
+.floor-table summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.floor-table table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.floor-table th,
+.floor-table td {
+  padding: 2px 4px;
+  text-align: right;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.floor-table th:first-child,
+.floor-table td:first-child {
+  text-align: left;
+}
+
+.floor-table tr.beyond {
+  color: #c92a2a;
+  background: #fdecec;
+}
+
+.beyond-mark {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
