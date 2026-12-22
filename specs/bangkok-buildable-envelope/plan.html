@@ -410,6 +410,14 @@
         <li>Follow-up: a right-click during a drag, then a release over a panel, still leaves the corner stuck until the next click (pre-existing). Core note strings print whole m².</li>
       </ul>
     </details>
+    <details>
+      <summary>2026-12-22T22:38+05:30 — Live URL moved to plot-envelope.pages.dev</summary>
+      <ul>
+        <li>At the candidate's request, the site moved to https://plot-envelope.pages.dev, a classic Cloudflare Pages project. The old Workers address was deleted after the new one passed its checks, and it returns 404.</li>
+        <li>wrangler 4.176.2 hands Pages commands to Workers unless <code>--force</code> is passed, so the create and deploy commands use it. <code>wrangler.jsonc</code> is now a Pages config.</li>
+        <li>Checks: every file returns 200, and 47 e2e tests pass against the new URL. The deploy came from a clean clone of f9e7b34, so the uncommitted S9 work stayed out.</li>
+      </ul>
+    </details>
   </section>
 
 </main>

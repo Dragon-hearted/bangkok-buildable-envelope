@@ -1,6 +1,6 @@
-// Static site: Cloudflare serves the Vite build in dist/ as assets. No Worker script.
+// Static site on Cloudflare Pages (plot-envelope.pages.dev): the Vite build in dist/. No Worker script.
 {
-  "name": "bangkok-buildable-envelope",
-  "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./dist" }
+  "name": "plot-envelope",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-17"
 }

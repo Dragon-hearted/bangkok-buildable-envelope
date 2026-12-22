@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 10/11 slices complete · **Status:** S0-S8 and S10 complete; S9 gated at C4 (23 Dec 12:00 IST) · **Part:** single
+**Progress:** 10/11 slices complete · **Status:** S0-S8 and S10 complete; building S9 (approved at C4) · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -53,7 +53,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [x] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [x] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [x] |
-| S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
+| S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [wip] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
@@ -464,6 +464,15 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 - Measured: bundle 575 KB gzip (limit 2 MB). Demo drags hold 58-60 fps when run alone. A 40-corner drag holds 53.5 fps on the GPU. 239 unit tests and 51 e2e tests pass.
 - D1 gains wrangler 4.176.2 as a dev dependency (approved at C3).
 - Follow-up: a right-click during a drag, then a release over a panel, still leaves the corner stuck until the next click (pre-existing). Core note strings print whole m².
+
+</details>
+
+<details>
+<summary>2026-12-22T22:38+05:30 — Live URL moved to plot-envelope.pages.dev</summary>
+
+- At the candidate's request, the site moved to https://plot-envelope.pages.dev, a classic Cloudflare Pages project. The old Workers address was deleted after the new one passed its checks, and it returns 404.
+- wrangler 4.176.2 hands Pages commands to Workers unless `--force` is passed, so the create and deploy commands use it. `wrangler.jsonc` is now a Pages config.
+- Checks: every file returns 200, and 47 e2e tests pass against the new URL. The deploy came from a clean clone of f9e7b34, so the uncommitted S9 work stayed out.
 
 </details>
 

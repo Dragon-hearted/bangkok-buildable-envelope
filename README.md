@@ -2,7 +2,7 @@
 
 A browser tool for a first look at a plot in Asok / Phrom Phong, Bangkok (zone ย.10-7), for developers and architects. You draw the plot, mark the edges that face a road and pick condo, hotel or office. It shows the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around the plot. It is a concept tool, not a permit check.
 
-Live: https://bangkok-buildable-envelope.devanshurana4492.workers.dev
+Live: https://plot-envelope.pages.dev
 
 ## Setup
 
@@ -34,16 +34,16 @@ npm run build                          # type check, then build into dist/
 To run the smoke test against a deployed site:
 
 ```sh
-BASE_URL=https://bangkok-buildable-envelope.devanshurana4492.workers.dev npx playwright test e2e/smoke.spec.ts
+BASE_URL=https://plot-envelope.pages.dev npx playwright test e2e/smoke.spec.ts
 ```
 
 The browser tests need internet access for the base map. One WebGL test has failed once in a parallel run against the live site and passed when run alone.
 
-Deploy (needs a Cloudflare account; `npx wrangler login` once). The site is static files only:
+Deploy to Cloudflare Pages (needs a Cloudflare account; `npx wrangler login` once). The site is static files only. `--force` keeps the deploy on classic Pages, which serves the pages.dev address; without it, wrangler 4 hands the command to Workers:
 
 ```sh
 npm run build
-npx wrangler deploy
+npx wrangler pages deploy dist --project-name plot-envelope --branch main --force
 ```
 
 Rebuild the site data (not needed to run the app; the files are in `public/data/`):
