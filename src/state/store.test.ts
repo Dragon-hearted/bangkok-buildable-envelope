@@ -9,7 +9,6 @@ const DATA: SiteData = {
   roads: realRoads,
   stations: realStations,
   zone: realZone,
-  buildingCentroids: [],
 };
 
 function envelope(kind: 'ordinary' | 'highRise', maxHeightM: number) {
@@ -59,6 +58,76 @@ describe('site store', () => {
     expect(seen).toEqual(['condo', 'hotel']);
     nextFrame();
     expect(seen).toEqual(['condo', 'hotel', 'result hotel']);
+  });
+
+  it('a refused plot only sets the message: no compute starts (S8 C1)', () => {
+    const { store, compute, frames, nextFrame } = setup();
+    store.setPlotError('A plot can have at most 40 corners; this plot has 200. Draw a simpler plot.');
+    expect(store.getState().plotError).toContain('at most 40 corners');
+    expect(frames).toHaveLength(0);
+    store.setPlot(SUKHUMVIT_PLOT);
+    nextFrame();
+    store.setPlotError('The plot crosses itself. Edges must not cross or touch.');
+    expect(frames).toHaveLength(0);
+    store.flush();
+    expect(compute).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a slow plot a drag frame keeps the last designs, marked stale, and the drag end computes them (S8 C1)', () => {
+    const frames: (() => void)[] = [];
+    let t = 0;
+    let made = 0;
+    const compute = vi.fn((_input: SiteInput, opts: { designs?: SiteResult['designs'] } = {}) => {
+      t += opts.designs ? 6 : 90; // designs are most of a slow compute
+      return {
+        plotAreaM2: 1800,
+        rules: [],
+        warnings: [],
+        envelope: { ordinary: envelope('ordinary', 23), highRise: envelope('highRise', 50) },
+        maxGfaM2: 14400,
+        designs: opts.designs ?? (['A', 'B'] as const).map((id) => ({ id, made: ++made, floors: [], checklist: [] })),
+      } as unknown as SiteResult;
+    });
+    const store = createSiteStore({ compute, schedule: (cb) => frames.push(cb), now: () => t });
+    const nextFrame = () => frames.splice(0).forEach((cb) => cb());
+    const moved = (dx: number) => SUKHUMVIT_PLOT.map(([lon, lat]): [number, number] => [lon + dx, lat]);
+
+    store.setPlot(SUKHUMVIT_PLOT);
+    nextFrame();
+    const before = store.getState().result!.designs;
+    expect(store.getState()).toMatchObject({ computeMs: 90, designsStale: false });
+
+    store.setDragging(true);
+    expect(frames).toHaveLength(0); // the drag start alone computes nothing
+    for (const dx of [1e-6, 2e-6, 3e-6]) {
+      store.setPlot(moved(dx));
+      nextFrame();
+      expect(compute.mock.calls.at(-1)![1]).toEqual({ designs: before });
+      expect(store.getState().result!.designs).toBe(before);
+      expect(store.getState()).toMatchObject({ computeMs: 6, designsStale: true });
+    }
+    expect(summarize(store.getState()).designsStale).toBe(true);
+
+    store.setDragging(false);
+    nextFrame();
+    expect(compute.mock.calls.at(-1)![1]).toEqual({});
+    expect(store.getState().designsStale).toBe(false);
+    expect(store.getState().result!.designs).not.toBe(before);
+    expect(compute).toHaveBeenCalledTimes(5);
+  });
+
+  it('on a fast plot a drag frame computes the designs, and the drag end adds no compute', () => {
+    const { store, compute, frames, nextFrame } = setup();
+    store.setPlot(SUKHUMVIT_PLOT);
+    nextFrame();
+    store.setDragging(true);
+    store.setPlot(SUKHUMVIT_PLOT.map(([lon, lat]): [number, number] => [lon + 1e-6, lat]));
+    nextFrame();
+    expect((compute.mock.calls.at(-1) as unknown[])[1]).toEqual({});
+    expect(store.getState().designsStale).toBe(false);
+    store.setDragging(false);
+    expect(frames).toHaveLength(0);
+    expect(compute).toHaveBeenCalledTimes(2);
   });
 
   it('flush runs a pending compute now', () => {
@@ -142,7 +211,7 @@ describe('site store', () => {
     expect(inputs.at(-1)!.roadEdges[0]).toMatchObject({ roadName: 'Sukhumvit Road', widthM: 21 });
   });
 
-  it('a width the user entered stays when the plot moves; the map data beside it is refreshed', () => {
+  it('a width the user entered stays when the plot moves; the name and the map data beside it follow the edge', () => {
     const { store, inputs, nextFrame } = setup();
     store.setData(DATA);
     store.setPlot(SUKHUMVIT_PLOT);
@@ -151,15 +220,31 @@ describe('site store', () => {
     store.setPlot(sukhumvitEdgeMovedBack(40));
     nextFrame();
     const edge = store.getState().roadEdges[0];
-    expect(edge).toMatchObject({ widthM: 12, widthSource: 'user', userWidth: true, roadName: 'Sukhumvit Road' });
+    // S5 W7: the name is not typed, so it is the road the edge faces now, and compute (the access reason) gets it.
+    expect(edge).toMatchObject({ widthM: 12, widthSource: 'user', userWidth: true, roadName: 'Soi Sukhumvit 20' });
     expect(edge.estimate).toMatchObject({ name: 'Soi Sukhumvit 20', widthM: 6 });
-    expect(inputs.at(-1)!.roadEdges[0]).toMatchObject({ widthM: 12, widthSource: 'user' });
+    expect(inputs.at(-1)!.roadEdges[0]).toMatchObject({ widthM: 12, widthSource: 'user', roadName: 'Soi Sukhumvit 20' });
 
     // A typed name stays too.
     store.setRoadEdge(0, { roadName: 'Private lane' });
     store.setPlot([...SUKHUMVIT_PLOT]);
     nextFrame();
     expect(store.getState().roadEdges[0]).toMatchObject({ roadName: 'Private lane', widthM: 12, estimate: { widthM: 21 } });
+  });
+
+  it('a width that is not a number, not above 0 or over 100 m is stored as missing and left out of compute', () => {
+    const { store, inputs, nextFrame } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, 100.5, 1e9]) {
+      store.setRoadEdge(0, { widthM: bad });
+      nextFrame();
+      expect(store.getState().roadEdges[0], String(bad)).toMatchObject({ widthM: null, userWidth: true });
+      expect(inputs.at(-1)!.roadEdges, String(bad)).toEqual([]);
+    }
+    store.setRoadEdge(0, { widthM: 100 });
+    nextFrame();
+    expect(inputs.at(-1)!.roadEdges[0]).toMatchObject({ widthM: 100, widthSource: 'user' });
   });
 
   it('a road edge marked before the site data loaded is filled when the data arrives', () => {

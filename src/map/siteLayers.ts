@@ -9,12 +9,12 @@ import {
 import { toLonLatMultiPolygon } from '../core/envelope';
 import { localProjection, type LonLat } from '../core/geo/projection';
 import type { EnvelopeKind, SiteResult } from '../core/types';
-import { pointInRing } from '../state/planar';
 import type { RoadEdgeState } from '../state/roadEdges';
 import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
 import { COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
+import { buildingsOnPlot } from './hiddenBuildings';
 
 type FC = GeoJSON.FeatureCollection;
 const EMPTY: FC = { type: 'FeatureCollection', features: [] };
@@ -34,8 +34,10 @@ export interface SiteLayers {
   massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
-  /** Move the camera onto the plot, pitched, with room for the side panel. */
-  focus(ring: LonLat[]): void;
+  /** Move the camera onto the plot, pitched, with room for the side panel and the results card. */
+  focus(ring: LonLat[], bearing?: number): void;
+  /** Place the edge labels again for the current camera (after a zoom, rotation or pitch). */
+  placeLabels(): void;
 }
 
 function envelopeFeatures(result: SiteResult | null): FC {
@@ -65,7 +67,28 @@ function signedArea(ring: LonLat[]): number {
   return a2 / 2;
 }
 
-function edgeFeatures(plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]): { lines: FC; labels: FC } {
+type Px = [number, number];
+
+/**
+ * Where an edge label goes: at the edge midpoint, pushed out of the plot along the edge's outward normal as it looks
+ * on screen, anchored on the side facing the plot. Measured in pixels, so the label clears the midpoint and corner
+ * handles at every zoom (S5 W4).
+ */
+export function labelPlacement([dx, dy]: Px): { anchor: string; offset: Px } {
+  const len = Math.hypot(dx, dy);
+  const [ux, uy] = len > 1e-9 ? [dx / len, dy / len] : [0, -1];
+  const ax = Math.abs(ux) > 0.38 ? (ux > 0 ? 'left' : 'right') : '';
+  const ay = Math.abs(uy) > 0.38 ? (uy > 0 ? 'top' : 'bottom') : '';
+  const anchor = ay && ax ? `${ay}-${ax}` : ay || ax || 'center';
+  const ems = 1.3;
+  return { anchor, offset: [Number((ux * ems).toFixed(2)), Number((uy * ems).toFixed(2))] };
+}
+
+function edgeFeatures(
+  plot: LonLat[] | null,
+  roadEdges: readonly RoadEdgeState[],
+  project: (p: LonLat) => Px,
+): { lines: FC; labels: FC } {
   if (!plot || plot.length < 3) return { lines: EMPTY, labels: EMPTY };
   const ccw = signedArea(plot) > 0;
   const roads = new Map(roadEdges.map((e) => [e.edgeIndex, e]));
@@ -81,20 +104,24 @@ function edgeFeatures(plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]
         geometry: { type: 'LineString', coordinates: [a, b] },
       });
     }
-    // The label sits 9 m outside the edge's midpoint, clear of the envelope.
     const mid: LonLat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const { toXY, toLonLat } = localProjection(mid);
     const [dx, dy] = toXY(b);
     const len = Math.hypot(dx, dy) || 1;
     const out: [number, number] = ccw ? [dy / len, -dx / len] : [-dy / len, dx / len];
-    const width = road?.widthM ? ` · ${road.widthM} m` : '';
+    const [mx, my] = project(mid);
+    const [ox, oy] = project(toLonLat(out));
+    const { anchor, offset } = labelPlacement([ox - mx, oy - my]);
+    const width = road ? (road.widthM === null ? ' · width missing' : ` · ${road.widthM} m`) : '';
     labels.push({
       type: 'Feature',
       properties: {
         road: Boolean(road),
         text: road ? `${i + 1} ${road.roadName || 'road'}${width}` : `${i + 1}`,
+        anchor,
+        offset,
       },
-      geometry: { type: 'Point', coordinates: toLonLat([out[0] * 9, out[1] * 9]) },
+      geometry: { type: 'Point', coordinates: mid },
     });
   });
   return { lines: { type: 'FeatureCollection', features: lines }, labels: { type: 'FeatureCollection', features: labels } };
@@ -116,18 +143,6 @@ function stationPlatforms(data: SiteData): FC {
     type: 'FeatureCollection',
     features: data.stations.filter((s) => s.geometry.type !== 'Point') as GeoJSON.Feature[],
   };
-}
-
-/** Ids of the buildings whose centroid lies inside the plot: they are hidden so the envelope shows. */
-function buildingsOnPlot(data: SiteData, plot: LonLat[] | null): string[] {
-  if (!plot || plot.length < 3) return [];
-  const lons = plot.map((p) => p[0]);
-  const lats = plot.map((p) => p[1]);
-  const [w, e, s, n] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
-  return data.buildingCentroids
-    .filter(({ at }) => at[0] >= w && at[0] <= e && at[1] >= s && at[1] <= n && pointInRing(at, plot))
-    .map((b) => b.id)
-    .sort();
 }
 
 /** Adds the site layers. Call after the style has loaded and terra-draw has started. */
@@ -223,6 +238,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       'text-field': ['get', 'text'],
       'text-font': font,
       'text-size': ['case', ['get', 'road'], 13, 12],
+      'text-anchor': ['get', 'anchor'],
+      'text-offset': ['get', 'offset'],
       'text-allow-overlap': true,
       'text-ignore-placement': true,
       'text-max-width': 24,
@@ -235,14 +252,24 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   });
 
   const source = (id: string) => map.getSource(id) as GeoJSONSource;
-  let last: Pick<SiteState, 'data' | 'plot' | 'roadEdges' | 'result' | 'selectedDesign'> = {
+  let last: Pick<SiteState, 'data' | 'plot' | 'roadEdges' | 'result' | 'selectedDesign' | 'designsStale'> = {
     data: null,
     plot: null,
     roadEdges: [],
     result: null,
     selectedDesign: 'A',
+    designsStale: false,
   };
   let hiddenKey = '';
+  const project = (p: LonLat): Px => {
+    const { x, y } = map.project(p);
+    return [x, y];
+  };
+  const setEdges = (plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]) => {
+    const { lines, labels } = edgeFeatures(plot, roadEdges, project);
+    source('site-edges').setData(lines);
+    source('site-edge-labels').setData(labels);
+  };
 
   return {
     update(state) {
@@ -252,13 +279,9 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         source('site-platforms').setData(stationPlatforms(state.data));
         source('site-stations').setData(stationPoints(state.data));
       }
-      if (state.plot !== last.plot || state.roadEdges !== last.roadEdges) {
-        const { lines, labels } = edgeFeatures(state.plot, state.roadEdges);
-        source('site-edges').setData(lines);
-        source('site-edge-labels').setData(labels);
-      }
+      if (state.plot !== last.plot || state.roadEdges !== last.roadEdges) setEdges(state.plot, state.roadEdges);
       if (state.data && (state.plot !== last.plot || state.data !== last.data)) {
-        const hidden = buildingsOnPlot(state.data, state.plot);
+        const hidden = buildingsOnPlot(state.data.buildings, state.plot);
         const key = hidden.join(',');
         // A filter change re-lays the buildings out, so only do it when the set changes.
         if (key !== hiddenKey) {
@@ -268,8 +291,13 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         }
       }
       if (state.result !== last.result) source('site-envelope').setData(envelopeFeatures(state.result));
-      if (state.result !== last.result || state.selectedDesign !== last.selectedDesign) {
-        const around = designs.update(state.result, state.selectedDesign);
+      if (
+        state.result !== last.result ||
+        state.selectedDesign !== last.selectedDesign ||
+        state.designsStale !== last.designsStale
+      ) {
+        // Stale designs (mid-drag on a slow plot) are not drawn: they would stand on the plot's old shape.
+        const around = designs.update(state.designsStale ? null : state.result, state.selectedDesign);
         for (const kind of ['ordinary', 'highRise'] as const) {
           const opacity = around === null ? ENVELOPE_OPACITY[kind] : around === kind ? OPACITY_AROUND : OPACITY_OTHER;
           map.setPaintProperty(ENVELOPE_LAYER[kind], 'fill-extrusion-opacity', opacity);
@@ -284,13 +312,19 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
 
     massing: designs.drawn,
 
-    focus(ring) {
+    placeLabels() {
+      setEdges(last.plot, last.roadEdges);
+    },
+
+    focus(ring, bearing = map.getBearing()) {
       if (ring.length < 3) return;
       const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
-      // The big top padding puts the plot low in the view, leaving room above it for a tall envelope.
+      // The big top padding puts the plot low in the view, leaving room above it for a tall envelope; the side
+      // paddings keep it clear of the sidebar (left), the results card (top right) and the legend (bottom right).
+      const { clientWidth: w, clientHeight: h } = map.getContainer();
       const camera = map.cameraForBounds(bounds, {
-        padding: { top: 400, bottom: 40, left: 520, right: 200 },
-        bearing: map.getBearing(),
+        padding: { top: Math.round(h * 0.53), bottom: 60, left: 420, right: Math.min(360, Math.max(120, w - 420 - 400)) },
+        bearing,
         maxZoom: 17.7,
       });
       if (camera) map.jumpTo({ ...camera, pitch: 50 });

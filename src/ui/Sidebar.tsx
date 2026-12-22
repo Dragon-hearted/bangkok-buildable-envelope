@@ -1,7 +1,8 @@
 import type { EnvelopeKind } from '../core/types';
+import type { DemoId } from '../state/demoPlots';
 import type { SiteState, SiteStore } from '../state/store';
 import DesignPanel from './DesignPanel';
-import EnvelopePanel,{ type EnvelopeVisibility } from './EnvelopePanel';
+import EnvelopePanel, { type EnvelopeVisibility } from './EnvelopePanel';
 import PlotPanel from './PlotPanel';
 import RoadEdgesPanel from './RoadEdgesPanel';
 import RulesPanel from './RulesPanel';
@@ -13,28 +14,55 @@ interface Props {
   store: SiteStore;
   ready: boolean;
   onDraw(): void;
+  onDemo(id: DemoId): void;
   show: EnvelopeVisibility;
   onShow(kind: EnvelopeKind, visible: boolean): void;
 }
 
 /** Warnings the UI knows before compute runs. */
 function inputWarnings(state: SiteState): string[] {
-  const out = state.roadEdges
+  return state.roadEdges
     .filter((e) => e.widthM === null)
-    .map((e) => `Edge ${e.edgeIndex + 1}: the road width is missing, so this edge is not treated as a road yet.`);
-  if (state.dataError) out.unshift(`The site data did not load (${state.dataError}): the zone and station checks are off.`);
-  return out;
+    .map((e) =>
+      e.userWidth
+        ? `Edge ${e.edgeIndex + 1}: the road width is missing or not usable (above 0, up to 100 m), so this edge is not treated as a road yet.`
+        : `Edge ${e.edgeIndex + 1}: the road width is missing, so this edge is not treated as a road yet.`,
+    );
 }
 
-export default function Sidebar({ state, store, ready, onDraw, show, onShow }: Props) {
+/** The site data: loading, or why it failed and what that turns off. */
+function DataStatus({ state }: { state: SiteState }) {
+  if (state.dataError)
+    return (
+      <div className="error data-status" role="alert" data-testid="data-error">
+        <p>
+          <strong>The site data did not load</strong> ({state.dataError}). Without it there are no context buildings,
+          road estimates, zone or station checks. You can still draw a plot and type the road widths.
+        </p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </div>
+    );
+  if (!state.data)
+    return (
+      <p className="status data-status" role="status" data-testid="data-loading">
+        <span className="spinner" aria-hidden="true" /> Loading the site data: buildings, roads, stations and the zone…
+      </p>
+    );
+  return null;
+}
+
+export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onShow }: Props) {
   const { plot } = state;
   return (
-    <aside className="panel">
+    <aside className="panel" aria-label="Inputs and details">
       <header>
         <h1>Bangkok buildable envelope</h1>
         <p className="subtitle">Zone ย.10-7 · Asok / Phrom Phong · 2013 Bangkok plan</p>
       </header>
-      <PlotPanel plot={plot} error={state.plotError} ready={ready} onDraw={onDraw} />
+      <DataStatus state={state} />
+      <PlotPanel plot={plot} error={state.plotError} ready={ready} roadMode={state.roadMode} onDraw={onDraw} onDemo={onDemo} />
       {plot && (
         <>
           <TypeSelector type={state.type} onChange={store.setType} />
@@ -46,6 +74,7 @@ export default function Sidebar({ state, store, ready, onDraw, show, onShow }: P
             onToggle={store.toggleRoadEdge}
             onName={(i, roadName) => store.setRoadEdge(i, { roadName })}
             onWidth={(i, widthM) => store.setRoadEdge(i, { widthM })}
+            roadsLoaded={state.dataError === null}
           />
           <SitePanel zone={state.zone} station={state.station} dataLoaded={state.data !== null || state.dataError !== null} />
           <EnvelopePanel
@@ -63,6 +92,7 @@ export default function Sidebar({ state, store, ready, onDraw, show, onShow }: P
               floorsOverride={state.floorsOverride}
               onSelect={store.selectDesign}
               onFloors={store.setFloors}
+              stale={state.designsStale}
             />
           )}
           {state.result && <RulesPanel rules={state.result.rules} disabledRules={state.disabledRules} onToggle={store.toggleRule} />}

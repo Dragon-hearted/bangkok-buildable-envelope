@@ -1,8 +1,9 @@
 // The selected design's massing: one solid extrusion per floor, inside the translucent envelope (plan N3).
 import type { AddLayerObject, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { toLonLatMultiPolygon } from '../core/envelope';
-import type { DesignId, EnvelopeKind, SiteResult } from '../core/types';
+import type { DesignId, EnvelopeKind, MultiPolygonXY, SiteResult } from '../core/types';
 import { COLOURS } from './colours';
+import { insetForDisplay } from './massingInset';
 
 const ID = 'site-design';
 
@@ -15,15 +16,28 @@ export interface MassingFloor {
   beyondEnvelope: boolean;
 }
 
+/** Floors that share a plate share its drawn shape. */
+const drawnPlates = new WeakMap<MultiPolygonXY, MultiPolygonXY>();
+function drawnPlate(polygon: MultiPolygonXY): MultiPolygonXY {
+  let out = drawnPlates.get(polygon);
+  if (!out) {
+    out = insetForDisplay(polygon);
+    drawnPlates.set(polygon, out);
+  }
+  return out;
+}
+
 /**
- * Floors are drawn exactly as the core measures them: each plate is cut at its own top, while an envelope band is
- * cut at the top of its 1 m step, so a floor can show up to about 0.8 m outside a band (S4 W3).
+ * Floors are drawn as the core measures them, 0.1 m inside (so their walls do not tie with the envelope's, S8 W4):
+ * each plate is cut at its own top, while an envelope band is cut at the top of its 1 m step, so a floor can show
+ * up to about 0.8 m outside a band (S4 W3).
  */
 function floorFeatures(result: SiteResult, selected: DesignId): GeoJSON.Feature[] {
   const design = result.designs.find((d) => d.id === selected)!;
   return design.floors
-    .filter((f) => f.polygon.length)
-    .map((f) => ({
+    .map((f) => ({ f, plate: drawnPlate(f.polygon) }))
+    .filter(({ plate }) => plate.length)
+    .map(({ f, plate }) => ({
       type: 'Feature',
       properties: {
         design: design.id,
@@ -32,7 +46,7 @@ function floorFeatures(result: SiteResult, selected: DesignId): GeoJSON.Feature[
         topM: f.topM,
         beyondEnvelope: f.beyondEnvelope,
       } satisfies MassingFloor,
-      geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(f.polygon, result.site.origin) },
+      geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(plate, result.site.origin) },
     }));
 }
 

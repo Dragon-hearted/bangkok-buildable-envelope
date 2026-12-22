@@ -14,18 +14,18 @@ export interface RoadEdgeState {
   estimate: RoadEstimate | null;
   /** The user typed the width: it is kept when the plot moves. Otherwise the width follows the estimate. */
   userWidth: boolean;
-  /** The user typed the name: it is kept when the plot moves. */
+  /** The user typed the name: it is kept when the plot moves. Otherwise the name follows the estimate. */
   userName: boolean;
 }
 
 /**
- * The edge with a new estimate (the edge was marked, or the plot moved). An edge whose width the user typed
- * keeps its width and name: only the estimate shown beside it changes. Otherwise the width and name (unless
- * typed) follow the estimate, and the width becomes missing when no road is within 30 m.
+ * The edge with a new estimate (the edge was marked, or the plot moved). A typed width and a typed name each stay;
+ * whatever was not typed follows the estimate, so the name always says which road the edge faces now (it reaches
+ * the access reason). An estimated width becomes missing when no road is within 30 m.
  */
 export function withEstimate(edge: RoadEdgeState, estimate: RoadEstimate | null): RoadEdgeState {
   const next: RoadEdgeState = { ...edge, estimate };
-  if (!edge.userName && !edge.userWidth) next.roadName = estimate?.name ?? '';
+  if (!edge.userName) next.roadName = estimate?.name ?? '';
   if (!edge.userWidth) {
     next.widthM = estimate?.widthM ?? null;
     // A missing width has to come from the user.
@@ -48,9 +48,24 @@ export function roadEdgeFrom(edgeIndex: number, estimate: RoadEstimate | null): 
   return withEstimate(blank, estimate);
 }
 
-/** A width the engine can use: finite and above 0. */
-export function usableWidth(widthM: number | null): widthM is number {
-  return widthM !== null && Number.isFinite(widthM) && widthM > 0;
+/** Widths above this are taken as a typo: the widest road in the site data is about 35 m. */
+export const MAX_ROAD_WIDTH_M = 100;
+
+/** A width the engine can use: a number above 0 and at most MAX_ROAD_WIDTH_M. */
+export function usableWidth(widthM: number | null | undefined): widthM is number {
+  return typeof widthM === 'number' && Number.isFinite(widthM) && widthM > 0 && widthM <= MAX_ROAD_WIDTH_M;
+}
+
+/**
+ * A width as typed: null when the field is empty, NaN when it is not a plain number. A comma is a decimal point
+ * ("1,5" is 1.5 m, S8 W5); signs, exponents, spaces inside and anything else are not plain numbers.
+ */
+export function parseWidth(text: string): number | null {
+  const t = text.trim();
+  if (t === '') return null;
+  // Digits with at most one decimal point or comma; "12." and ",5" while typing are fine.
+  if (!/^(\d+[.,]?\d*|[.,]\d+)$/.test(t)) return Number.NaN;
+  return Number(t.replace(',', '.'));
 }
 
 /** The road edges compute() gets: edges with a usable width, by edge index. */

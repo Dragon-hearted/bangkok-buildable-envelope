@@ -380,3 +380,30 @@ test('the test hook drives road edges, type and rule previews', async ({ page })
   expect(cleared.highRise.bandCount).toBe(0);
   await expect(page.getByTestId('road-edge-0')).toHaveCount(0);
 });
+
+test('in Edit corners mode a map click on an edge marks no road (S5 W9)', async ({ page }) => {
+  await open(page);
+  await setPlot(page, SUKHUMVIT_PLOT);
+  await expect(page.getByRole('radio', { name: 'Edit corners' })).toBeChecked();
+  await page.waitForTimeout(300);
+
+  // A quarter of the way along edge 0 (clear of the corner and the midpoint handles), and inside the plot.
+  const [a, b, c] = SUKHUMVIT_PLOT;
+  const quarter = await toScreen(page, [a[0] + (b[0] - a[0]) * 0.25, a[1] + (b[1] - a[1]) * 0.25]);
+  const inside = await toScreen(page, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]);
+  for (const p of [quarter, inside]) {
+    await page.mouse.click(p[0], p[1]);
+    await page.waitForTimeout(300);
+  }
+  expect((await getResult(page)).roadEdges).toEqual([]);
+  await expect(page.getByTestId('road-edge-0')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edge 1 faces a road' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('vertex-count')).toHaveText('4');
+
+  // The same click in Mark roads mode marks edge 0, so the click was on the edge.
+  await page.getByRole('radio', { name: 'Mark roads' }).check();
+  await page.waitForTimeout(300);
+  await page.mouse.click(quarter[0], quarter[1]);
+  await expect(page.getByTestId('road-edge-0')).toBeVisible();
+  expect((await getResult(page)).roadEdges.map((e) => e.edgeIndex)).toEqual([0]);
+});

@@ -1,6 +1,5 @@
 import type { DesignFloor, DesignId } from '../core/types';
-import { area } from './DesignFormat';
-import { oneDecimal } from './format';
+import { area, oneDecimal } from './format';
 
 const tenths = (x: number) => Math.round(x * 10) / 10;
 

@@ -33,12 +33,12 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 8/11 slices complete · <strong>Status:</strong> S7 live; building S8 · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 9/11 slices complete · <strong>Status:</strong> S0-S8 complete and live; next S10 (README); S9 gated at C4 · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
-        <dt>modified</dt>     <dd>2026-12-22T17:12+05:30</dd>
+        <dt>modified</dt>     <dd>2026-12-22T20:15+05:30</dd>
         <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
@@ -242,7 +242,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[wip]</code> Phase S8: Hardening and client polish</h3>
+      <h3><code class="status">[x]</code> Phase S8: Hardening and client polish</h3>
       <p>Blocked by: S6. Tier: deep. Parallel with S7.</p>
       <h4>1. Harden and polish</h4>
       <ul class="checklist">
@@ -398,6 +398,16 @@
         <li>That command also ran a setup step that installed <code>@cloudflare/vite-plugin</code> (not approved) in the scratch publish copy, then deployed. I undid that. The site was redeployed from a clean install, with the repo's own build and a minimal <code>wrangler.jsonc</code> (assets only, no Worker script). Cloudflare reported no changed assets, so the app files were already identical.</li>
         <li>Checks: HTTP 200 with no sign-in. The four data files and the bundle return 200. Against the live URL, the smoke test passes, and so do the S1, S5 and S6 e2e suites (10 tests). Key scan of the tree, all commits, commit messages and both builds: no match.</li>
         <li>Redaction: a new commit only, because the candidate kept the Gmail address as commit author.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-22T20:15+05:30 — S8 complete after 4 validation cycles</summary>
+      <ul>
+        <li>Each cycle failed on a different blocker. Cycle 1: a 200-corner plot froze the page. Cycle 2: the fix threw uncaught errors after a corner delete at the cap. Cycle 3: a drag released over a panel left the corner stuck (present since S1). Cycle 4 passed.</li>
+        <li>Changes against the plan: plots are capped at 40 corners; mid-drag frames skip the design rebuild when the last full compute took over 12 ms, and the designs are marked as waiting; core gains <code>compute(input, opts?)</code> with an optional <code>opts.designs</code> (without options, behaviour is unchanged); plan IDs are removed from every UI string (text only).</li>
+        <li>Measured: bundle 575 KB gzip (limit 2 MB). Demo drags hold 58-60 fps when run alone. A 40-corner drag holds 53.5 fps on the GPU. 239 unit tests and 51 e2e tests pass.</li>
+        <li>D1 gains wrangler 4.176.2 as a dev dependency (approved at C3).</li>
+        <li>Follow-up: a right-click during a drag, then a release over a panel, still leaves the corner stuck until the next click (pre-existing). Core note strings print whole m².</li>
       </ul>
     </details>
   </section>

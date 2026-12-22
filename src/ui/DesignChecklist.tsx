@@ -1,9 +1,14 @@
 import type { CheckItem, CheckStatus, DesignId } from '../core/types';
-import { valueWithUnit } from './format';
+import { area, far, valueWithUnit } from './format';
 
 const STATUS: Record<CheckStatus, string> = { pass: 'Pass', fail: 'Fail', info: 'Info' };
 
-const show = (x: number, unit: string) => valueWithUnit(Math.round(x * 100) / 100, unit);
+/** Areas and FAR as on the card (format.ts); lengths and shares to two decimals. */
+function show(x: number, unit: string): string {
+  if (unit === ': 1') return far(x);
+  if (unit === 'm²') return area(x);
+  return valueWithUnit(Math.round(x * 100) / 100, unit);
+}
 
 /**
  * "3.84 : 1 ≤ 8 : 1" where the relation holds; a failed item names what is required, which the measured value

@@ -62,18 +62,11 @@ export interface FeatureCollection<F> {
   features: F[];
 }
 
-export interface BuildingCentroid {
-  id: string;
-  at: LonLat;
-}
-
 export interface SiteData {
   buildings: FeatureCollection<BuildingFeature>;
   roads: RoadFeature[];
   stations: StationFeature[];
   zone: ZoneFeature;
-  /** One point per building (centroid of its largest outer ring), for hiding the buildings on the plot. */
-  buildingCentroids: BuildingCentroid[];
 }
 
 /** Display name of a road: English, else the local name, else the Thai name. */
@@ -103,24 +96,41 @@ export function buildingCentroid(f: BuildingFeature): LonLat {
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
-async function getJson<T>(file: string): Promise<T> {
-  const response = await fetch(`${BASE}data/${file}`);
+/** One of the site files as a FeatureCollection, or an error that names the file. */
+async function getCollection<F>(file: string): Promise<FeatureCollection<F>> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}data/${file}`);
+  } catch {
+    throw new Error(`${file} could not be fetched`);
+  }
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-  return (await response.json()) as T;
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    throw new Error(`${file} is not valid JSON`);
+  }
+  const fc = json as FeatureCollection<F> | null;
+  if (!fc || fc.type !== 'FeatureCollection' || !Array.isArray(fc.features)) {
+    throw new Error(`${file} is not a GeoJSON FeatureCollection`);
+  }
+  return fc;
 }
 
 export async function loadSiteData(): Promise<SiteData> {
   const [buildings, roads, stations, zones] = await Promise.all([
-    getJson<FeatureCollection<BuildingFeature>>('buildings.geojson'),
-    getJson<FeatureCollection<RoadFeature>>('roads.geojson'),
-    getJson<FeatureCollection<StationFeature>>('stations.geojson'),
-    getJson<FeatureCollection<ZoneFeature>>('zone-y10-7.geojson'),
+    getCollection<BuildingFeature>('buildings.geojson'),
+    getCollection<RoadFeature>('roads.geojson'),
+    getCollection<StationFeature>('stations.geojson'),
+    getCollection<ZoneFeature>('zone-y10-7.geojson'),
   ]);
+  const zone = zones.features.find((f) => f?.geometry?.type === 'Polygon');
+  if (!zone) throw new Error('zone-y10-7.geojson has no zone polygon');
   return {
     buildings,
-    roads: roads.features.filter((f) => f.geometry?.type === 'LineString'),
-    stations: stations.features,
-    zone: zones.features[0],
-    buildingCentroids: buildings.features.map((f) => ({ id: f.properties.id, at: buildingCentroid(f) })),
+    roads: roads.features.filter((f) => f?.geometry?.type === 'LineString'),
+    stations: stations.features.filter((f) => f?.geometry && Array.isArray(f.properties?.node)),
+    zone,
   };
 }

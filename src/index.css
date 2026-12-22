@@ -341,15 +341,6 @@ body {
   margin-top: 4px;
 }
 
-.legend {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 8px;
-  margin-top: 12px;
-  font-size: 0.75rem;
-  color: #5a6472;
-}
-
 /* Rules */
 .rules {
   margin: 0;
@@ -619,4 +610,357 @@ body {
 .beyond-mark {
   font-size: 0.68rem;
   font-weight: 600;
+}
+
+/* ---- S8: plot actions, status lines, results card, legend, map notices ---- */
+
+.panel .plot-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.demos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.demos-label {
+  width: 100%;
+  font-size: 0.78rem;
+  color: #5a6472;
+}
+
+.panel .demo {
+  padding: 4px 9px;
+  font-size: 0.8rem;
+  color: #1f5fd0;
+  background: #edf3ff;
+  border: 1px solid #c5d8fb;
+}
+
+.panel .demo:hover:not(:disabled) {
+  background: #dce8ff;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #495057;
+}
+
+.panel .data-status {
+  margin: 0 0 12px;
+}
+
+.data-status p {
+  margin: 0 0 6px;
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ced4da;
+  border-top-color: #1f5fd0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cap-note {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b35c00;
+}
+
+/* Results card: the key numbers, top right, next to the zoom buttons. */
+.results {
+  position: absolute;
+  top: 12px;
+  right: 52px;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: calc(100% - 210px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+}
+
+.results header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+}
+
+.results h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #495057;
+}
+
+.results dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 0;
+}
+
+.results dt {
+  color: #5a6472;
+}
+
+.results dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.results .error {
+  margin: 6px 0;
+}
+
+.scope {
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+
+.scope.outside {
+  color: #8a1c1c;
+  background: #fdecec;
+  border-left: 3px solid #c92a2a;
+}
+
+.scope.partial {
+  color: #6b3c00;
+  background: #fff4e6;
+  border-left: 3px solid #e8590c;
+}
+
+/* Rules off in preview: as loud as a zone warning (purple would read as the high-rise envelope). */
+.scope.preview {
+  color: #6b3c00;
+  background: #fff4e6;
+  border-left: 3px solid #e8590c;
+}
+
+.result-designs.stale .result-design,
+.designs.stale .design {
+  opacity: 0.55;
+}
+
+.stale-note {
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: 0.8rem;
+  color: #495057;
+  background: #f1f3f5;
+  border-radius: 6px;
+}
+
+.result-designs {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.result-design {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.result-design:hover {
+  border-color: #adb5bd;
+}
+
+.result-design.on {
+  padding: 5px 7px;
+  background: #fffbeb;
+  border: 2px solid #f59f00;
+}
+
+.rd-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.rd-verdict {
+  flex: none;
+  font-size: 0.78rem;
+}
+
+.rd-verdict.pass {
+  color: #2b8a3e;
+}
+
+.rd-verdict.fail {
+  color: #c92a2a;
+}
+
+.rd-numbers {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: #343a40;
+}
+
+.results .hint {
+  margin: 8px 0 0;
+}
+
+/* Legend, bottom right above the attribution. */
+.map-legend {
+  position: absolute;
+  right: 10px;
+  bottom: 30px;
+  box-sizing: border-box;
+  width: 336px;
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  color: #343a40;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 18%);
+}
+
+.map-legend summary {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #495057;
+  cursor: pointer;
+}
+
+.map-legend ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-legend .swatch {
+  flex: none;
+}
+
+.legend-note {
+  margin: 6px 0 0;
+  font-size: 0.68rem;
+  color: #6c757d;
+}
+
+.swatch.outline {
+  background: transparent;
+  border: 2px solid;
+  box-sizing: border-box;
+}
+
+.swatch.bar {
+  height: 5px;
+}
+
+.swatch.dot {
+  border-radius: 50%;
+}
+
+/* Map loading and errors: centred over the map (right of the sidebar), or at its foot for tile problems. */
+.map-notice {
+  position: absolute;
+  top: 45%;
+  left: calc(50% + 186px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: 460px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+}
+
+.map-notice p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere; /* a long URL in an error must not push the button out of the box */
+}
+
+/* Between the sidebar (ends at 372 px) and the legend (346 px wide from the right), so neither covers it. */
+.map-notice.bottom {
+  top: auto;
+  bottom: 30px;
+  left: 384px;
+  transform: none;
+  max-width: min(460px, calc(100% - 384px - 358px));
+  font-size: 0.8rem;
+}
+
+.map-notice.error {
+  border-left: 4px solid #c92a2a;
+}
+
+.map-notice.warn {
+  border-left: 4px solid #e8590c;
+}
+
+.map-notice button {
+  flex: none;
+  padding: 6px 12px;
+  font: inherit;
+  color: #fff;
+  background: #1f5fd0;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.map-notice button.quiet {
+  color: #1c2430;
+  background: #f1f3f5;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 0.7rem;
 }

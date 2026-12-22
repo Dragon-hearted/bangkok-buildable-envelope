@@ -144,7 +144,7 @@ export const RULES = {
     confidence: 'primary',
     kind: 'note',
     summary:
-      'Affordable housing, public space, station parking, rainwater retention or a certified energy-saving building can add up to 20% FAR in total (art. 57). Not modelled: max FAR stays 8 (plan N7).',
+      'Affordable housing, public space, station parking, rainwater retention or a certified energy-saving building can add up to 20% FAR in total (art. 57). Not modelled: max FAR stays 8.',
   },
   'reg55-open-space': {
     nameTh: 'ที่ว่างของอาคาร',
@@ -237,7 +237,7 @@ export const RULES = {
     confidence: 'primary',
     kind: 'rule',
     summary:
-      'Walls with windows, doors, vents or balconies must be at least 2 m from the plot boundary for a building up to 9 m high, and 3 m for a building over 9 m and under 23 m. Solid walls may be 0.5 m (assumed not used, AS2).',
+      'Walls with windows, doors, vents or balconies must be at least 2 m from the plot boundary for a building up to 9 m high, and 3 m for a building over 9 m and under 23 m. Solid walls may be 0.5 m (assumed not used).',
     switchable: true,
     params: { lowMaxHeightM: 9, lowSetbackM: 2, midSetbackM: 3 },
   },
@@ -298,7 +298,7 @@ export const RULES = {
     confidence: 'primary',
     kind: 'rule',
     summary:
-      'A clear way with a 6.00 m traffic surface must run around a high-rise or extra-large building. Taken as met by the 6 m setback strip (AS5).',
+      'A clear way with a 6.00 m traffic surface must run around a high-rise or extra-large building. Assumption: taken as met by the 6 m setback strip.',
   },
   'reg33-setback': {
     nameTh: 'ระยะห่างอาคารสูงจากเขตที่ดินและถนนสาธารณะ',
@@ -332,8 +332,8 @@ export const RULES = {
     value: null,
     byType: { condo: 2.8, hotel: 3.2, office: 3.8 },
     unit: 'm',
-    doc: 'Design assumption of this tool (plan AS3)',
-    clause: 'AS3',
+    doc: 'Design assumption of this tool',
+    clause: 'not a legal rule',
     sourceUrl: '',
     confidence: 'secondary',
     kind: 'assumption',
@@ -371,7 +371,7 @@ export const RULES = {
     value: 'not checked',
     unit: '',
     doc: 'Height-control regulations near airports and in Rattanakosin',
-    clause: 'Not checked (plan N4)',
+    clause: 'not checked',
     sourceUrl: '',
     confidence: 'secondary',
     kind: 'note',

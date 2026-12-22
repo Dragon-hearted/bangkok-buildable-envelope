@@ -304,7 +304,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
                 unit: 'm',
                 op: '≥',
                 status: atLeast(measured, need, DIST_TOL_M),
-                note: `${at} A ${fmt(d.heightM)} m building needs ${need} m (walls with openings assumed, AS2).`,
+                note: `${at} A ${fmt(d.heightM)} m building needs ${need} m (assumption: walls with openings).`,
               },
     );
   }
@@ -381,7 +381,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
     status: 'info',
     note: cls.highRise
       ? `${fmt(d.heightM)} m to the roof deck: a high-rise, so Reg 33 ข้อ 2-6 apply.`
-      : `${fmt(d.heightM)} m to the roof deck (AS6): not a high-rise.`,
+      : `${fmt(d.heightM)} m to the roof deck: not a high-rise.`,
   });
   add('extra-large', 'reg33-extra-large', 'Extra-large class', {
     measured: d.gfaM2,
@@ -443,7 +443,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       op: '≥',
       status,
       note: cls.reg33
-        ? `Taken as met by the 6 m setback strip (AS5), which must be kept clear as a fire-truck way. ${at}`
+        ? `Assumption: taken as met by the 6 m setback strip, which must be kept clear as a fire-truck way. ${at}`
         : `${reg33Only} ${at}`,
     });
   }
@@ -471,7 +471,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       op: '≤',
       status: rooms <= max || ex.met ? 'pass' : 'fail',
       note:
-        `${rooms} rooms (AS3 estimate)` +
+        `${rooms} rooms (an estimate)` +
         (rooms <= max
           ? '.'
           : ex.met
@@ -503,8 +503,8 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
     ...nothing(
       'spaces',
       'Secondary source, clause not confirmed: 1 space per 120 m² in large buildings ' +
-        '(units of 60 m² or more: 1 each). Not checked; the massing has no parking layout (N3) ' +
-        'and GFA includes any parking (AS4).',
+        '(units of 60 m² or more: 1 each). Not checked; the massing has no parking layout ' +
+        'and GFA is assumed to include any parking.',
     ),
     measured: Math.ceil(d.gfaM2 / 120),
   });

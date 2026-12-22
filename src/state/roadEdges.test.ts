@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { LonLat } from '../core/geo/projection';
 import type { RoadEstimate } from './nearestRoad';
-import { remapRoadEdges, roadEdgeFrom, toRoadEdgeInputs, withEstimate, type RoadEdgeState } from './roadEdges';
+import {
+  parseWidth,
+  remapRoadEdges,
+  roadEdgeFrom,
+  toRoadEdgeInputs,
+  usableWidth,
+  withEstimate,
+  type RoadEdgeState,
+} from './roadEdges';
 
 const P: LonLat[] = [
   [100.56, 13.73],
@@ -95,11 +103,48 @@ describe('road edge estimates', () => {
     expect(moved).toMatchObject({ roadName: 'My road', widthM: 12, widthSource: 'user', estimate: { name: 'Soi 20', widthM: 6 } });
     expect(withEstimate(typed, null)).toMatchObject({ widthM: 12, estimate: null });
   });
+
+  it('a typed width with an estimated name: the name follows the road the edge faces now (S5 W7)', () => {
+    const typedWidth: RoadEdgeState = {
+      ...roadEdgeFrom(0, est('Sukhumvit Road', 21, 'measured')),
+      widthM: 12,
+      widthSource: 'user',
+      userWidth: true,
+    };
+    expect(withEstimate(typedWidth, est('Soi 20', 6))).toMatchObject({ roadName: 'Soi 20', widthM: 12, widthSource: 'user' });
+    expect(withEstimate(typedWidth, null)).toMatchObject({ roadName: '', widthM: 12, widthSource: 'user' });
+  });
 });
 
 describe('road edge inputs', () => {
   it('passes only usable widths to compute, sorted', () => {
-    const out = toRoadEdgeInputs([edge(3), edge(1, null), edge(0, 0), edge(2, Number.NaN), edge(4, -1), edge(0)]);
+    const out = toRoadEdgeInputs([edge(3), edge(1, null), edge(0, 0), edge(2, Number.NaN), edge(4, -1), edge(0), edge(5, 101)]);
     expect(out.map((e) => e.edgeIndex)).toEqual([0, 3]);
+  });
+});
+
+describe('parseWidth (S8 W5)', () => {
+  it('reads a comma as a decimal point', () => {
+    expect(parseWidth('1,5')).toBe(1.5);
+    expect(parseWidth('12,5')).toBe(12.5);
+    expect(parseWidth(' 12 ')).toBe(12);
+    expect(parseWidth('12.5')).toBe(12.5);
+    expect(parseWidth('12.')).toBe(12);
+    expect(parseWidth(',5')).toBe(0.5);
+    expect(parseWidth('100')).toBe(100);
+  });
+
+  it('gives null for an empty field and NaN for anything that is not a plain number', () => {
+    expect(parseWidth('')).toBeNull();
+    expect(parseWidth('   ')).toBeNull();
+    for (const bad of ['-5', '+5', '1e9', '1,5,0', '1.5.0', '1,5.0', '12 m', 'abc', '--', '1 2', 'Infinity', '0x10', ',']) {
+      expect(parseWidth(bad), bad).toBeNaN();
+    }
+  });
+
+  it('feeds usableWidth: zero and over 100 m stay unusable', () => {
+    expect(usableWidth(parseWidth('0'))).toBe(false);
+    expect(usableWidth(parseWidth('100,5'))).toBe(false);
+    expect(usableWidth(parseWidth('100,0'))).toBe(true);
   });
 });

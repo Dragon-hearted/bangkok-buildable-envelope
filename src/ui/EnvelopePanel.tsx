@@ -1,6 +1,6 @@
 import type { Envelope, EnvelopeKind, SiteResult } from '../core/types';
 import { COLOURS } from '../map/colours';
-import { m2, oneDecimal } from './format';
+import { area, oneDecimal } from './format';
 
 export type EnvelopeVisibility = Record<EnvelopeKind, boolean>;
 
@@ -23,7 +23,21 @@ const TESTID: Record<EnvelopeKind, string> = { ordinary: 'ordinary', highRise: '
 function heightText(env: Envelope): string {
   if (!env.bands.length) return 'Nothing buildable';
   const steps = env.bands.length === 1 ? '1 step' : `${env.bands.length} steps`;
-  return `Up to ${oneDecimal(env.maxHeightM)} m · ${steps} · ${m2(env.bands[0].areaM2)} at ground`;
+  return `Up to ${oneDecimal(env.maxHeightM)} m · ${steps} · ${area(env.bands[0].areaM2)} at ground`;
+}
+
+/**
+ * A polygon boolean failed its check: shown plainly in red, never as one more line in the warnings. `announce` makes
+ * it an ARIA alert (the results card's copy), so screen readers hear it once.
+ */
+export function GeometryAlert({ result, announce = false }: { result: SiteResult | null; announce?: boolean }) {
+  const w = result?.warnings.find((x) => x.code === 'geometry-check-failed');
+  if (!w) return null;
+  return (
+    <p className="error" role={announce ? 'alert' : undefined} data-testid="geometry-alert">
+      <strong>Geometry check failed.</strong> {w.message}
+    </p>
+  );
 }
 
 function EnvelopeRow({ env, show, onShow }: { env: Envelope; show: boolean; onShow(v: boolean): void }) {
@@ -53,16 +67,24 @@ function EnvelopeRow({ env, show, onShow }: { env: Envelope; show: boolean; onSh
 }
 
 export default function EnvelopePanel({ result, computeError, inputWarnings, show, onShow }: Props) {
-  const warnings = [...inputWarnings, ...(result?.warnings.map((w) => w.message) ?? [])];
+  const warnings = [
+    ...inputWarnings,
+    ...(result?.warnings.filter((w) => w.code !== 'geometry-check-failed').map((w) => w.message) ?? []),
+  ];
   return (
     <section>
       <h2>Envelope</h2>
-      {computeError && <p className="error">The envelope could not be computed: {computeError}</p>}
+      {computeError && (
+        <p className="error" role="alert">
+          The envelope could not be computed: {computeError}
+        </p>
+      )}
+      <GeometryAlert result={result} />
       {result && (
         <>
           <dl>
             <dt>Max floor area</dt>
-            <dd data-testid="max-gfa">{m2(result.maxGfaM2)} (FAR 8)</dd>
+            <dd data-testid="max-gfa">{area(result.maxGfaM2)} (FAR 8)</dd>
           </dl>
           <EnvelopeRow env={result.envelope.ordinary} show={show.ordinary} onShow={(v) => onShow('ordinary', v)} />
           <EnvelopeRow env={result.envelope.highRise} show={show.highRise} onShow={(v) => onShow('highRise', v)} />
@@ -75,20 +97,6 @@ export default function EnvelopePanel({ result, computeError, inputWarnings, sho
           ))}
         </ul>
       )}
-      <div className="legend">
-        <span>
-          <span className="swatch" style={{ background: COLOURS.building }} /> Building, height from data
-        </span>
-        <span>
-          <span className="swatch light" /> Building, height estimated
-        </span>
-        <span>
-          <span className="swatch line" style={{ borderColor: COLOURS.zone }} /> Zone ย.10-7
-        </span>
-        <span>
-          <span className="swatch" style={{ background: COLOURS.roadEdge }} /> Road edge
-        </span>
-      </div>
     </section>
   );
 }

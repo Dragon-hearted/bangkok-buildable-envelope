@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function stationText(s: StationDistance): string {
-  const to = s.source === 'platform' ? 'to the platform' : 'to the station point (no platform in the map data, AS7)';
+  const to = s.source === 'platform' ? 'to the platform' : 'to the station point (no platform in the map data)';
   return `${s.network} ${s.name}: ${whole(s.distanceM)} m ${to}`;
 }
 

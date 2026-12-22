@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { localProjection, type LonLat } from '../core/geo/projection';
 import { NEAREST_ROAD_MAX_M } from '../state/nearestRoad';
-import type { RoadEdgeState } from '../state/roadEdges';
+import { MAX_ROAD_WIDTH_M, parseWidth, usableWidth, type RoadEdgeState } from '../state/roadEdges';
 import { oneDecimal } from './format';
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   onToggle(edgeIndex: number): void;
   onName(edgeIndex: number, name: string): void;
   onWidth(edgeIndex: number, widthM: number | null): void;
+  /** False when the road data failed to load: there is nothing to estimate from. */
+  roadsLoaded?: boolean;
 }
 
 function edgeLengthM(plot: LonLat[], i: number): number {
@@ -30,10 +32,12 @@ const HOW: Record<string, (e: RoadEdgeState) => string> = {
 };
 
 /** Where the width comes from, in words. The estimate is for where the edge is now. */
-export function widthSourceText(e: RoadEdgeState): string {
-  const noRoad = `no road within ${NEAREST_ROAD_MAX_M} m in the map data`;
+export function widthSourceText(e: RoadEdgeState, roadsLoaded = true): string {
+  const noRoad = roadsLoaded ? `no road within ${NEAREST_ROAD_MAX_M} m in the map data` : 'the road data did not load';
   if (e.widthM === null) {
-    return e.userWidth ? 'Missing: enter a width above 0.' : `Missing: ${noRoad}. Enter the width.`;
+    return e.userWidth
+      ? `Not usable: enter the road width in metres, above 0 and up to ${MAX_ROAD_WIDTH_M}.`
+      : `Missing: ${noRoad}. Enter the width.`;
   }
   if (e.userWidth) {
     const data = e.estimate ? `map data: ${e.estimate.name || 'unnamed road'}, ${e.estimate.widthM} m` : noRoad;
@@ -44,19 +48,21 @@ export function widthSourceText(e: RoadEdgeState): string {
   return `Estimated: ${how}${away}.`;
 }
 
-function RoadEdgeFields({ edge, lengthM, onName, onWidth }: {
+function RoadEdgeFields({ edge, lengthM, roadsLoaded, onName, onWidth }: {
+  roadsLoaded: boolean;
   edge: RoadEdgeState;
   lengthM: number;
   onName(name: string): void;
   onWidth(widthM: number | null): void;
 }) {
   const n = edge.edgeIndex + 1;
-  // The field keeps what was typed ("0", "12."), and follows the store only when the width changes from
-  // outside (the test hook). A width that is not above 0 is stored as missing.
+  // The field keeps what was typed ("0", "12.", "12,5", "5000"), and follows the store only when the width changes
+  // from outside (the test hook, or the estimate after a plot edit). A width the engine cannot use is stored as
+  // missing. A text field, as a number field drops a decimal comma ("1,5" became 15, S8 W5).
   const [draft, setDraft] = useState(edge.widthM === null ? '' : String(edge.widthM));
   useEffect(() => {
-    const typed = Number(draft);
-    const usable = draft.trim() !== '' && Number.isFinite(typed) && typed > 0 ? typed : null;
+    const typed = parseWidth(draft);
+    const usable = usableWidth(typed) ? typed : null;
     if (usable !== edge.widthM) setDraft(edge.widthM === null ? '' : String(edge.widthM));
   }, [edge.widthM]);
 
@@ -81,28 +87,36 @@ function RoadEdgeFields({ edge, lengthM, onName, onWidth }: {
         <label className="width">
           Width (m)
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
-            min={0}
-            step={0.5}
+            autoComplete="off"
             value={draft}
             aria-label={`Edge ${n} road width in metres`}
             aria-invalid={missing}
             onChange={(ev) => {
               setDraft(ev.target.value);
-              onWidth(ev.target.value.trim() === '' ? null : Number(ev.target.value));
+              onWidth(parseWidth(ev.target.value));
             }}
           />
         </label>
       </div>
       <p className={`source ${edge.widthSource === 'user' ? 'user' : 'estimated'}`} data-testid={`road-source-${edge.edgeIndex}`}>
-        {widthSourceText(edge)}
+        {widthSourceText(edge, roadsLoaded)}
       </p>
     </li>
   );
 }
 
-export default function RoadEdgesPanel({ plot, roadEdges, roadMode, onRoadMode, onToggle, onName, onWidth }: Props) {
+export default function RoadEdgesPanel({
+  plot,
+  roadEdges,
+  roadMode,
+  onRoadMode,
+  onToggle,
+  onName,
+  onWidth,
+  roadsLoaded = true,
+}: Props) {
   const isRoad = new Set(roadEdges.map((e) => e.edgeIndex));
   return (
     <section>
@@ -140,6 +154,7 @@ export default function RoadEdgesPanel({ plot, roadEdges, roadMode, onRoadMode, 
         <ul className="road-edges">
           {roadEdges.map((e) => (
             <RoadEdgeFields
+              roadsLoaded={roadsLoaded}
               key={e.edgeIndex}
               edge={e}
               lengthM={edgeLengthM(plot, e.edgeIndex)}

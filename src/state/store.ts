@@ -1,5 +1,6 @@
 // App state outside React: the inputs, and the result recomputed at most once per animation frame.
 // Listeners hear every input change at once, and once more per frame when the new result is in.
+import type { ComputeOptions } from '../core/compute';
 import type { LonLat } from '../core/geo/projection';
 import type { RuleId } from '../core/rules/data';
 import type {
@@ -48,6 +49,13 @@ export interface SiteState {
   computeMs: number | null;
   /** How many times compute() has run: one per frame at most, however many edits came in. */
   computeCount: number;
+  /** A plot corner (or the plot) is being dragged. */
+  dragging: boolean;
+  /**
+   * The designs in `result` are from before the drag: on a slow plot a drag frame skips them, and the drag end
+   * computes them (S8 C1).
+   */
+  designsStale: boolean;
 }
 
 export interface RoadEdgeOptions {
@@ -77,12 +85,20 @@ export interface SiteStore {
   toggleRule(id: RuleId): void;
   /** Switch map clicks between marking road edges and editing corners. Off when there is no plot. */
   setRoadMode(on: boolean): void;
+  /** A drag of the plot or a corner starts or ends. The end brings the designs up to date. */
+  setDragging(on: boolean): void;
   /** Run a pending recompute now (the test hook reads results through this). */
   flush(): void;
 }
 
+/**
+ * A drag frame skips the designs when the last full compute took longer than this: the envelopes (about a tenth
+ * of the time) stay live, and the frame keeps room for the map to draw.
+ */
+export const SLOW_COMPUTE_MS = 12;
+
 export interface StoreDeps {
-  compute(input: SiteInput): SiteResult;
+  compute(input: SiteInput, opts?: ComputeOptions): SiteResult;
   /** Runs cb before the next frame; requestAnimationFrame in the browser. */
   schedule?(cb: () => void): void;
   now?(): number;
@@ -105,6 +121,8 @@ const initial: SiteState = {
   computeError: null,
   computeMs: null,
   computeCount: 0,
+  dragging: false,
+  designsStale: false,
 };
 
 export function createSiteStore(deps: StoreDeps): SiteStore {
@@ -116,6 +134,8 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
   // The plot and data the zone, the station and the road estimates were last worked out for.
   let siteFor: { plot: LonLat[] | null; data: SiteData | null } = { plot: null, data: null };
   let estimatesFor: { plot: LonLat[] | null; data: SiteData | null } = { plot: null, data: null };
+  /** How long the last compute with designs took. */
+  let fullMs = 0;
 
   function notify() {
     for (const listener of [...listeners]) listener();
@@ -163,15 +183,19 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
         stationDistanceM: next.station?.distanceM ?? null,
         insideZone: next.zone ?? 'inside',
       };
+      // Mid-drag on a slow plot: the last designs stand in, marked stale, until the drag ends.
+      const keep = next.dragging && fullMs > SLOW_COMPUTE_MS && next.result ? next.result.designs : undefined;
       const t0 = now();
       try {
-        next = { ...next, result: deps.compute(input), computeError: null };
+        next = { ...next, result: deps.compute(input, keep ? { designs: keep } : {}), computeError: null };
       } catch (err) {
         next = { ...next, result: null, computeError: err instanceof Error ? err.message : String(err) };
       }
-      next = { ...next, computeMs: now() - t0, computeCount: next.computeCount + 1 };
+      const computeMs = now() - t0;
+      if (!keep) fullMs = computeMs;
+      next = { ...next, computeMs, computeCount: next.computeCount + 1, designsStale: Boolean(keep) && next.result !== null };
     } else {
-      next = { ...next, result: null, computeError: null, computeMs: null };
+      next = { ...next, result: null, computeError: null, computeMs: null, designsStale: false };
     }
 
     state = next;
@@ -209,8 +233,11 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
       set({ plot: ring, roadEdges, floorsOverride, roadMode: ring ? state.roadMode : false });
     },
 
+    // A message only: no recompute, so a refused plot starts no compute at all (S8 C1).
     setPlotError: (plotError) => {
-      if (plotError !== state.plotError) set({ plotError });
+      if (plotError === state.plotError) return;
+      state = { ...state, plotError };
+      notify();
     },
 
     setData: (data) => set({ data, dataError: null }),
@@ -226,7 +253,7 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
       if (!state.plot || !Number.isInteger(edgeIndex) || edgeIndex < 0 || edgeIndex >= state.plot.length) return;
       const existing = state.roadEdges.find((e) => e.edgeIndex === edgeIndex);
       let edge = existing ?? roadEdgeFrom(edgeIndex, estimateFor(edgeIndex));
-      if (opts.roadName !== undefined) edge = { ...edge, roadName: opts.roadName, userName: true };
+      if (typeof opts.roadName === 'string') edge = { ...edge, roadName: opts.roadName, userName: true };
       if (opts.widthM !== undefined) {
         const widthM = usableWidth(opts.widthM) ? opts.widthM : null;
         edge = { ...edge, widthM, widthSource: 'user', userWidth: true };
@@ -264,6 +291,16 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
     setRoadMode(on) {
       const roadMode = on && state.plot !== null;
       if (roadMode !== state.roadMode) set({ roadMode });
+    },
+
+    setDragging(on) {
+      if (on === state.dragging) return;
+      if (!on && state.designsStale) {
+        set({ dragging: false }); // recompute with the designs
+        return;
+      }
+      state = { ...state, dragging: on };
+      notify();
     },
 
     flush,
@@ -316,6 +353,8 @@ export interface ResultSummary {
   computeError: string | null;
   computeCount: number;
   computeMs: number | null;
+  /** The designs are from before a drag of a slow plot (S8 C1). */
+  designsStale: boolean;
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
@@ -373,5 +412,6 @@ export function summarize(s: SiteState): ResultSummary {
     computeError: s.computeError,
     computeCount: s.computeCount,
     computeMs: s.computeMs,
+    designsStale: s.designsStale,
   };
 }

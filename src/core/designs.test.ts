@@ -211,6 +211,32 @@ describe('design B (high-rise)', () => {
     expect(fails(r.designs[0])).toEqual([]);
   });
 
+  it.each([
+    // [type, B high-rise or extra-large on the 8 m road, access status]
+    ['condo', true, 'fail'],
+    // Over 10,000 m² an office needs a 12 m road (art. 17 (10)), so B stays under it, but its height makes it high-rise.
+    ['office', true, 'fail'],
+    // Over 80 rooms a hotel needs a 12 m road (art. 17 (8)): B stops at 80 rooms, under 23 m and 10,000 m².
+    ['hotel', false, 'info'],
+  ] as const)('8 m road, %s: B access is checked where B is high-rise or extra-large (S4 W5)', (type, reg33, status) => {
+    const r = compute(siteInput(rect(40, 60), [{ edge: 0, widthM: 8 }], { type }));
+    const b = r.designs[1];
+    expect(r.access.ok).toBe(false);
+    expect(b.highRise || b.extraLarge).toBe(reg33);
+    const access = check(b, 'access');
+    expect(access.status).toBe(status);
+    expect(access.limit).toBe(10);
+    if (status === 'fail') {
+      expect(access.measured).toBe(8);
+      expect(fails(b)).toEqual(['access']);
+    } else {
+      expect(fails(b)).toEqual([]);
+    }
+    // The same plot on a 12 m road passes access for every type.
+    const wide = compute(siteInput(rect(40, 60), [{ edge: 0, widthM: 12 }], { type })).designs[1];
+    expect(check(wide, 'access').status).not.toBe('fail');
+  });
+
   it('office over 10,000 m² needs a 12 m road or a station (art. 17 (10)): B stops below it on a 10 m road', () => {
     // 1,344 m² plates at 3.8 m: 7 floors = 9,408 m²; an 8th would be 10,752 m². No plane cut below 2 × (10 + 6) = 32 m.
     const [, b] = designs(rect(40, 60), [{ edge: 0, widthM: 10 }], { type: 'office' });

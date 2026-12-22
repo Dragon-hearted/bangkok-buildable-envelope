@@ -105,7 +105,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
   }),
   'plan-far-bonus': () => ({
     applies: 'info',
-    reason: 'Not modelled (plan N7): max FAR stays 8.',
+    reason: 'Not modelled: max FAR stays 8.',
   }),
   'reg55-open-space': (c) => ({
     applies: 'yes',
@@ -145,7 +145,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
     return {
       applies: 'yes',
       value: values.length === 1 ? values[0] : values.join(' / '),
-      reason: `${parts.map((p) => p.text).join('; ')}. The plot edge is taken as the road boundary (AS1).`,
+      reason: `${parts.map((p) => p.text).join('; ')}. Assumption: the plot edge is taken as the road boundary.`,
     };
   },
   'reg55-height-plane': (c) => {
@@ -190,7 +190,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
   'reg55-side-setback': () => ({
     applies: 'yes',
     reason:
-      'Edges not marked as road: 2 m for a building up to 9 m, 3 m over 9 m (walls with openings, AS2). The envelope steps at 9 m; a building over 9 m needs 3 m over its whole height.',
+      'Edges not marked as road: 2 m for a building up to 9 m, 3 m over 9 m (assumption: walls with openings). The envelope steps at 9 m; a building over 9 m needs 3 m over its whole height.',
   }),
   'reg33-high-rise': () => ({
     applies: 'info',
@@ -205,7 +205,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
     highRisePossible(c)
       ? {
           applies: 'yes',
-          reason: 'Taken as met by the 6 m setback strip around the building (AS5).',
+          reason: 'Assumption: taken as met by the 6 m setback strip around the building.',
         }
       : {
           applies: 'no',
@@ -227,7 +227,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
   }),
   'floor-height': (c) => ({
     applies: 'info',
-    reason: `${TYPE_LABEL[c.type]}: assumption (AS3), not a legal rule.`,
+    reason: `${TYPE_LABEL[c.type]}: a design assumption, not a legal rule.`,
   }),
   parking: () => ({
     applies: 'info',
@@ -236,7 +236,7 @@ const VERDICTS: Record<RuleId, (c: Ctx) => Verdict> = {
   eia: () => ({ applies: 'info', reason: 'Secondary source; not checked.' }),
   'height-limits': () => ({
     applies: 'info',
-    reason: 'Not checked (plan N4).',
+    reason: 'Not checked.',
   }),
 };
 
@@ -261,7 +261,15 @@ function ruleResult(id: RuleId, c: Ctx): RuleResult {
   };
 }
 
-export function compute(input: SiteInput): SiteResult {
+export interface ComputeOptions {
+  /**
+   * Designs to return as they are, in place of building them: the app passes the last designs while a corner of a
+   * slow plot is dragged, and computes them in full when the drag ends (S8 C1). Left out, compute builds them.
+   */
+  designs?: SiteResult['designs'];
+}
+
+export function compute(input: SiteInput, opts: ComputeOptions = {}): SiteResult {
   const off = new Set(input.disabledRules ?? []);
   const { site, ignoredRoadEdges, cornerOver60 } = buildSiteGeometry(input.plot, input.roadEdges);
   const plotAreaM2 = Math.abs(ringSignedArea(site.ringXY));
@@ -311,7 +319,7 @@ export function compute(input: SiteInput): SiteResult {
       message: `The high-rise envelope is cut at the tool's ${HIGH_RISE_CAP_M} m cap.`,
     });
   let designCheckFailed = false;
-  const designs = buildDesigns({
+  const designs = opts.designs ?? buildDesigns({
     site,
     type: input.type,
     off,

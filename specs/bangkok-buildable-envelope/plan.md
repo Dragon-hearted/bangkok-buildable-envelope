@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 8/11 slices complete · **Status:** S7 live; building S8 · **Part:** single
+**Progress:** 9/11 slices complete · **Status:** S0-S8 complete and live; next S10 (README); S9 gated at C4 · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -52,7 +52,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [x] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [x] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [x] |
-| S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [wip] |
+| S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [x] |
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [] |
 
@@ -452,13 +452,28 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 </details>
 
+<details>
+<summary>2026-12-22T20:15+05:30 — S8 complete after 4 validation cycles</summary>
+
+- Each cycle failed on a different blocker. Cycle 1: a 200-corner plot froze the page. Cycle 2: the fix threw uncaught errors after a corner delete at the cap. Cycle 3: a drag released over a panel left the corner stuck (present since S1). Cycle 4 passed (`findings/S8*.md`).
+- Changes against the plan:
+  - Plots are capped at 40 corners.
+  - Mid-drag frames skip the design rebuild when the last full compute took over 12 ms, and the designs are marked as waiting.
+  - Core gains `compute(input, opts?)` with an optional `opts.designs`; without options, behaviour is unchanged.
+  - Plan IDs are removed from every UI string (text only).
+- Measured: bundle 575 KB gzip (limit 2 MB). Demo drags hold 58-60 fps when run alone. A 40-corner drag holds 53.5 fps on the GPU. 239 unit tests and 51 e2e tests pass.
+- D1 gains wrangler 4.176.2 as a dev dependency (approved at C3).
+- Follow-up: a right-click during a drag, then a release over a panel, still leaves the corner stuck until the next click (pre-existing). Core note strings print whole m².
+
+</details>
+
 ## Metadata
 
 <details>
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T17:12+05:30
+- **modified:** 2026-12-22T20:15+05:30
 - **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-<user>-testing-generalist-engineer-assignment/`)

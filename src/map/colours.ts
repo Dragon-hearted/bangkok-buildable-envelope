@@ -10,4 +10,5 @@ export const COLOURS = {
   mrt: '#1864ab',
   building: '#ced4da',
   buildingEstimated: '#f8f9fa',
+  plot: '#d9480f',
 } as const;

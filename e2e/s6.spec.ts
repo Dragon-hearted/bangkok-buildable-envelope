@@ -157,5 +157,54 @@ test('design cards, floor stepper, live checklist, floor table and massing', asy
   await cardB.evaluate((el) => el.scrollIntoView());
   await page.screenshot({ path: 'e2e/screenshots/s6-selected-b.png' });
 
+  // S6 V2: B's massing floors stack at the condo's 2.8 m floor-to-floor, the top floor's roof at the card's height.
+  const expectMassingStack = async (floors: number) => {
+    await expect.poll(async () => (await massing(page)).length).toBe(floors);
+    const drawn = await massing(page);
+    drawn.forEach((f, i) => {
+      expect(f.index).toBe(i);
+      expect(f.baseM).toBeCloseTo(i * 2.8, 6);
+      expect(f.topM).toBeCloseTo((i + 1) * 2.8, 6);
+    });
+    const height = Number((await page.getByTestId('design-B-height').innerText()).replace(' m', ''));
+    expect(drawn.at(-1)!.topM).toBeCloseTo(height, 1);
+  };
+  const b0 = after.designs.B;
+  await expectMassingStack(b0.floorCount);
+  await expect(page.getByTestId('check-B-far')).toHaveAttribute('data-status', 'pass');
+
+  // Step B up with the + button past FAR 8: the FAR check turns red, the massing grows by two floors.
+  const moreB = page.getByRole('button', { name: 'Design B: one floor more' });
+  for (let n = b0.floorCount + 1; n <= b0.floorCount + 2; n++) {
+    await moreB.click();
+    await expect(page.getByTestId('design-B-floors')).toHaveText(String(n));
+  }
+  await expect(page.getByTestId('check-B-far')).toHaveAttribute('data-status', 'fail');
+  expect((await result(page)).designs.B.failing).toContain('far');
+  await expectMassingStack(b0.floorCount + 2);
+  await expectTableMatchesCard(page, 'B');
+
+  // And back down with the - button: FAR passes again and the massing is the default stack.
+  const lessB = page.getByRole('button', { name: 'Design B: one floor less' });
+  for (let n = b0.floorCount + 1; n >= b0.floorCount; n--) {
+    await lessB.click();
+    await expect(page.getByTestId('design-B-floors')).toHaveText(String(n));
+  }
+  await expect(page.getByTestId('check-B-far')).toHaveAttribute('data-status', 'pass');
+  expect((await result(page)).designs.B).toEqual(b0);
+  await expectMassingStack(b0.floorCount);
+
+  // S6 V1: at the tool's 300 m cap (107 floors of 2.8 m) + is refused, and - then steps down visibly.
+  await page.evaluate(() => (window as unknown as Win).__site.setFloors('B', 107));
+  await expect(page.getByTestId('design-B-floors')).toHaveText('107');
+  await expect(moreB).toBeDisabled();
+  await expect(page.getByTestId('design-B-cap')).toHaveText('300 m cap');
+  await lessB.click();
+  await expect(page.getByTestId('design-B-floors')).toHaveText('106');
+  await expect(moreB).toBeEnabled();
+  await moreB.click();
+  await expect(page.getByTestId('design-B-floors')).toHaveText('107');
+  await expect(moreB).toBeDisabled();
+
   expect(await page.evaluate(() => (window as unknown as Win).__noReload)).toBe(true);
 });

@@ -1,4 +1,4 @@
-import { Map, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { Map, NavigationControl, setWorkerUrl, type ErrorEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef } from 'react';
@@ -12,39 +12,71 @@ import { createSiteLayers, type SiteLayers } from './siteLayers';
 setWorkerUrl(workerUrl);
 
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+/** The site data's licence notice; the base style adds OpenFreeMap's own (OpenFreeMap, OpenMapTiles, OpenStreetMap). */
+const DATA_ATTRIBUTION = 'Site data © OpenStreetMap contributors, © Overture Maps Foundation (ODbL)';
 
 export interface MapController {
   draw: PlotDraw;
   layers: SiteLayers;
   /** Page coordinates (CSS pixels) of a lon/lat point. */
   toScreen(p: LonLat): [number, number];
+  /** Resolves when the map has drawn the latest state and has no tile or source still loading (its 'idle' event). */
+  whenIdle(): Promise<void>;
+}
+
+/** What went wrong with the base map: it never loaded ('failed'), or some tiles, fonts or icons did not ('tiles'). */
+export interface MapProblem {
+  kind: 'failed' | 'tiles';
+  message: string;
 }
 
 interface Props {
   store: SiteStore;
   /** Must be stable. */
   onReady(map: MapController | null): void;
+  /** Must be stable. */
+  onProblem(problem: MapProblem): void;
+}
+
+function describe(e: ErrorEvent): string {
+  const err = e.error as (Error & { status?: number; url?: string }) | undefined;
+  const status = err?.status ? `HTTP ${err.status}` : '';
+  return [err?.message, status].filter(Boolean).join(', ') || 'unknown error';
 }
 
 /** Full-screen 3D map of Asok / Phrom Phong, kept in step with the store. */
-export default function MapView({ store, onReady }: Props) {
+export default function MapView({ store, onReady, onProblem }: Props) {
   const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const map = new Map({
-      container: container.current!,
-      style: STYLE,
-      center: [100.565, 13.732],
-      zoom: 16,
-      pitch: 60,
-      bearing: -15,
-    });
+    let map: Map;
+    try {
+      map = new Map({
+        container: container.current!,
+        style: STYLE,
+        // Close enough that the buildings read in 3D, and that a plot drawn here is plot-sized (under 5 ha).
+        center: [100.5648, 13.7316],
+        zoom: 17,
+        pitch: 60,
+        bearing: -15,
+        attributionControl: { compact: false, customAttribution: DATA_ATTRIBUTION },
+      });
+    } catch (err) {
+      // No WebGL (or it is switched off): MapLibre throws in the constructor.
+      onProblem({ kind: 'failed', message: err instanceof Error ? err.message : String(err) });
+      return;
+    }
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+
+    // With a listener, MapLibre reports load failures here instead of on the console.
+    let loaded = false;
+    map.on('error', (e) => onProblem({ kind: loaded ? 'tiles' : 'failed', message: describe(e) }));
 
     let draw: PlotDraw | undefined;
     let unsubscribe: (() => void) | undefined;
     map.once('load', () => {
-      draw = createPlotDraw(map, { onPlot: store.setPlot, onError: store.setPlotError });
+      loaded = true;
+      draw = createPlotDraw(map, { onPlot: store.setPlot, onError: store.setPlotError, onDrag: store.setDragging });
       const layers = createSiteLayers(map);
       layers.update(store.getState());
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
@@ -59,6 +91,8 @@ export default function MapView({ store, onReady }: Props) {
         }
       };
       unsubscribe = store.subscribe(sync);
+      // Edge labels sit a fixed number of pixels outside the plot, so they move when the camera does.
+      map.on('moveend', () => layers.placeLabels());
 
       /** The plot edge under a map point, in Mark roads mode only (a click within 8 px of a corner is ambiguous). */
       const edgeAt = (point: { x: number; y: number }) => {
@@ -87,6 +121,16 @@ export default function MapView({ store, onReady }: Props) {
           const { x, y } = map.project(p);
           return [rect.left + x, rect.top + y];
         },
+        // Two frames first, so a result computed in the next frame has reached the map's sources.
+        whenIdle: () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                map.once('idle', () => resolve());
+                map.triggerRepaint();
+              }),
+            ),
+          ),
       });
     });
 
@@ -96,7 +140,7 @@ export default function MapView({ store, onReady }: Props) {
       draw?.destroy();
       map.remove();
     };
-  }, [store, onReady]);
+  }, [store, onReady, onProblem]);
 
   return <div ref={container} className="map" />;
 }

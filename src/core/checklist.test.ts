@@ -183,7 +183,7 @@ describe('checklist items', () => {
     expect(get(at, 'access').status).toBe('pass');
     expect(get(at, 'high-rise-setback').status).toBe('fail');
     expect(get(at, 'fire-ring').status).toBe('fail');
-    expect(get(at, 'fire-ring').note).toContain('AS5');
+    expect(get(at, 'fire-ring').note).toContain('Assumption: taken as met by the 6 m setback strip');
     expect(get(at, 'far-cap').status).toBe('pass');
     expect(get(at, 'open-space').clause).toMatch(/^ข้อ 6/);
     expect(get(at, 'side-setback').status).toBe('info');
