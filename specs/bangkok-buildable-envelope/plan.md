@@ -426,7 +426,7 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 </details>
 
 <details>
-<summary>2026-12-22T14:25+05:30 — C2 resolved: clipper2-ts, S3-S5 complete</summary>
+<summary>2026-12-22T14:22+05:30 — C2 resolved: clipper2-ts, S3-S5 complete</summary>
 
 - O1 taken. The candidate replied "keep going" to the approval question, and D1 gains clipper2-ts 3.0.1. clipper2-js is removed. S3 passed on cycle 4: no hang in more than 50,000 new calls, and no silent missing area (`findings/S3-cycle4.md`).
 - S4 and S5 were built in parallel with the S3 swap and validated after it. S3 and S4 share a commit, because both edit `types.ts` and `compute.ts`.
@@ -447,7 +447,7 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T14:25+05:30
+- **modified:** 2026-12-22T14:22+05:30
 - **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), S5 (next commit)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-devanshurana-testing-generalist-engineer-assignment/`)
