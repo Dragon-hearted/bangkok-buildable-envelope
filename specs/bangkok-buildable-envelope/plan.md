@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 3/11 slices complete · **Status:** paused at C2: S3 blocked (polygon boolean library), S4 and S5 not started · **Part:** single
+**Progress:** 5/11 slices complete · **Status:** building after C2: S3 engine swap (clipper2-ts), S4 and S5 in parallel · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -47,9 +47,9 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S0 | Scaffold | Vite + React + TS app that builds, with test runners and the core geo helpers | None | builder, validator | [x] |
 | S1 | Map and plot drawing | 3D map of Asok / Phrom Phong; draw and edit a plot of any shape; live area | S0 | builder, validator | [x] |
 | S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [x] |
-| S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [f] |
-| S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [] |
-| S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [] |
+| S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [x] |
+| S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [x] |
+| S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [wip] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [] |
@@ -366,6 +366,7 @@ Art. 37 measures from the platform boundary.
 - npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with its Chromium download).
 - Python, in a project `.venv`: overturemaps (for the S2 extract only).
 - Later, separate approvals: wrangler (S7, only if Git integration is not used) and the photoreal library (S9).
+- Added at C2 (2026-12-22 12:45 IST): clipper2-ts 3.0.1, replacing clipper2-js (S3 blocked on clipper2-js bugs; see Amendments).
 
 </details>
 
