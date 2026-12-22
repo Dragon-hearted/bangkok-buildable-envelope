@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 7/11 slices complete · **Status:** building S8; C3 (approval) pending before S7 · **Part:** single
+**Progress:** 8/11 slices complete · **Status:** S7 live; building S8 · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -51,7 +51,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [x] |
 | S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [x] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [x] |
-| S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [] |
+| S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [x] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [wip] |
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [] |
@@ -441,14 +441,25 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 </details>
 
+<details>
+<summary>2026-12-22T17:12+05:30 — S7 deployed: Workers static assets, public repo</summary>
+
+- C3 approved by the candidate. Repo: https://github.com/Dragon-hearted/bangkok-buildable-envelope (public, `main` pushed at d0ef381). Live URL: https://bangkok-buildable-envelope.devanshurana4492.workers.dev.
+- Deviation: Cloudflare Workers static assets, not Pages. In wrangler 4.176.2, `pages project create` made a Workers project, and Pages is now part of Workers. The URL is on `workers.dev`, and its subdomain comes from the Cloudflare account email.
+- That command also ran a setup step that installed `@cloudflare/vite-plugin` (not approved) in the scratch publish copy, then deployed. I undid that. The site was redeployed from a clean install, with the repo's own build and a minimal `wrangler.jsonc` (assets only, no Worker script). Cloudflare reported no changed assets, so the app files were already identical.
+- Checks: HTTP 200 with no sign-in. The four data files and the bundle return 200. Against the live URL, the smoke test passes, and so do the S1, S5 and S6 e2e suites (10 tests). Key scan of the tree, all commits, commit messages and both builds: no match.
+- Redaction: a new commit only, because the candidate kept the Gmail address as commit author.
+
+</details>
+
 ## Metadata
 
 <details>
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T14:22+05:30
-- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), S5 (next commit)
+- **modified:** 2026-12-22T17:12+05:30
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-<user>-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`

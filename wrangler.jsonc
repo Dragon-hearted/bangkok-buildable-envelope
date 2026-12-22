@@ -1,0 +1,6 @@
+// Static site: Cloudflare serves the Vite build in dist/ as assets. No Worker script.
+{
+  "name": "bangkok-buildable-envelope",
+  "compatibility_date": "2026-12-17",
+  "assets": { "directory": "./dist" }
+}

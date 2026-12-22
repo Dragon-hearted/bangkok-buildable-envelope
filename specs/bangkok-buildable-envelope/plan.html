@@ -33,13 +33,13 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 6/11 slices complete · <strong>Status:</strong> S0-S5 complete; next S6, then C3 before S7 · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 8/11 slices complete · <strong>Status:</strong> S7 live; building S8 · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
-        <dt>modified</dt>     <dd>2026-12-22T14:22+05:30</dd>
-        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), S5 (next commit)</dd>
+        <dt>modified</dt>     <dd>2026-12-22T17:12+05:30</dd>
+        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
         <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
@@ -209,7 +209,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S6: Designs on the map</h3>
+      <h3><code class="status">[x]</code> Phase S6: Designs on the map</h3>
       <p>Blocked by: S4, S5. Tier: balanced.</p>
       <h4>1. Design cards and massing</h4>
       <ul class="checklist">
@@ -225,7 +225,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S7: Deploy v1 (gated, checkpoint C3)</h3>
+      <h3><code class="status">[x]</code> Phase S7: Deploy v1 (gated, checkpoint C3)</h3>
       <p>Blocked by: S6. Tier: balanced. Parallel with S8. Every step here needs the candidate's approval first.</p>
       <h4>1. Publish</h4>
       <ul class="checklist">
@@ -242,7 +242,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S8: Hardening and client polish</h3>
+      <h3><code class="status">[wip]</code> Phase S8: Hardening and client polish</h3>
       <p>Blocked by: S6. Tier: deep. Parallel with S7.</p>
       <h4>1. Harden and polish</h4>
       <ul class="checklist">
@@ -388,6 +388,16 @@
         <li>S4 and S5 were built in parallel with the S3 swap and validated after it. S3 and S4 share a commit, because both edit <code>types.ts</code> and <code>compute.ts</code>.</li>
         <li>S5 changes against the plan: a "Mark roads" mode (a click on the edge midpoint must mark the road, not insert a corner), road estimates that refresh on every plot edit, and only roads on the outer side of an edge counted.</li>
         <li>Follow-ups carried to S6/S8: S4 W1-W6, S5 W3, W4, W7-W9, and S3 W7, W11 (see <code>DECISIONS.md</code>).</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-22T17:12+05:30 — S7 deployed: Workers static assets, public repo</summary>
+      <ul>
+        <li>C3 approved by the candidate. Repo: https://github.com/Dragon-hearted/bangkok-buildable-envelope (public, <code>main</code> pushed at d0ef381). Live URL: https://bangkok-buildable-envelope.devanshurana4492.workers.dev.</li>
+        <li>Deviation: Cloudflare Workers static assets, not Pages. In wrangler 4.176.2, <code>pages project create</code> made a Workers project, and Pages is now part of Workers. The URL is on <code>workers.dev</code>, and its subdomain comes from the Cloudflare account email.</li>
+        <li>That command also ran a setup step that installed <code>@cloudflare/vite-plugin</code> (not approved) in the scratch publish copy, then deployed. I undid that. The site was redeployed from a clean install, with the repo's own build and a minimal <code>wrangler.jsonc</code> (assets only, no Worker script). Cloudflare reported no changed assets, so the app files were already identical.</li>
+        <li>Checks: HTTP 200 with no sign-in. The four data files and the bundle return 200. Against the live URL, the smoke test passes, and so do the S1, S5 and S6 e2e suites (10 tests). Key scan of the tree, all commits, commit messages and both builds: no match.</li>
+        <li>Redaction: a new commit only, because the candidate kept the Gmail address as commit author.</li>
       </ul>
     </details>
   </section>
