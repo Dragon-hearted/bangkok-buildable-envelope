@@ -238,6 +238,8 @@ test.describe('bad plots', () => {
     }
     await expect(page.getByTestId('plot-error')).toContainText('over the 5 ha (50,000 m²) the tool takes');
     expect(await site(page).getPlot()).toBeNull();
+    // S11: the close is refused, and the drawing stays open so a corner can be undone.
+    await expect(page.getByTestId('drawing-corners')).toHaveText('New plot: 4 corners placed');
   });
 });
 
@@ -554,8 +556,10 @@ test.describe('bad plots drawn with the mouse', () => {
   test('a bow-tie is refused: it crosses itself', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'Draw plot' }).click();
-    for (const p of [[560, 300], [780, 480], [780, 300], [560, 480], [560, 300]] as [number, number][]) await click(page, p);
+    // S11: the fourth corner would cross the first edge, so its click is refused; the three before it stay.
+    for (const p of [[560, 300], [780, 480], [780, 300], [560, 480]] as [number, number][]) await click(page, p);
     await expect(page.getByTestId('plot-error')).toHaveText('The plot crosses itself. Edges must not cross or touch.');
+    await expect(page.getByTestId('drawing-corners')).toHaveText('New plot: 3 corners placed');
     expect(await site(page).getPlot()).toBeNull();
     await expect(page.getByTestId('results-card')).toHaveCount(0);
   });
@@ -563,9 +567,10 @@ test.describe('bad plots drawn with the mouse', () => {
   test('two corners, then closing on the first, is refused: under 3 corners', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: 'Draw plot' }).click();
-    // With two corners the first click back on the first corner adds a point there; the next one closes the ring.
+    // With two corners a click back on the first is a close, refused (S11); the drawing stays with its two corners.
     for (const p of [[560, 300], [780, 300], [560, 300], [560, 300]] as [number, number][]) await click(page, p);
     await expect(page.getByTestId('plot-error')).toHaveText('A plot needs at least 3 corners.');
+    await expect(page.getByTestId('drawing-corners')).toHaveText('New plot: 2 corners placed');
     expect(await site(page).getPlot()).toBeNull();
     await expect(page.getByTestId('results-card')).toHaveCount(0);
     // A good plot drawn next clears the message.
@@ -791,9 +796,14 @@ test.describe('demo plots', () => {
     await page.getByRole('button', { name: 'Design A: one floor more' }).click();
     await page.getByTestId('demo-soi').click();
     await expect(page.getByRole('button', { name: 'Design A: reset floors' })).toHaveCount(0);
+    // S11: Draw plot keeps the demo until a new plot is accepted; the new plot then starts clean.
     await page.getByRole('button', { name: 'Draw plot' }).click();
-    await expect(page.getByTestId('results-card')).toHaveCount(0);
-    await expect(page.getByTestId('plot-hint')).toContainText('Press Draw plot');
+    await expect(page.getByTestId('results-card')).toBeVisible();
+    await expect(page.getByTestId('plot-hint')).toContainText('Escape cancels');
+    for (const p of [[560, 330], [780, 330], [780, 500], [560, 500], [560, 330]] as [number, number][]) await click(page, p);
+    await expect(page.getByTestId('vertex-count')).toHaveText('4');
+    expect((await site(page).getResult()).roadEdges).toEqual([]);
+    await expect(page.getByRole('button', { name: 'Design A: reset floors' })).toHaveCount(0);
   });
 });
 

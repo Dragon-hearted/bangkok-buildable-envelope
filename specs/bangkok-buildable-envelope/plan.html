@@ -33,7 +33,7 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 11/11 slices complete · <strong>Status:</strong> all 11 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 12/13 slices complete · <strong>Status:</strong> S11 complete; S12 navigation and mobile in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
@@ -288,6 +288,44 @@
       </ul>
       <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
     </div>
+
+    <div class="phase">
+      <h3><code class="status">[x]</code> Phase S11: Drawing recovery (added 23 Dec after candidate review)</h3>
+      <p>Blocked by: S8. Tier: deep.</p>
+      <h4>1. Drawing</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> A click or close that would cross, has under 3 corners or is out of range is refused, and the corners placed so far stay, with the reason shown</li>
+        <li><code class="status">[]</code> Undo corner, Finish plot and Cancel buttons and keys. Draw plot keeps the old plot until the new one is accepted, and Cancel restores it</li>
+        <li><code class="status">[]</code> The preview edge never stays stretched once the pointer leaves the map. Taps place corners</li>
+      </ul>
+      <h4>2. History</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> Undo and redo of the plot, road edges, type, rules and floors, one step per user action; the keys never act inside text fields; Clear plot</li>
+      </ul>
+      <h4>3. Testing Strategy</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code> — every case in a Playwright test</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[]</code> Phase S12: Navigation help and mobile (added 23 Dec after candidate review)</h3>
+      <p>Blocked by: S11. Tier: balanced.</p>
+      <h4>1. Navigation</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> On-screen tilt up and down, rotate, top view and 3D view, and back to the plot; a "How to move the map" card for mouse, trackpad, keyboard and touch</li>
+      </ul>
+      <h4>2. Mobile</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> At 390x844 and 360x740 with touch: no sideways scroll, a collapsible bottom sheet, at least 40% of the map visible with it collapsed, tap targets at least 44 px, attributions visible, a plot drawn by tapping</li>
+      </ul>
+      <h4>3. Testing Strategy</h4>
+      <ul class="checklist">
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code> — desktop layout and every existing test unchanged</li>
+      </ul>
+      <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
   </section>
 
   <!-- ===== GLOBAL VALIDATION ===== -->
@@ -427,6 +465,23 @@
         <li>Added beyond the plan: a 20 s load timeout, a check on each tileset file, and the plain text "Google Maps" in place of a logo.</li>
         <li>Live on https://plot-envelope.pages.dev at 07343fc. The live check passed. A 60 s probe loaded 65 tileset and 260 tile files, all 200, with no errors, and showed the real Sukhumvit scene under the plot. Under software rendering, the detail arrives in 20-30 s.</li>
         <li>Follow-ups: the high-rise envelope is hard to see over the imagery, and the Draco decoder could be self-hosted.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-23T01:26+05:30 — S9 fix: photoreal height and envelope visibility</summary>
+      <ul>
+        <li>The candidate saw the map and the photoreal view drift apart. loaders.gl shares one default model matrix between tilesets, and the 31.242 m geoid lift was added to it on each switch-on (31, 62, 94 m). Each tileset now gets its own lifted matrix; a regression test fails on the old code.</li>
+        <li>While photoreal is on, the envelopes take deeper colours and higher opacity, so the high-rise envelope reads over the imagery. The standard look is unchanged.</li>
+        <li>Validated in S9-cycle3.md (PASS, 2 warnings). Live at 150b953: three switch-ons, every drawn tile lifted 31.242 m each time, 0.00% pixel change.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-23T03:00+05:30 — S11 drawing recovery added and built</summary>
+      <ul>
+        <li>Added after the candidate's review. A self-crossing drawing was refused only on close, and then thrown away. Draw plot deleted the plot at once. There was no undo, no clear and no Finish button, and the preview edge stayed stretched off the map.</li>
+        <li>Built: a per-click crossing check that keeps the drawing; Undo corner, Finish plot and Cancel with keys; the old plot kept until a new one is accepted; snapshot undo and redo of every input, capped at 100 steps; Clear plot; a 10 px mouse and 22 px touch close distance (terra-draw's default was 40 px).</li>
+        <li>Two validation cycles: S11.md (PASS, 4 warnings, all fixed by the builder) and S11-cycle2.md (PASS, 1 warning, N1: on a mouse plus touchscreen device a far tap can close the plot; it goes to S12).</li>
+        <li><code>e2e/break-perf.spec.ts</code> now runs in its own Playwright project after the others. Under CPU contention its compute count failed on HEAD too, so this is not an S11 regression.</li>
       </ul>
     </details>
   </section>

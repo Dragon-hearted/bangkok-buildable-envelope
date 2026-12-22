@@ -34,24 +34,46 @@ export function openRing(ring: LonLat[]): LonLat[] {
   return points;
 }
 
-/** Why `ring` (open or closed) cannot be a plot, or null if it can. */
-export function ringError(ring: LonLat[]): string | null {
-  if (!ring.every((p) => p.every(Number.isFinite))) return 'The plot has a bad coordinate.';
-  const points = openRing(ring);
+/**
+ * SELF_INTERSECTS if two edges of `points` cross or touch, else null. Closed: the last corner joins the first.
+ * Open: a path still being drawn (S11), where the last corner meeting the first is a touch, not a close.
+ */
+function crossing(points: LonLat[], closed: boolean): string | null {
   const n = points.length;
-  if (n < 3) return 'A plot needs at least 3 corners.';
-
+  const edges = closed ? n : n - 1;
   const at = (i: number) => points[i % n];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < edges; i++) {
+    const [a, b] = [at(i), at(i + 1)];
     // Neighbouring edges share a corner; they only fail if the second doubles back on the first.
-    const [a, b, c] = [at(i), at(i + 1), at(i + 2)];
-    const back = (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) > 0;
-    if (back && cross(a, b, c) === 0) return SELF_INTERSECTS;
+    if (closed || i + 1 < edges) {
+      const c = at(i + 2);
+      const back = (a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) > 0;
+      if (back && cross(a, b, c) === 0) return SELF_INTERSECTS;
+    }
 
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue;
+    for (let j = i + 2; j < edges; j++) {
+      if (closed && i === 0 && j === n - 1) continue;
       if (segmentsTouch(a, b, at(j), at(j + 1))) return SELF_INTERSECTS;
     }
   }
   return null;
+}
+
+/** Why `ring` (open or closed) cannot be a plot, or null if it can. */
+export function ringError(ring: LonLat[]): string | null {
+  if (!ring.every((p) => p.every(Number.isFinite))) return 'The plot has a bad coordinate.';
+  const points = openRing(ring);
+  if (points.length < 3) return 'A plot needs at least 3 corners.';
+  return crossing(points, true);
+}
+
+/**
+ * Why the corners placed so far, in order and not closed, cannot go on to make a plot: SELF_INTERSECTS when an
+ * edge crosses or touches an earlier one, or null. Used per click while drawing (S11), with the same segment test
+ * as ringError. Repeated neighbours are dropped; a last corner back on the first is a touch here.
+ */
+export function pathError(path: LonLat[]): string | null {
+  if (!path.every((p) => p.every(Number.isFinite))) return 'The plot has a bad coordinate.';
+  const points = path.filter((p, i) => i === 0 || !same(p, path[i - 1]));
+  return crossing(points, false);
 }

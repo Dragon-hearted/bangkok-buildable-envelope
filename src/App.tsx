@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { compute } from './core/compute';
 import type { EnvelopeKind } from './core/types';
 import MapView, { type MapController, type MapProblem } from './map/MapView';
@@ -7,11 +7,12 @@ import { demoPlot, type DemoId } from './state/demoPlots';
 import { loadSiteData } from './state/siteData';
 import { createSiteStore, summarize } from './state/store';
 import type { EnvelopeVisibility } from './ui/EnvelopePanel';
+import { keyAction, pressable, typingIn, type KeyAction } from './ui/keys';
 import Legend from './ui/Legend';
 import MapNotice, { PhotorealNotice } from './ui/MapNotice';
 import { GoogleAttribution, photorealShown } from './ui/PhotorealToggle';
 import ResultsCard from './ui/ResultsCard';
-import Sidebar from './ui/Sidebar';
+import Sidebar, { type DrawControls } from './ui/Sidebar';
 import ZoneBanner from './ui/ZoneBanner';
 
 /** Before the map is ready: off, or unconfigured without a key. */
@@ -55,14 +56,15 @@ export default function App() {
     for (const kind of ['ordinary', 'highRise'] as const) map.layers.setEnvelopeVisible(kind, show[kind]);
   }, [map, show]);
 
-  /** A plot set from outside (a demo, the test hook): through terra-draw, so it is editable, then the camera. */
+  /**
+   * A plot set from outside (a demo, the test hook): through terra-draw, so it is editable, then the camera. It
+   * ends a drawing; a refused one leaves the plot (and the drawing) as they were.
+   */
   const placePlot = useCallback(
     (ring: [number, number][], bearing?: number): boolean => {
-      if (!map) return false;
-      map.draw.setPlot(ring);
-      const { plot, plotError } = store.getState();
-      if (!plot || plotError) return false;
-      map.layers.focus(plot, bearing);
+      if (!map || !map.draw.setPlot(ring)) return false;
+      const { plot } = store.getState();
+      if (plot) map.layers.focus(plot, bearing);
       return true;
     },
     [map, store],
@@ -72,14 +74,55 @@ export default function App() {
   const loadDemo = useCallback(
     (id: DemoId) => {
       const demo = demoPlot(id);
-      if (!demo || !placePlot(demo.plot, demo.bearing)) return;
-      for (const i of demo.roadEdges) store.setRoadEdge(i);
-      store.setType(demo.type);
-      // A demo shows the real rules: previews switched off for another plot do not carry over (S8 W1).
-      store.setDisabledRules([]);
+      if (!demo) return;
+      // One undo step brings back everything from before the demo (S11).
+      store.group(() => {
+        if (!placePlot(demo.plot, demo.bearing)) return;
+        for (const i of demo.roadEdges) store.setRoadEdge(i);
+        store.setType(demo.type);
+        // A demo shows the real rules: previews switched off for another plot do not carry over (S8 W1).
+        store.setDisabledRules([]);
+      });
     },
     [placePlot, store],
   );
+
+  const drawControls = useMemo<DrawControls>(
+    () => ({
+      // Mark roads goes off: map clicks place corners while drawing (S11).
+      start: () => {
+        store.setRoadMode(false);
+        map?.draw.startDraw();
+      },
+      undoCorner: () => map?.draw.undoCorner(),
+      finish: () => map?.draw.finishDraw(),
+      cancel: () => map?.draw.cancelDraw(),
+      focusMap: () => map?.draw.focusMap(),
+    }),
+    [map, store],
+  );
+
+  // The keyboard shortcuts (S11): never while typing in a field, so the field's own undo works there.
+  useEffect(() => {
+    if (!map) return;
+    const run: Record<KeyAction, () => void> = {
+      undo: store.undo,
+      redo: store.redo,
+      'undo-corner': () => map.draw.undoCorner(),
+      'redo-corner': () => map.draw.redoCorner(),
+      finish: () => map.draw.finishDraw(),
+      cancel: () => map.draw.cancelDraw(),
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || typingIn(e.target)) return;
+      const action = keyAction(e, map.draw.isDrawing());
+      if (!action || (action === 'finish' && pressable(e.target))) return;
+      e.preventDefault();
+      run[action]();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [map, store]);
 
   // Test hook for the e2e tests.
   useEffect(() => {
@@ -97,6 +140,9 @@ export default function App() {
     window.__site = {
       setPlot: (ring) => void placePlot(ring),
       loadDemo,
+      undo: () => store.undo(),
+      redo: () => store.redo(),
+      getDrawing: () => (map.draw.isDrawing() ? { placed: store.getState().drawing?.corners ?? 0, points: map.draw.preview() } : null),
       getPlot: () => store.getState().plot,
       setRoadEdge: (edgeIndex, opts) => store.setRoadEdge(edgeIndex, opts),
       clearRoadEdges: () => store.clearRoadEdges(),
@@ -161,7 +207,7 @@ export default function App() {
         state={state}
         store={store}
         ready={map !== null}
-        onDraw={() => map?.draw.startDraw()}
+        draw={drawControls}
         onDemo={loadDemo}
         show={show}
         onShow={onShow}

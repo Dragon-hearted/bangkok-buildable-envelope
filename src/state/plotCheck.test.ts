@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { XY } from '../core/geo/projection';
 import { SELF_INTERSECTS } from '../core/geo/validity';
-import { plotError } from './plotCheck';
+import { cornerError, MAX_CORNERS, plotError } from './plotCheck';
 import { lls } from './testkit';
 
 const square = (side: number): XY[] => [
@@ -51,5 +51,24 @@ describe('plotError', () => {
       'The plot has a bad coordinate.',
     );
     expect(plotError(null as unknown as [number, number][])).toBe('The plot has a bad coordinate.');
+  });
+});
+
+describe('cornerError (S11: a corner clicked while drawing)', () => {
+  it('takes a corner that keeps the path simple, whatever the area so far', () => {
+    expect(cornerError(lls([[0, 0], [1, 0]]))).toBeNull();
+    expect(cornerError(lls([[0, 0], [400, 0], [400, 400]]))).toBeNull();
+  });
+
+  it('refuses a crossing corner with the plot message', () => {
+    expect(cornerError(lls([[0, 0], [40, 0], [40, 40], [20, -10]]))).toBe(SELF_INTERSECTS);
+  });
+
+  it('refuses the corner past the cap with the plot message', () => {
+    const comb = (n: number): XY[] => Array.from({ length: n }, (_, i): XY => [i * 5, i % 2 ? 10 : 0]);
+    expect(cornerError(lls(comb(MAX_CORNERS)))).toBeNull();
+    expect(cornerError(lls(comb(MAX_CORNERS + 1)))).toBe(
+      'A plot can have at most 40 corners; this plot has 41. Draw a simpler plot.',
+    );
   });
 });

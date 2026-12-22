@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { LonLat } from '../core/geo/projection';
 import type { SiteInput, SiteResult } from '../core/types';
 import type { SiteData } from './siteData';
-import { createSiteStore, summarize } from './store';
+import { createSiteStore, summarize, type SiteStore } from './store';
 import { BLOCK_PLOT, realRoads, realStations, realZone, SUKHUMVIT_PLOT, sukhumvitEdgeMovedBack } from './testkit';
 
 const DATA: SiteData = {
@@ -311,5 +312,229 @@ describe('site store', () => {
     expect(s.ordinary).toMatchObject({ maxHeightM: 23, bandCount: 0 });
     expect(s.highRise).toMatchObject({ maxHeightM: 50 });
     expect(s.maxGfaM2).toBe(14400);
+  });
+});
+
+describe('site store: undo and redo of the inputs (S11)', () => {
+  /** A plot of n corners: SUKHUMVIT_PLOT with a corner added in the middle of edge 2 when n is 5. */
+  const fiveCorners = (): LonLat[] => {
+    const [a, b, c, d] = SUKHUMVIT_PLOT;
+    return [a, b, c, [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2], d];
+  };
+  const inputsNow = (store: SiteStore) => {
+    const { plot, roadEdges, type, disabledRules, floorsOverride } = store.getState();
+    return JSON.parse(JSON.stringify({ plot, roadEdges, type, disabledRules, floorsOverride }));
+  };
+
+  it('every input change is a step; undo brings each back exactly, and redo replays them', () => {
+    const { store, nextFrame } = setup();
+    store.setData(DATA);
+    const states = [inputsNow(store)];
+    const steps: (() => void)[] = [
+      () => store.setPlot(SUKHUMVIT_PLOT),
+      () => store.setRoadEdge(0),
+      () => store.setType('hotel'),
+      () => store.toggleRule('reg33-setback'),
+      () => store.setFloors('A', 3),
+      () => store.setPlot(fiveCorners()), // a midpoint added: the road edge follows its corners
+      () => store.setFloors('A', null),
+      () => store.removeRoadEdge(0),
+      () => store.clearPlot(),
+    ];
+    for (const step of steps) {
+      step();
+      nextFrame();
+      states.push(inputsNow(store));
+    }
+    for (let i = states.length - 2; i >= 0; i--) {
+      store.undo();
+      expect(inputsNow(store), `undo to state ${i}`).toEqual(states[i]);
+      nextFrame();
+    }
+    expect(store.getState().canUndo).toBe(false);
+    for (let i = 1; i < states.length; i++) {
+      store.redo();
+      expect(inputsNow(store), `redo to state ${i}`).toEqual(states[i]);
+      nextFrame();
+    }
+    expect(store.getState().canRedo).toBe(false);
+  });
+
+  it('undo restores the road edges as they were, with no remap drift, and the results recompute', () => {
+    const { store, inputs, nextFrame } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setRoadEdge(0, { roadName: 'Sukhumvit', widthM: 30 });
+    store.setRoadEdge(2);
+    nextFrame();
+    const before = inputsNow(store);
+    // Removing corner 1 drops edges 0 and 1 (remapRoadEdges); putting it back would not bring edge 0 back.
+    store.setPlot([SUKHUMVIT_PLOT[0], SUKHUMVIT_PLOT[2], SUKHUMVIT_PLOT[3]]);
+    nextFrame();
+    expect(store.getState().roadEdges.map((e) => e.edgeIndex)).toEqual([1]);
+    const computes = inputs.length;
+    store.undo();
+    expect(inputsNow(store)).toEqual(before);
+    nextFrame();
+    expect(inputs.length).toBe(computes + 1);
+    expect(inputs.at(-1)!.plot).toEqual(SUKHUMVIT_PLOT);
+    const widths = (edges: { edgeIndex: number; widthM: number | null }[]) => edges.map((e) => [e.edgeIndex, e.widthM]);
+    expect(widths(inputs.at(-1)!.roadEdges)).toEqual(widths(before.roadEdges));
+    expect(widths(inputs.at(-1)!.roadEdges)[0]).toEqual([0, 30]);
+  });
+
+  it('a new change after an undo drops the redo steps', () => {
+    const { store } = setup();
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setType('hotel');
+    store.undo();
+    expect(store.getState().canRedo).toBe(true);
+    store.setType('office');
+    expect(store.getState().canRedo).toBe(false);
+    store.redo();
+    expect(store.getState().type).toBe('office');
+    store.undo();
+    expect(store.getState().type).toBe('condo');
+  });
+
+  it('typing in one field is one step; another field or another change starts a new one', () => {
+    const { store } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setRoadEdge(0);
+    const name0 = store.getState().roadEdges[0].roadName;
+    for (const text of ['S', 'So', 'Soi', 'Soi 2']) store.setRoadEdge(0, { roadName: text });
+    for (const w of [1, 12, 12.5]) store.setRoadEdge(0, { widthM: w });
+    for (const text of ['A', 'Ab']) store.setRoadEdge(0, { roadName: text });
+    store.undo();
+    expect(store.getState().roadEdges[0]).toMatchObject({ roadName: 'Soi 2', widthM: 12.5 });
+    store.undo();
+    expect(store.getState().roadEdges[0]).toMatchObject({ roadName: 'Soi 2', widthM: 21, userWidth: false });
+    store.undo();
+    expect(store.getState().roadEdges[0]).toMatchObject({ roadName: name0, userName: false });
+    store.undo();
+    expect(store.getState().roadEdges).toEqual([]);
+  });
+
+  it('leaving a road field ends its step: a later edit of the same field is a step of its own (S11 W3)', () => {
+    const { store } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setRoadEdge(0);
+    const estimated = store.getState().roadEdges[0].roadName;
+    for (const text of ['F', 'Fi', 'First']) store.setRoadEdge(0, { roadName: text });
+    store.endEdit(); // blur
+    store.setRoadEdge(0, { roadName: 'Second' });
+    for (const w of [1, 15]) store.setRoadEdge(0, { widthM: w });
+    store.endEdit();
+    store.setRoadEdge(0, { widthM: 18 });
+    store.undo();
+    expect(store.getState().roadEdges[0].widthM).toBe(15);
+    store.undo();
+    expect(store.getState().roadEdges[0]).toMatchObject({ roadName: 'Second', userWidth: false });
+    store.undo();
+    expect(store.getState().roadEdges[0].roadName).toBe('First');
+    store.undo();
+    expect(store.getState().roadEdges[0].roadName).toBe(estimated);
+  });
+
+  it('a group (a demo load) and a pointer gesture (a corner drag) are one step each', () => {
+    const { store } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setType('office');
+    const before = inputsNow(store);
+    store.group(() => {
+      store.setPlot(fiveCorners(), { fresh: true });
+      store.setRoadEdge(0);
+      store.setType('hotel');
+      store.setDisabledRules([]);
+    });
+    const demo = inputsNow(store);
+    store.setGesture(true);
+    for (let i = 1; i <= 20; i++) {
+      const moved = fiveCorners();
+      moved[2] = [moved[2][0] + i * 1e-6, moved[2][1]];
+      store.setPlot(moved);
+    }
+    store.undo(); // refused: the drag is still on
+    store.setGesture(false);
+    store.undo();
+    expect(inputsNow(store)).toEqual(demo);
+    store.undo();
+    expect(inputsNow(store)).toEqual(before);
+    expect(store.getState().canUndo).toBe(true); // the first plot
+  });
+
+  it('a refused or empty change makes no step', () => {
+    const { store } = setup();
+    store.setPlot(SUKHUMVIT_PLOT);
+    const steps = () => {
+      let n = 0;
+      while (store.getState().canUndo) {
+        store.undo();
+        n++;
+      }
+      for (let i = 0; i < n; i++) store.redo();
+      return n;
+    };
+    expect(steps()).toBe(1);
+    store.setPlotError('The plot crosses itself. Edges must not cross or touch.'); // a refused drawing or drag
+    store.setGesture(true); // a press on the map that changed nothing (a refused drag, a pan)
+    store.setGesture(false);
+    store.group(() => store.setType('condo'));
+    store.setType('condo');
+    store.setFloors('A', null);
+    store.setDisabledRules([]);
+    store.setRoadEdge(9); // no such edge
+    store.selectDesign('B'); // view state
+    store.setRoadMode(true);
+    store.setDragging(true);
+    store.setDragging(false);
+    store.setDrawing({ corners: 2, canRedo: false });
+    store.setDrawing(null);
+    store.setData(DATA);
+    expect(steps()).toBe(1);
+    expect(store.getState().selectedDesign).toBe('B');
+  });
+
+  it('undo waits while a plot is drawn or a drag is on, and does not touch the view', () => {
+    const { store } = setup();
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setType('hotel');
+    store.selectDesign('B');
+    store.setRoadMode(true);
+    store.setDrawing({ corners: 1, canRedo: false });
+    store.undo();
+    expect(store.getState().type).toBe('hotel');
+    store.setDrawing(null);
+    store.setDragging(true);
+    store.undo();
+    expect(store.getState().type).toBe('hotel');
+    store.setDragging(false);
+    store.undo();
+    expect(store.getState()).toMatchObject({ type: 'condo', selectedDesign: 'B', roadMode: true });
+    store.undo(); // back to no plot: Mark roads needs one
+    expect(store.getState()).toMatchObject({ plot: null, roadMode: false, selectedDesign: 'B' });
+  });
+
+  it('a fresh plot replaces the plot before with no road edges and the tool floor counts; Clear plot is one step', () => {
+    const { store } = setup();
+    store.setData(DATA);
+    store.setPlot(SUKHUMVIT_PLOT);
+    store.setRoadEdge(0);
+    store.setFloors('B', 4);
+    store.setRoadMode(true);
+    store.setPlot(SUKHUMVIT_PLOT.map(([x, y]): LonLat => [x + 1e-4, y]), { fresh: true });
+    expect(store.getState()).toMatchObject({ roadEdges: [], floorsOverride: {}, roadMode: false });
+    store.undo();
+    expect(store.getState().roadEdges.map((e) => e.edgeIndex)).toEqual([0]);
+    expect(store.getState().floorsOverride).toEqual({ B: 4 });
+    store.setPlotError('stale');
+    store.clearPlot();
+    expect(store.getState()).toMatchObject({ plot: null, roadEdges: [], plotError: null });
+    store.undo();
+    expect(store.getState().plot).toEqual(SUKHUMVIT_PLOT);
+    expect(store.getState().roadEdges.map((e) => e.edgeIndex)).toEqual([0]);
   });
 });

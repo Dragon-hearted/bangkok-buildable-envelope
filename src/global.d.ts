@@ -15,6 +15,11 @@ declare global {
       setPlot(ring: [number, number][]): void;
       /** What the demo plot button does: the plot, its road edges (from the map data) and its building type. */
       loadDemo(id: DemoId): void;
+      /** What the Undo and Redo buttons do (S11): the inputs before or after the last change. */
+      undo(): void;
+      redo(): void;
+      /** The plot being drawn, or null: corners placed, and every point terra-draw holds (null before the first). */
+      getDrawing(): { placed: number; points: [number, number][] | null } | null;
       getPlot(): [number, number][] | null;
       /** Mark edge i (0-based) as a road, pre-filled from the map data; opts override the name or width. */
       setRoadEdge(edgeIndex: number, opts?: RoadEdgeOptions): void;

@@ -1,6 +1,6 @@
 // Which plots the tool takes: a simple ring (core validity) of a believable size and shape for one building plot.
 import { ringAreaM2, type LonLat } from '../core/geo/projection';
-import { openRing, ringError } from '../core/geo/validity';
+import { openRing, pathError, ringError } from '../core/geo/validity';
 
 /** Smaller plots are taken as a slip of the mouse: at the default zoom 100 m² is a few pixels. */
 export const MIN_PLOT_M2 = 100;
@@ -33,4 +33,14 @@ export function plotError(ring: LonLat[]): string | null {
     return `This plot would be ${fmt(area / 10_000, 2)} ha, over the 5 ha (50,000 m²) the tool takes. Draw a smaller plot.`;
   }
   return null;
+}
+
+/**
+ * Why a corner cannot be added to a plot being drawn, or null if it can (S11: a bad click is refused, and the
+ * corners placed so far stay). `path` is the corners placed so far with the new one last, not closed. The same
+ * messages as plotError: the corner cap, or an edge that crosses or touches an earlier one.
+ */
+export function cornerError(path: LonLat[]): string | null {
+  if (openRing(path).length > MAX_CORNERS) return plotError(path);
+  return pathError(path);
 }

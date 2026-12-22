@@ -621,6 +621,38 @@ body {
   gap: 8px;
 }
 
+/* S11: Draw plot, Clear plot, Undo and Redo on one row; the drawing's own buttons below while a plot is drawn. */
+.plot-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.plot-buttons .history {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.drawing {
+  align-self: stretch;
+  padding: 8px 10px;
+  background: #fff4e6;
+  border: 1px solid #ffd8a8;
+  border-radius: 6px;
+}
+
+.drawing-count {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.drawing-why {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+}
+
 .demos {
   display: flex;
   flex-wrap: wrap;

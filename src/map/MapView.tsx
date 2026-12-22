@@ -84,7 +84,13 @@ export default function MapView({ store, onReady, onProblem }: Props) {
     let unsubscribe: (() => void) | undefined;
     map.once('load', () => {
       loaded = true;
-      draw = createPlotDraw(map, { onPlot: store.setPlot, onError: store.setPlotError, onDrag: store.setDragging });
+      draw = createPlotDraw(map, {
+        onPlot: (ring, fresh) => store.setPlot(ring, { fresh }),
+        onError: store.setPlotError,
+        onDrag: store.setDragging,
+        onGesture: store.setGesture,
+        onDrawing: store.setDrawing,
+      });
       const layers = createSiteLayers(map);
       layers.update(store.getState());
       photoreal = createPhotoreal(map, undefined, (on) => layers.setPhotoreal(on));
@@ -92,6 +98,9 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       let roadMode = false;
       const sync = () => {
         const state = store.getState();
+        // terra-draw reports each plot it holds, so the store's plot is the same array. A different one came from
+        // undo, redo or Clear plot (S11): terra-draw shows it, editable, without reporting it back.
+        if (draw && state.plot !== draw.shown()) draw.showPlot(state.plot);
         layers.update(state);
         if (state.roadMode !== roadMode) {
           roadMode = state.roadMode;

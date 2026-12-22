@@ -4,8 +4,9 @@
 // renderer the other specs use, which is closer to a laptop browser.
 //
 // Frames per second is reported, not asserted: alone it measured 58-60 fps on both SwiftShader and the Metal GPU,
-// but in the full suite two software-rendered browsers share the CPU and it fell to 27-41 fps. Run this file with
-// --workers=1 (and PERF_GPU=1 for the laptop GPU) for a frame rate worth reading.
+// but in the full suite two software-rendered browsers share the CPU and it fell to 27-41 fps. The 'perf' project
+// (playwright.config.ts) runs this file alone, after the other specs (S11). On its own: --no-deps (else the other specs
+// run first), and PERF_GPU=1 for the laptop GPU.
 import { expect, test, type Page } from '@playwright/test';
 
 // ponytail: declared here because @types/node is not an approved dependency.

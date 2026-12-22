@@ -11,11 +11,21 @@ import RulesPanel from './RulesPanel';
 import SitePanel from './SitePanel';
 import TypeSelector from './TypeSelector';
 
+/** The drawing of a new plot, on the map (S11). */
+export interface DrawControls {
+  start(): void;
+  undoCorner(): void;
+  finish(): void;
+  cancel(): void;
+  /** Focus the map canvas, so Enter closes the plot. */
+  focusMap(): void;
+}
+
 interface Props {
   state: SiteState;
   store: SiteStore;
   ready: boolean;
-  onDraw(): void;
+  draw: DrawControls;
   onDemo(id: DemoId): void;
   show: EnvelopeVisibility;
   onShow(kind: EnvelopeKind, visible: boolean): void;
@@ -57,7 +67,7 @@ function DataStatus({ state }: { state: SiteState }) {
   return null;
 }
 
-export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onShow, photoreal, onPhotoreal }: Props) {
+export default function Sidebar({ state, store, ready, draw, onDemo, show, onShow, photoreal, onPhotoreal }: Props) {
   const { plot } = state;
   return (
     <aside className="panel" aria-label="Inputs and details">
@@ -67,7 +77,20 @@ export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onS
       </header>
       <PhotorealToggle state={photoreal} ready={ready} onChange={onPhotoreal} />
       <DataStatus state={state} />
-      <PlotPanel plot={plot} error={state.plotError} ready={ready} roadMode={state.roadMode} onDraw={onDraw} onDemo={onDemo} />
+      <PlotPanel
+        plot={plot}
+        error={state.plotError}
+        ready={ready}
+        roadMode={state.roadMode}
+        drawing={state.drawing}
+        canUndo={state.canUndo}
+        canRedo={state.canRedo}
+        draw={draw}
+        onDemo={onDemo}
+        onUndo={store.undo}
+        onRedo={store.redo}
+        onClear={store.clearPlot}
+      />
       {plot && (
         <>
           <TypeSelector type={state.type} onChange={store.setType} />
@@ -75,10 +98,12 @@ export default function Sidebar({ state, store, ready, onDraw, onDemo, show, onS
             plot={plot}
             roadEdges={state.roadEdges}
             roadMode={state.roadMode}
+            drawing={state.drawing !== null}
             onRoadMode={store.setRoadMode}
             onToggle={store.toggleRoadEdge}
             onName={(i, roadName) => store.setRoadEdge(i, { roadName })}
             onWidth={(i, widthM) => store.setRoadEdge(i, { widthM })}
+            onFieldDone={store.endEdit}
             roadsLoaded={state.dataError === null}
           />
           <SitePanel zone={state.zone} station={state.station} dataLoaded={state.data !== null || state.dataError !== null} />

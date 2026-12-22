@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 11/11 slices complete · **Status:** all 11 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
+**Progress:** 12/13 slices complete · **Status:** S11 complete; S12 navigation and mobile in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -55,6 +55,8 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [x] |
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [x] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
+| S11 | Drawing recovery | Crossing refused per click while drawing, undo corner, Finish and Cancel buttons, no sticky preview line, undo/redo of every input edit, clear plot | S8 | builder, validator | [x] |
+| S12 | Navigation help and mobile | On-screen tilt, rotate, top view and back-to-plot controls with a how-to-move card; a phone layout with a bottom sheet | S11 | builder, validator | [] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
 
@@ -76,6 +78,8 @@ flowchart LR
   S7 --> S9[S9 Photoreal, stretch, gated]
   S7 --> S10[S10 Repo README]
   S8 --> S10
+  S8 --> S11[S11 Drawing recovery]
+  S11 --> S12[S12 Navigation and mobile]
 ```
 
 Overnight wave 1: S0 and S2 in parallel. Wave 2: S1 and S3 in parallel. Wave 3: S4 (and S5 if S1, S2 and S3 pass validation).
@@ -247,6 +251,29 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
   - [ ] All four sections exist, and the setup commands run on a clean clone.
 - **Blocked by:** S7, S8. **Tier:** balanced.
 - **Validation:** `grep -c -E '^## (Setup|Method|Sources|Known limits)$' README.md` prints 4.
+
+### S11. Drawing recovery (added 23 Dec after candidate review)
+- **What to build:** a corner that would make the plot cross itself is refused when it is clicked, and the drawing stays. Undo corner while drawing. Cancel drawing, which brings back the plot from before. Undo and redo for every input edit. A Clear plot button.
+- **Acceptance criteria:**
+  - [ ] Each refused click or close keeps the corners placed so far and says why: a crossing or touching edge, under 3 corners, or an area out of range.
+  - [ ] Draw plot keeps the old plot until the new one is accepted. Cancel or Escape restores it exactly.
+  - [ ] Undo and redo cover the plot, road edges, type, rules and floors, at one step per user action. The keys never act inside text fields.
+  - [ ] A Finish plot button closes the plot by click or tap. The preview edge never stays stretched once the pointer leaves the map.
+  - [ ] Every case above is in a Playwright test.
+- **Blocked by:** S8. **Tier:** deep.
+- **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
+
+### S12. Navigation help and mobile (added 23 Dec after candidate review)
+- **What to build:**
+  - On-screen view controls: tilt up and down, rotate, top view and 3D view, and back to the plot.
+  - A short "How to move the map" card for mouse, trackpad, keyboard and touch.
+  - A phone layout: the sidebar becomes a collapsible bottom sheet, and the results and legend collapse.
+- **Acceptance criteria:**
+  - [ ] Each view control changes the camera as named, and the card lists the gestures that really work.
+  - [ ] At 390x844 and 360x740 with touch, nothing scrolls sideways, at least 40% of the map stays visible with the sheet collapsed, main tap targets are at least 44 px, the attributions stay visible, and a plot can be drawn by tapping.
+  - [ ] Desktop layout and every existing test unchanged.
+- **Blocked by:** S11. **Tier:** balanced.
+- **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
 
 </details>
 
@@ -485,6 +512,33 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 - Added beyond the plan: a 20 s load timeout, a check on each tileset file, and the plain text "Google Maps" in place of a logo.
 - Live on https://plot-envelope.pages.dev at 07343fc. The live check passed. A 60 s probe loaded 65 tileset and 260 tile files, all 200, with no errors, and showed the real Sukhumvit scene under the plot. Under software rendering, the detail arrives in 20-30 s.
 - Follow-ups: the high-rise envelope is hard to see over the imagery, and the Draco decoder could be self-hosted.
+
+</details>
+
+<details>
+<summary>2026-12-23T01:26+05:30 — S9 fix: photoreal height and envelope visibility</summary>
+
+- The candidate saw the map and the photoreal view drift apart. The cause: loaders.gl shares one default model matrix between tilesets, and the 31.242 m geoid lift was added to it on each switch-on (31, 62, 94 m). Each tileset now gets its own lifted matrix. A regression test fails on the old code.
+- While photoreal is on, the envelopes take deeper colours and higher opacity, so the high-rise envelope reads over the imagery. The standard look is unchanged.
+- Validated in S9-cycle3.md (PASS, 2 warnings). Live at 150b953: three switch-ons, every drawn tile lifted 31.242 m each time, 0.00% pixel change.
+
+</details>
+
+<details>
+<summary>2026-12-23T03:00+05:30 — S11 drawing recovery added and built</summary>
+
+- Added after the candidate's review. A self-crossing drawing was only refused on close, and then thrown away. Draw plot deleted the plot at once. There was no undo, no clear and no Finish button, and the preview edge stayed stretched off the map.
+- Built:
+  - a per-click crossing check that keeps the drawing;
+  - Undo corner, Finish plot and Cancel, with keys;
+  - the old plot kept until a new one is accepted;
+  - snapshot undo and redo of every input, capped at 100 steps;
+  - Clear plot;
+  - a 10 px mouse and 22 px touch close distance (terra-draw's default was 40 px).
+- Two validation cycles:
+  - S11.md: PASS, 4 warnings, all fixed by the builder.
+  - S11-cycle2.md: PASS, 1 warning, N1: on a mouse plus touchscreen device, a far tap can close the plot. It goes to S12.
+- e2e/break-perf.spec.ts now runs in its own Playwright project after the others. Under CPU contention its compute count failed on HEAD too, so this is not an S11 regression.
 
 </details>
 

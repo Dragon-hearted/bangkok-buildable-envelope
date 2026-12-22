@@ -502,6 +502,32 @@ test.describe('with a key, Google answered by the fixture', () => {
     expect(await site(page).layers()).toEqual(before);
   });
 
+  test('on and off while a plot is drawn: the drawing and its corners stay, and it closes after (S11)', async ({ page }) => {
+    await routeGoogle(page);
+    const click = async ([x, y]: [number, number]) => {
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+    };
+    const placed = page.getByTestId('drawing-corners');
+    await page.getByRole('button', { name: 'Draw plot' }).click();
+    await click([560, 300]);
+    await click([780, 300]);
+    await expect(placed).toHaveText('New plot: 2 corners placed');
+    await page.getByTestId('photoreal-toggle').check();
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    await expect(placed).toHaveText('New plot: 2 corners placed');
+    await click([780, 480]);
+    await expect(placed).toHaveText('New plot: 3 corners placed');
+    await page.getByTestId('photoreal-toggle').uncheck();
+    await expect.poll(() => status(page)).toBe('off');
+    await expect(placed).toHaveText('New plot: 3 corners placed');
+    await click([560, 480]);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('vertex-count')).toHaveText('4');
+  });
+
   const cases: { name: string; root?: Answer; tiles?: Answer; reason: string; console?: RegExp }[] = [
     { name: 'the root tileset is refused (403)', root: { status: 403 }, reason: 'Google returned 403', console: /^Failed to load resource: the server responded with a status of 403/ },
     { name: 'the tiles are rate-limited (429)', tiles: { status: 429 }, reason: 'Google returned 429', console: /^Failed to load resource: the server responded with a status of 429/ },

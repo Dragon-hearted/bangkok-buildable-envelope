@@ -117,14 +117,19 @@ test('a midpoint drag adds a corner, and Draw plot replaces the plot', async ({ 
   await page.mouse.up();
   await expect(page.getByTestId('vertex-count')).toHaveText('5');
 
-  await drawByMouse(page, [[850, 300], [1000, 300], [930, 450]]);
+  // The plot stays (and its results card, top right) until the new one is accepted (S11): these corners are below it.
+  await drawByMouse(page, [[850, 340], [1000, 340], [930, 480]]);
   await expect(page.getByTestId('vertex-count')).toHaveText('3');
 });
 
 test('a bow-tie drawn with the mouse is refused', async ({ page }) => {
   await open(page);
-  await drawByMouse(page, [[560, 300], [780, 480], [780, 300], [560, 480]]);
+  // S11: the crossing corner is refused when it is clicked, and the drawing stays open with the corners before it.
+  await page.getByRole('button', { name: 'Draw plot' }).click();
+  for (const corner of [[560, 300], [780, 480], [780, 300], [560, 480]] as [number, number][]) await click(page, corner);
 
   await expect(page.getByRole('alert')).toContainText('crosses itself');
+  await expect(page.getByTestId('drawing-corners')).toHaveText('New plot: 3 corners placed');
   await expect(page.getByTestId('area-m2')).toHaveCount(0);
+  expect(await getPlot(page)).toBeNull();
 });

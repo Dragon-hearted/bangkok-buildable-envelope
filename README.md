@@ -59,6 +59,14 @@ node scripts/data/validate.mjs
 
 The build script also rewrites `public/data/README.md`. Overture keeps releases online for a limited time. If that one is gone, change `RELEASE` in `download.sh` and `build.py`; the output will then differ.
 
+## Use
+
+- **Draw a plot.** Press Draw plot, then click each corner on the map (tap on a touch screen). To close it, press Enter or Finish plot, or click the first corner. A click whose edge would cross or touch another edge, or that would pass 40 corners, is refused with the reason, and the corners placed so far stay. A close is refused the same way if the plot would cross itself, have under 3 corners, or fall outside 100 m² to 5 ha; the drawing stays open.
+- **While drawing.** Undo corner, Backspace or Ctrl+Z (⌘Z) removes the last corner; Ctrl+Shift+Z (⌘⇧Z) puts it back. Cancel or Escape ends the drawing and brings back the plot from before, unchanged. The old plot stays until the new one is accepted. Mark roads is off until the drawing ends.
+- **Edit the plot.** Drag a corner, or an edge midpoint to add a corner. Right-click a corner to remove it. Clear plot removes the plot and its road edges.
+- **Road edges.** Choose Mark roads, then click each plot edge that faces a public road, or press its edge number. Check the name and width filled in from the map data.
+- **Undo and Redo.** The buttons, Ctrl+Z (⌘Z) and Ctrl+Shift+Z (⌘⇧Z) or Ctrl+Y step back and forward through your inputs: the plot, its road edges, their names and widths, the building type, the rule switches and the floor counts. Each drag, demo load or typed field is one step; the last 100 are kept. The view is not undone: the selected design, Mark roads, Photoreal 3D, the envelope switches and the camera. In a text field the keys work as the field's own.
+
 ## Method
 
 All of it runs in the browser. There is no server: the site data is static files, and only the base map tiles load from outside. "ข้อ" means clause.
@@ -164,3 +172,5 @@ Designs and app
 - No saving or export.
 - Built for laptop browsers, not phones. Tested in Chromium only; it needs WebGL.
 - Right-clicking while dragging a corner, then releasing over a panel, leaves the corner stuck to the pointer until you click the map.
+- Once 3 corners are placed, a click within 10 px of the first corner closes the plot (a finger tap within 22 px), and one within 10 px of the last corner finishes it, as a double-click does. So a new corner cannot go that near either of them: zoom in for a very short edge.
+- The undo history lasts until the page is reloaded.

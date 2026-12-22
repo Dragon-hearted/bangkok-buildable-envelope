@@ -13,6 +13,7 @@ import type {
   SiteResult,
   ZoneStatus,
 } from '../core/types';
+import { createHistory } from './history';
 import { nearestRoad } from './nearestRoad';
 import {
   remapRoadEdges,
@@ -56,7 +57,41 @@ export interface SiteState {
    * computes them (S8 C1).
    */
   designsStale: boolean;
+  /** A new plot is being drawn on the map, or null. The plot above stays until the new one is accepted (S11). */
+  drawing: DrawingState | null;
+  /** There is an input change to undo, or an undone one to redo (S11). */
+  canUndo: boolean;
+  canRedo: boolean;
 }
+
+/** A plot being drawn: how many corners are placed, and whether an undone corner can come back. */
+export interface DrawingState {
+  corners: number;
+  canRedo: boolean;
+}
+
+/**
+ * What undo and redo bring back: the user's inputs. Not the view (the selected design, Mark roads, the camera,
+ * the envelope switches) and not the site data.
+ */
+interface Inputs {
+  plot: LonLat[] | null;
+  roadEdges: RoadEdgeState[];
+  type: BuildingType;
+  disabledRules: RuleId[];
+  floorsOverride: { A?: number; B?: number };
+}
+
+const inputsOf = ({ plot, roadEdges, type, disabledRules, floorsOverride }: SiteState): Inputs => ({
+  plot,
+  roadEdges,
+  type,
+  disabledRules,
+  floorsOverride,
+});
+
+/** By value: a setter can make a new array with the same content, which is no change to undo. */
+const sameInputs = (a: Inputs, b: Inputs) => JSON.stringify(a) === JSON.stringify(b);
 
 export interface RoadEdgeOptions {
   roadName?: string;
@@ -67,7 +102,13 @@ export interface RoadEdgeOptions {
 export interface SiteStore {
   getState(): SiteState;
   subscribe(listener: () => void): () => void;
-  setPlot(ring: LonLat[] | null): void;
+  /**
+   * The plot's corners. An edit (a corner dragged, added or removed) keeps the road edges, following the corners.
+   * A new plot (fresh, or after none) starts with no road edges and the tool's floor counts.
+   */
+  setPlot(ring: LonLat[] | null, opts?: { fresh?: boolean }): void;
+  /** Remove the plot and its road edges, in one undoable step. */
+  clearPlot(): void;
   setPlotError(message: string | null): void;
   setData(data: SiteData): void;
   setDataError(message: string): void;
@@ -89,6 +130,23 @@ export interface SiteStore {
   setDragging(on: boolean): void;
   /** Run a pending recompute now (the test hook reads results through this). */
   flush(): void;
+  /** A plot drawing starts, changes (a corner placed or undone) or ends (null). View state: no step, no compute. */
+  setDrawing(drawing: DrawingState | null): void;
+  /**
+   * Undo the last input change: the plot, road edges, type, rules and floors come back exactly as they were. Not
+   * while a plot is drawn (undo then means undo corner) or a drag or group is open.
+   */
+  undo(): void;
+  redo(): void;
+  /** Every input change inside fn makes one undo step (a demo: the plot, its road edges, type and rules). */
+  group<T>(fn: () => T): T;
+  /**
+   * A pointer is pressed on the map (true) or let go (false). The input changes in between make one undo step:
+   * one per corner drag, midpoint drag or right-click removal, however many mouse moves it took.
+   */
+  setGesture(on: boolean): void;
+  /** The user left a text field: its next edit is a new undo step, not part of the last one (S11 W3). */
+  endEdit(): void;
 }
 
 /**
@@ -123,6 +181,9 @@ const initial: SiteState = {
   computeCount: 0,
   dragging: false,
   designsStale: false,
+  drawing: null,
+  canUndo: false,
+  canRedo: false,
 };
 
 export function createSiteStore(deps: StoreDeps): SiteStore {
@@ -136,6 +197,11 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
   let estimatesFor: { plot: LonLat[] | null; data: SiteData | null } = { plot: null, data: null };
   /** How long the last compute with designs took. */
   let fullMs = 0;
+  const history = createHistory<Inputs>();
+  // An open group (a demo load, a pointer gesture) and the inputs from before it.
+  let groupDepth = 0;
+  let groupBefore: Inputs | null = null;
+  let gesture = false;
 
   function notify() {
     for (const listener of [...listeners]) listener();
@@ -150,6 +216,46 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
     }
     notify();
   }
+
+  const historyFlags = () => ({ canUndo: history.canUndo(), canRedo: history.canRedo() });
+
+  /**
+   * An input change: applied at once, like set, and one undo step unless a group is open (the group makes the
+   * step when it closes). A change that leaves the inputs as they were makes no step. Consecutive changes with
+   * the same key (typing in one field) make one step.
+   */
+  function input(changes: Partial<SiteState>, key?: string) {
+    const before = inputsOf(state);
+    const next = { ...state, ...changes };
+    if (groupDepth === 0 && !sameInputs(before, inputsOf(next))) {
+      history.push(before, key);
+      Object.assign(next, historyFlags());
+    }
+    state = next;
+    set({});
+  }
+
+  function openGroup() {
+    if (groupDepth++ === 0) groupBefore = inputsOf(state);
+  }
+
+  function closeGroup() {
+    if (groupDepth === 0 || --groupDepth > 0) return;
+    const before = groupBefore!;
+    groupBefore = null;
+    if (sameInputs(before, inputsOf(state))) return;
+    history.push(before);
+    state = { ...state, ...historyFlags() };
+    notify();
+  }
+
+  /** Undo or redo: the inputs as they were, exactly (no road edge remap), and a recompute. */
+  function restore(inputs: Inputs) {
+    set({ ...inputs, roadMode: inputs.plot ? state.roadMode : false, plotError: null, ...historyFlags() });
+  }
+
+  /** Undo and redo wait for a drag or a group to end, and do not act on inputs while a plot is drawn. */
+  const busy = () => groupDepth > 0 || state.dragging || state.drawing !== null;
 
   function flush() {
     if (!pending) return;
@@ -224,14 +330,17 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
       return () => listeners.delete(listener);
     },
 
-    setPlot(ring) {
+    setPlot(ring, { fresh = false } = {}) {
       const prev = state.plot;
+      const edit = Boolean(ring && prev && !fresh);
       // A new plot starts with no road edges; an edited one keeps them, following its corners.
-      const roadEdges = ring && prev ? remapRoadEdges(prev, ring, state.roadEdges) : [];
-      // A new plot also starts from the tool's floor counts.
-      const floorsOverride = ring && prev ? state.floorsOverride : {};
-      set({ plot: ring, roadEdges, floorsOverride, roadMode: ring ? state.roadMode : false });
+      const roadEdges = edit ? remapRoadEdges(prev!, ring!, state.roadEdges) : [];
+      // A new plot also starts from the tool's floor counts, and with corner editing on.
+      const floorsOverride = edit ? state.floorsOverride : {};
+      input({ plot: ring, roadEdges, floorsOverride, roadMode: edit ? state.roadMode : false });
     },
+
+    clearPlot: () => input({ plot: null, roadEdges: [], floorsOverride: {}, roadMode: false, plotError: null }),
 
     // A message only: no recompute, so a refused plot starts no compute at all (S8 C1).
     setPlotError: (plotError) => {
@@ -258,34 +367,36 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
         const widthM = usableWidth(opts.widthM) ? opts.widthM : null;
         edge = { ...edge, widthM, widthSource: 'user', userWidth: true };
       }
-      set({ roadEdges: withEdge(state.roadEdges, edge) });
+      // Typing in a road's name or width field is one undo step per field, not one per key.
+      const field = typeof opts.roadName === 'string' ? 'name' : opts.widthM !== undefined ? 'width' : null;
+      input({ roadEdges: withEdge(state.roadEdges, edge) }, field ? `road-${field}-${edgeIndex}` : undefined);
     },
 
     removeRoadEdge(edgeIndex) {
-      set({ roadEdges: state.roadEdges.filter((e) => e.edgeIndex !== edgeIndex) });
+      input({ roadEdges: state.roadEdges.filter((e) => e.edgeIndex !== edgeIndex) });
     },
 
-    clearRoadEdges: () => set({ roadEdges: [] }),
+    clearRoadEdges: () => input({ roadEdges: [] }),
 
     // Floor heights differ by type, so a floor count set for one type does not carry over to another.
     setType: (type) => {
-      if (type !== state.type) set({ type, floorsOverride: {} });
+      if (type !== state.type) input({ type, floorsOverride: {} });
     },
 
     setFloors(design, floors) {
       const n = floors === null || !Number.isFinite(floors) ? undefined : Math.max(1, Math.round(floors));
-      if (n !== state.floorsOverride[design]) set({ floorsOverride: { ...state.floorsOverride, [design]: n } });
+      if (n !== state.floorsOverride[design]) input({ floorsOverride: { ...state.floorsOverride, [design]: n } });
     },
 
     selectDesign(selectedDesign) {
       if (selectedDesign !== state.selectedDesign) set({ selectedDesign });
     },
 
-    setDisabledRules: (ids) => set({ disabledRules: [...new Set(ids)] }),
+    setDisabledRules: (ids) => input({ disabledRules: [...new Set(ids)] }),
 
     toggleRule(id) {
       const off = state.disabledRules.includes(id);
-      set({ disabledRules: off ? state.disabledRules.filter((r) => r !== id) : [...state.disabledRules, id] });
+      input({ disabledRules: off ? state.disabledRules.filter((r) => r !== id) : [...state.disabledRules, id] });
     },
 
     setRoadMode(on) {
@@ -304,6 +415,43 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
     },
 
     flush,
+
+    setDrawing(drawing) {
+      const was = state.drawing;
+      if (was === drawing || (was && drawing && was.corners === drawing.corners && was.canRedo === drawing.canRedo)) return;
+      state = { ...state, drawing };
+      notify();
+    },
+
+    undo() {
+      if (busy()) return;
+      const prev = history.undo(inputsOf(state));
+      if (prev) restore(prev);
+    },
+
+    redo() {
+      if (busy()) return;
+      const next = history.redo(inputsOf(state));
+      if (next) restore(next);
+    },
+
+    group(fn) {
+      openGroup();
+      try {
+        return fn();
+      } finally {
+        closeGroup();
+      }
+    },
+
+    setGesture(on) {
+      if (on === gesture) return;
+      gesture = on;
+      if (on) openGroup();
+      else closeGroup();
+    },
+
+    endEdit: () => history.seal(),
   };
   return store;
 }
@@ -355,6 +503,10 @@ export interface ResultSummary {
   computeMs: number | null;
   /** The designs are from before a drag of a slow plot (S8 C1). */
   designsStale: boolean;
+  /** A plot being drawn, and the undo and redo buttons (S11). */
+  drawing: DrawingState | null;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
@@ -413,5 +565,8 @@ export function summarize(s: SiteState): ResultSummary {
     computeCount: s.computeCount,
     computeMs: s.computeMs,
     designsStale: s.designsStale,
+    drawing: s.drawing,
+    canUndo: s.canUndo,
+    canRedo: s.canRedo,
   };
 }

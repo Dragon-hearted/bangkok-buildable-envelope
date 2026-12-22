@@ -9,10 +9,14 @@ interface Props {
   roadEdges: RoadEdgeState[];
   /** Map clicks mark road edges (true) or edit corners (false). */
   roadMode: boolean;
+  /** A new plot is being drawn: map clicks place its corners, so Mark roads is off until it ends (S11). */
+  drawing?: boolean;
   onRoadMode(on: boolean): void;
   onToggle(edgeIndex: number): void;
   onName(edgeIndex: number, name: string): void;
   onWidth(edgeIndex: number, widthM: number | null): void;
+  /** A name or width field lost the focus: typing there again is a new undo step (S11 W3). */
+  onFieldDone?(): void;
   /** False when the road data failed to load: there is nothing to estimate from. */
   roadsLoaded?: boolean;
 }
@@ -48,12 +52,13 @@ export function widthSourceText(e: RoadEdgeState, roadsLoaded = true): string {
   return `Estimated: ${how}${away}.`;
 }
 
-function RoadEdgeFields({ edge, lengthM, roadsLoaded, onName, onWidth }: {
+function RoadEdgeFields({ edge, lengthM, roadsLoaded, onName, onWidth, onFieldDone }: {
   roadsLoaded: boolean;
   edge: RoadEdgeState;
   lengthM: number;
   onName(name: string): void;
   onWidth(widthM: number | null): void;
+  onFieldDone?(): void;
 }) {
   const n = edge.edgeIndex + 1;
   // The field keeps what was typed ("0", "12.", "12,5", "5000"), and follows the store only when the width changes
@@ -82,6 +87,7 @@ function RoadEdgeFields({ edge, lengthM, roadsLoaded, onName, onWidth }: {
             placeholder="unnamed road"
             aria-label={`Edge ${n} road name`}
             onChange={(ev) => onName(ev.target.value)}
+            onBlur={onFieldDone}
           />
         </label>
         <label className="width">
@@ -97,6 +103,7 @@ function RoadEdgeFields({ edge, lengthM, roadsLoaded, onName, onWidth }: {
               setDraft(ev.target.value);
               onWidth(parseWidth(ev.target.value));
             }}
+            onBlur={onFieldDone}
           />
         </label>
       </div>
@@ -111,10 +118,12 @@ export default function RoadEdgesPanel({
   plot,
   roadEdges,
   roadMode,
+  drawing = false,
   onRoadMode,
   onToggle,
   onName,
   onWidth,
+  onFieldDone,
   roadsLoaded = true,
 }: Props) {
   const isRoad = new Set(roadEdges.map((e) => e.edgeIndex));
@@ -126,8 +135,8 @@ export default function RoadEdgesPanel({
           <input type="radio" name="map-clicks" checked={!roadMode} onChange={() => onRoadMode(false)} />
           Edit corners
         </label>
-        <label className={roadMode ? 'on' : undefined}>
-          <input type="radio" name="map-clicks" checked={roadMode} onChange={() => onRoadMode(true)} />
+        <label className={roadMode ? 'on' : undefined} title={drawing ? 'Finish or cancel the new plot first' : undefined}>
+          <input type="radio" name="map-clicks" checked={roadMode} disabled={drawing} onChange={() => onRoadMode(true)} />
           Mark roads
         </label>
       </div>
@@ -160,6 +169,7 @@ export default function RoadEdgesPanel({
               lengthM={edgeLengthM(plot, e.edgeIndex)}
               onName={(name) => onName(e.edgeIndex, name)}
               onWidth={(w) => onWidth(e.edgeIndex, w)}
+              onFieldDone={onFieldDone}
             />
           ))}
         </ul>

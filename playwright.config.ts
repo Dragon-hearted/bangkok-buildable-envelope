@@ -4,6 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
 declare const process: { env: Record<string, string | undefined> };
 
 const baseURL = process.env.BASE_URL;
+const PERF = /break-perf\.spec\.ts/;
+const chromium = {
+  ...devices['Desktop Chrome'],
+  // MapLibre needs WebGL, which headless Chromium only gets through SwiftShader.
+  launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+};
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,11 +19,17 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // MapLibre needs WebGL, which headless Chromium only gets through SwiftShader.
-        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
-      },
+      testIgnore: PERF,
+      use: chromium,
+    },
+    // The drag performance spec counts frames and computes, so it runs alone, after the rest: with other
+    // software-rendered browsers on the CPU its 40-corner drag fell under 20 computes (S11 full-suite runs: 19, 15;
+    // alone: 46).
+    {
+      name: 'perf',
+      testMatch: PERF,
+      dependencies: ['chromium'],
+      use: chromium,
     },
   ],
   webServer: baseURL
