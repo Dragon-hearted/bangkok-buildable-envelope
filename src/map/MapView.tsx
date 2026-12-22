@@ -25,6 +25,8 @@ export interface MapController {
   toScreen(p: LonLat): [number, number];
   /** Every map layer in drawing order, with its layout visibility (null when the style leaves it unset). */
   getLayers(): { id: string; visibility: string | null }[];
+  /** Test hook: a layer's paint properties, as set (null where the style default applies). */
+  getPaint(id: string, properties: string[]): Record<string, unknown>;
   /** Resolves when the map has drawn the latest state and has no tile or source still loading (its 'idle' event). */
   whenIdle(): Promise<void>;
 }
@@ -85,7 +87,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       draw = createPlotDraw(map, { onPlot: store.setPlot, onError: store.setPlotError, onDrag: store.setDragging });
       const layers = createSiteLayers(map);
       layers.update(store.getState());
-      photoreal = createPhotoreal(map);
+      photoreal = createPhotoreal(map, undefined, (on) => layers.setPhotoreal(on));
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
       let roadMode = false;
       const sync = () => {
@@ -129,6 +131,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
           const { x, y } = map.project(p);
           return [rect.left + x, rect.top + y];
         },
+        getPaint: (id, properties) => Object.fromEntries(properties.map((p) => [p, map.getPaintProperty(id, p as Parameters<typeof map.getPaintProperty>[1]) ?? null])),
         getLayers: () =>
           map.getLayersOrder().map((id) => ({ id, visibility: (map.getLayoutProperty(id, 'visibility') as string | undefined) ?? null })),
         // Two frames first, so a result computed in the next frame has reached the map's sources.

@@ -108,6 +108,47 @@ function tileParts(side: 'a' | 'b'): Part[] {
   return [slab, ...towers];
 }
 
+/**
+ * A busy tile, for judging our layers over real-looking imagery: dark asphalt with a dense grid of roofs in
+ * high-contrast roof colours (white, greys, terracotta, blue, beige, green, near-black), 4 to 45 m tall. Generated
+ * in code from a fixed seed, so every run draws the same city. One part per colour.
+ */
+function busyParts(side: 'a' | 'b'): Part[] {
+  const sign = side === 'a' ? -1 : 1;
+  const roofs: Part['colour'][] = [
+    [0.95, 0.95, 0.93],
+    [0.74, 0.74, 0.74],
+    [0.32, 0.32, 0.34],
+    [0.72, 0.33, 0.2],
+    [0.25, 0.36, 0.72],
+    [0.86, 0.76, 0.56],
+    [0.2, 0.42, 0.18],
+    [0.1, 0.1, 0.11],
+  ];
+  const parts: Part[] = roofs.map((colour) => ({ colour, positions: [], normals: [], indices: [] }));
+  let seed = side === 'a' ? 7 : 11;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const pitch = 18;
+  for (let e = 2; e + 16 <= 400; e += pitch) {
+    for (let n = -398; n + 16 <= 398; n += pitch) {
+      const w = 8 + random() * 8;
+      const d = 8 + random() * 8;
+      const height = 4 + random() ** 2 * 41;
+      const box = cuboid([Math.min(sign * e, sign * (e + w)), n, Math.max(sign * e, sign * (e + w)), n + d], height, [0, 0, 0]);
+      const part = parts[Math.floor(random() * parts.length)];
+      const base = part.positions.length / 3;
+      part.positions.push(...box.positions);
+      part.normals.push(...box.normals);
+      part.indices.push(...box.indices.map((i) => i + base));
+    }
+  }
+  const asphalt = cuboid([Math.min(0, sign * 400), -400, Math.max(0, sign * 400), 400], 0.5, [0.2, 0.2, 0.22]);
+  return [asphalt, ...parts];
+}
+
 /** A binary glTF 2.0 file of the parts, one primitive and material each, with asset.copyright set. */
 function glb(parts: Part[], copyright: string): Uint8Array {
   const chunks: Uint8Array[] = [];
@@ -174,9 +215,9 @@ function glb(parts: Part[], copyright: string): Uint8Array {
   return out;
 }
 
-/** The glb for tile a or b, as a Buffer for route.fulfill; copyright replaces the tile's own (TILES). */
-export function fixtureTile(side: 'a' | 'b', copyright: string = TILES[side].copyright): Uint8Array {
-  return Buffer.from(glb(tileParts(side), copyright));
+/** The glb for tile a or b, as a Buffer for route.fulfill; copyright replaces the tile's own (TILES); busy draws a dense city. */
+export function fixtureTile(side: 'a' | 'b', copyright: string = TILES[side].copyright, { busy = false } = {}): Uint8Array {
+  return Buffer.from(glb(busy ? busyParts(side) : tileParts(side), copyright));
 }
 
 /** A tile that is not a usable glb: cut short after its header (truncated), or not a glb at all (garbage). */

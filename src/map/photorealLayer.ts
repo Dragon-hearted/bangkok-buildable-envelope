@@ -104,6 +104,7 @@ export function startPhotorealLayer(map: MapLibreMap, { key, onTile, onCopyright
     });
   };
 
+  let loaded: Tileset3D | null = null;
   const tiles = new Tile3DLayer({
     id: 'photoreal-google-3d-tiles',
     data: `${ROOT}?key=${encodeURIComponent(key)}`,
@@ -118,8 +119,15 @@ export function startPhotorealLayer(map: MapLibreMap, { key, onTile, onCopyright
       },
     },
     onTilesetLoad(tileset: Tileset3D) {
-      // Lift the city from the ellipsoid to sea level (see GEOID_M); tiles pick it up on their first traversal.
-      tileset.modelMatrix.translate(up(SITE).map((c) => c * GEOID_M));
+      loaded = tileset;
+      // Lift the city from the ellipsoid to sea level (see GEOID_M). Without a modelMatrix option, loaders.gl hands
+      // every Tileset3D one shared, module-level default matrix: changing it in place lifted each later switch-on
+      // again. So the tileset gets its own matrix, and the shared one is never touched. selectTiles builds the tiles
+      // it draws (one tree per viewport) from this matrix, after this callback.
+      tileset.modelMatrix = tileset.modelMatrix
+        .clone()
+        .identity()
+        .translate(up(SITE).map((c) => c * GEOID_M));
       // loaders.gl would console.error the tile URL, key included; end the view instead.
       tileset._onTileLoadError = () => fail('the tiles could not be read');
       // Tile3DLayer traverses the tileset when the camera changes, so a root that arrives while the camera stands
@@ -148,6 +156,17 @@ export function startPhotorealLayer(map: MapLibreMap, { key, onTile, onCopyright
     stop() {
       stopped = true;
       overlay.onRemove();
+    },
+    lift() {
+      // Test hook only, read and not changed: what reaches the tiles drawn now. Each one's computed transform less
+      // the product of its own and its parents' transforms; the model matrix is a pure translation, so the
+      // difference is the lift.
+      return (loaded?.selectedTiles ?? []).map((tile) => {
+        let own = tile.transform.clone();
+        for (let p = tile.parent; p; p = p.parent) own = p.transform.clone().multiplyRight(own);
+        const c = tile.computedTransform;
+        return Math.hypot(c[12] - own[12], c[13] - own[13], c[14] - own[14]);
+      });
     },
     project([lon, lat]) {
       // Test hook only (e2e/photoreal.spec.ts): MapboxOverlay keeps its Deck private; this reads it, nothing more.

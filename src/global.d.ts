@@ -33,12 +33,16 @@ declare global {
       setPhotoreal(on: boolean, options?: { loadTimeoutMs?: number }): void;
       /** Where deck.gl draws a lon/lat point at ground level, in page pixels (compare toScreen); null when off. */
       photorealProject(p: [number, number]): [number, number] | null;
+      /** How far each photoreal tile drawn now is lifted to sea level, in metres (31.242 at the site). */
+      photorealLift(): number[];
       /** compute() durations in ms since the last call, one per recompute; the list is emptied. */
       takeComputeTimes(): number[];
       /** Page coordinates of a lon/lat point on the map. */
       toScreen(p: [number, number]): [number, number];
       /** Every map layer in drawing order, with its layout visibility (null when unset). */
       getLayers(): { id: string; visibility: string | null }[];
+      /** A layer's paint properties, as set (null where the style default applies). */
+      getPaint(id: string, properties: string[]): Record<string, unknown>;
       /** Resolves when the map has drawn the latest state and nothing is still loading. */
       whenIdle(): Promise<void>;
     };

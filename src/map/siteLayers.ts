@@ -12,7 +12,7 @@ import type { EnvelopeKind, SiteResult } from '../core/types';
 import type { RoadEdgeState } from '../state/roadEdges';
 import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
-import { COLOURS } from './colours';
+import { COLOURS, PHOTOREAL_COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
 import { buildingsOnPlot } from './hiddenBuildings';
 
@@ -28,16 +28,45 @@ const ENVELOPE_LAYER: Record<EnvelopeKind, string> = {
 export const CONTEXT_BUILDING_LAYERS = ['site-buildings-est', 'site-buildings-real'] as const;
 const [BUILDINGS_EST, BUILDINGS_REAL] = CONTEXT_BUILDING_LAYERS;
 
-const ENVELOPE_OPACITY: Record<EnvelopeKind, number> = { ordinary: 0.45, highRise: 0.35 };
-/** With a design drawn inside: the envelope it comes from stays readable, the other one steps back. */
-const OPACITY_AROUND = 0.22;
-const OPACITY_OTHER = 0.08;
+interface EnvelopeLook {
+  colour: Record<EnvelopeKind, string>;
+  /** With no design drawn. */
+  opacity: Record<EnvelopeKind, number>;
+  /** With a design drawn inside: the envelope it comes from stays readable, the other one steps back. */
+  around: number;
+  other: number;
+  /** fill-extrusion-vertical-gradient; undefined leaves MapLibre's default (on). */
+  verticalGradient?: boolean;
+}
+
+/** Over the standard light map. */
+const STANDARD: EnvelopeLook = {
+  colour: { ordinary: COLOURS.ordinary, highRise: COLOURS.highRise },
+  opacity: { ordinary: 0.45, highRise: 0.35 },
+  around: 0.22,
+  other: 0.08,
+};
+
+/**
+ * Over Google's photoreal tiles: busy imagery swallows light, faint faces, so deeper colours, more opacity (the
+ * envelope a design is not in included), and flat walls (no darkening toward the ground, where the imagery is
+ * busiest). The design massing inside still reads through.
+ */
+const PHOTOREAL: EnvelopeLook = {
+  colour: { ...PHOTOREAL_COLOURS },
+  opacity: { ordinary: 0.55, highRise: 0.5 },
+  around: 0.3,
+  other: 0.36,
+  verticalGradient: false,
+};
 
 export interface SiteLayers {
   /** The design floors drawn in the current view. */
   massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
+  /** The envelopes' paint for the photoreal view (on), or the standard paint back, exactly (off). */
+  setPhotoreal(on: boolean): void;
   /** Move the camera onto the plot, pitched, with room for the side panel and the results card. */
   focus(ring: LonLat[], bearing?: number): void;
   /** Place the edge labels again for the current camera (after a zoom, rotation or pitch). */
@@ -220,10 +249,10 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       source: 'site-envelope',
       filter: ['==', ['get', 'kind'], kind],
       paint: {
-        'fill-extrusion-color': COLOURS[kind],
+        'fill-extrusion-color': STANDARD.colour[kind],
         'fill-extrusion-base': ['get', 'base'],
         'fill-extrusion-height': ['get', 'top'],
-        'fill-extrusion-opacity': ENVELOPE_OPACITY[kind],
+        'fill-extrusion-opacity': STANDARD.opacity[kind],
       },
     });
   }
@@ -265,6 +294,17 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     designsStale: false,
   };
   let hiddenKey = '';
+  let look = STANDARD;
+  /** The envelope the drawn design comes from, or null with no design drawn. */
+  let around: EnvelopeKind | null = null;
+  const paintEnvelopes = () => {
+    for (const kind of ['ordinary', 'highRise'] as const) {
+      const id = ENVELOPE_LAYER[kind];
+      map.setPaintProperty(id, 'fill-extrusion-color', look.colour[kind]);
+      map.setPaintProperty(id, 'fill-extrusion-opacity', around === null ? look.opacity[kind] : around === kind ? look.around : look.other);
+      map.setPaintProperty(id, 'fill-extrusion-vertical-gradient', look.verticalGradient);
+    }
+  };
   const project = (p: LonLat): Px => {
     const { x, y } = map.project(p);
     return [x, y];
@@ -301,13 +341,15 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
         state.designsStale !== last.designsStale
       ) {
         // Stale designs (mid-drag on a slow plot) are not drawn: they would stand on the plot's old shape.
-        const around = designs.update(state.designsStale ? null : state.result, state.selectedDesign);
-        for (const kind of ['ordinary', 'highRise'] as const) {
-          const opacity = around === null ? ENVELOPE_OPACITY[kind] : around === kind ? OPACITY_AROUND : OPACITY_OTHER;
-          map.setPaintProperty(ENVELOPE_LAYER[kind], 'fill-extrusion-opacity', opacity);
-        }
+        around = designs.update(state.designsStale ? null : state.result, state.selectedDesign);
+        paintEnvelopes();
       }
       last = state;
+    },
+
+    setPhotoreal(on) {
+      look = on ? PHOTOREAL : STANDARD;
+      paintEnvelopes();
     },
 
     setEnvelopeVisible(kind, visible) {

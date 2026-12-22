@@ -20,8 +20,10 @@ interface Site {
   getResult(): { photoreal: Status; photorealAttribution: string; ordinary: { maxHeightM: number } | null };
   getMassing(): { index: number }[];
   getLayers(): { id: string; visibility: string | null }[];
+  getPaint(id: string, properties: string[]): Record<string, unknown>;
   toScreen(p: [number, number]): [number, number];
   photorealProject(p: [number, number]): [number, number] | null;
+  photorealLift(): number[];
   whenIdle(): Promise<void>;
 }
 type Win = { __site: Site };
@@ -92,6 +94,7 @@ const site = (page: Page) => ({
   summary: () => page.evaluate(() => (window as unknown as Win).__site.getResult()),
   massing: () => page.evaluate(() => (window as unknown as Win).__site.getMassing()),
   layers: () => page.evaluate(() => (window as unknown as Win).__site.getLayers()),
+  lift: () => page.evaluate(() => (window as unknown as Win).__site.photorealLift()),
   /** For each point: where deck.gl draws it and where MapLibre does, in page pixels. */
   projections: (points: [number, number][]) =>
     page.evaluate(
@@ -135,7 +138,7 @@ type Answer = 'ok' | { status: number } | 'abort' | { json: unknown } | { body: 
  */
 async function routeGoogle(
   page: Page,
-  opts: { root?: Answer; tiles?: Answer; tileDelayMs?: number; copyrights?: { a: string; b: string } } = {},
+  opts: { root?: Answer; tiles?: Answer; tileDelayMs?: number; copyrights?: { a: string; b: string }; busy?: boolean } = {},
 ) {
   const seen: Seen[] = [];
   await page.route('**/tile.googleapis.com/**', async (route: Route) => {
@@ -151,7 +154,8 @@ async function routeGoogle(
     if (isRoot) return route.fulfill({ json: fixtureTileset() });
     const side = url.pathname.endsWith(TILES.a.file) ? 'a' : url.pathname.endsWith(TILES.b.file) ? 'b' : null;
     if (!side) return route.fulfill({ status: 404, body: 'not in the fixture' });
-    return route.fulfill({ body: fixtureTile(side, opts.copyrights?.[side]) as never, contentType: 'model/gltf-binary' });
+    const body = fixtureTile(side, opts.copyrights?.[side], { busy: opts.busy });
+    return route.fulfill({ body: body as never, contentType: 'model/gltf-binary' });
   });
   return seen;
 }
@@ -202,6 +206,49 @@ function lineFit(page: Page) {
       lines: Math.round(credits.clientHeight / parseFloat(getComputedStyle(credits).lineHeight)),
     };
   });
+}
+
+const ENVELOPES = ['site-envelope-ordinary', 'site-envelope-highrise'];
+const ENVELOPE_PAINT = ['fill-extrusion-color', 'fill-extrusion-opacity', 'fill-extrusion-vertical-gradient'];
+
+/** The two envelopes' colour, opacity and vertical gradient, as set on the map. */
+function envelopePaint(page: Page) {
+  return page.evaluate(
+    ([ids, props]) => ids.map((id) => (window as unknown as Win).__site.getPaint(id, props)),
+    [ENVELOPES, ENVELOPE_PAINT] as const,
+  );
+}
+
+/** The legend's two envelope swatch colours, as drawn. */
+function swatches(page: Page) {
+  return page.evaluate(() =>
+    ['ordinary', 'highrise'].map((k) => getComputedStyle(document.querySelector(`[data-testid="legend-${k}"] .swatch`)!).backgroundColor),
+  );
+}
+
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+/** The map right of the sidebar, above Google's line (1280 x 720 viewport). */
+const MAP_CLIP = { x: 384, y: 0, width: 896, height: 690 };
+
+/** The share of pixels that differ by more than 24 in any channel between two same-size PNG screenshots. */
+function pixelsDiffering(page: Page, a: Uint8Array, b: Uint8Array) {
+  const base64 = (png: Uint8Array) => (png as unknown as { toString(encoding: string): string }).toString('base64');
+  return page.evaluate(async ([pa, pb]) => {
+    const pixels = async (png: string) => {
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, image.width, image.height).data;
+    };
+    const [x, y] = await Promise.all([pixels(pa), pixels(pb)]);
+    let differ = 0;
+    for (let i = 0; i < x.length; i += 4) {
+      if (Math.abs(x[i] - y[i]) > 24 || Math.abs(x[i + 1] - y[i + 1]) > 24 || Math.abs(x[i + 2] - y[i + 2]) > 24) differ++;
+    }
+    return differ / (x.length / 4);
+  }, [base64(a), base64(b)] as const);
 }
 
 /** The deployed or local build has a key when its toggle is enabled. */
@@ -351,6 +398,55 @@ test.describe('with a key, Google answered by the fixture', () => {
     expect(await status(page)).toBe('off');
   });
 
+  test('on and off three times: the tiles are lifted 31.242 m each time and draw the same as the first time', async ({ page }) => {
+    await routeGoogle(page);
+    await site(page).loadDemo('sukhumvit');
+    await settle(page);
+    const lifts: number[][] = [];
+    const shots: Uint8Array[] = [];
+    for (let i = 0; i < 3; i++) {
+      await site(page).setPhotoreal(true);
+      await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+      await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+      await settle(page);
+      lifts.push(await site(page).lift());
+      shots.push(await page.screenshot({ clip: MAP_CLIP }));
+      await site(page).setPhotoreal(false);
+    }
+    const differing = [await pixelsDiffering(page, shots[0], shots[1]), await pixelsDiffering(page, shots[0], shots[2])];
+    console.log(`lift on each switch-on (m): ${JSON.stringify(lifts.map((tiles) => tiles.map((l) => +l.toFixed(3))))}; pixels differing from the first switch-on: ${differing.map((d) => `${(d * 100).toFixed(2)}%`).join(', ')}`);
+    for (const tiles of lifts) {
+      expect(tiles.length).toBeGreaterThan(0);
+      for (const lift of tiles) expect(lift).toBeCloseTo(31.242, 3);
+    }
+    for (const d of differing) expect(d).toBeLessThan(0.01);
+  });
+
+  test('over a busy city: the envelopes take their photoreal paint and the legend follows; off: the standard paint, exactly', async ({ page }) => {
+    await routeGoogle(page, { busy: true });
+    await site(page).loadDemo('sukhumvit');
+    await settle(page);
+    const before = await envelopePaint(page);
+    expect(before.map((p) => p['fill-extrusion-color'])).toEqual(['#12b886', '#7048e8']);
+    expect(await swatches(page)).toEqual([rgb('#12b886'), rgb('#7048e8')]);
+
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+    const on = await envelopePaint(page);
+    expect(on.map((p) => p['fill-extrusion-color'])).toEqual(['#00d9a0', '#a63dff']);
+    expect(on.map((p) => p['fill-extrusion-vertical-gradient'])).toEqual([false, false]);
+    // Design A is drawn inside the ordinary envelope: both envelopes are stronger than over the standard map.
+    for (const [i, p] of on.entries()) expect(p['fill-extrusion-opacity'] as number).toBeGreaterThan(before[i]['fill-extrusion-opacity'] as number);
+    expect(await swatches(page)).toEqual([rgb('#00d9a0'), rgb('#a63dff')]);
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s9-envelope-busy.png' });
+
+    await site(page).setPhotoreal(false);
+    expect(await envelopePaint(page)).toEqual(before);
+    expect(await swatches(page)).toEqual([rgb('#12b886'), rgb('#7048e8')]);
+  });
+
   test('camera sync: deck.gl draws every point where MapLibre does, at three cameras', async ({ page }) => {
     await routeGoogle(page);
     await site(page).setPhotoreal(true);
@@ -429,8 +525,10 @@ test.describe('with a key, Google answered by the fixture', () => {
         await site(page).loadDemo('corner');
         await settle(page);
         const before = await site(page).layers();
+        const paintBefore = await envelopePaint(page);
         await page.getByTestId('photoreal-toggle').check();
         await expect.poll(() => status(page), { timeout: 30_000 }).toBe('failed');
+        expect(await envelopePaint(page)).toEqual(paintBefore);
         const notice = page.getByTestId('photoreal-failed');
         await expect(notice.locator('p')).toHaveText(`The photoreal view could not load (${reason}). The standard map is back.`);
         await expect(page.getByTestId('photoreal-toggle')).not.toBeChecked();

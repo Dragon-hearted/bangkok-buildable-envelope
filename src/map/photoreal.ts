@@ -24,6 +24,8 @@ export interface Photoreal {
   set(on: boolean, options?: { loadTimeoutMs?: number }): void;
   /** Test hook: where deck.gl draws a lon/lat point at ground level, in page pixels, or null while it draws nothing. */
   project(p: [number, number]): [number, number] | null;
+  /** Test hook: how far each tile drawn now is lifted, in metres (empty while nothing is drawn). */
+  lift(): number[];
   destroy(): void;
 }
 
@@ -31,6 +33,7 @@ export interface Photoreal {
 export interface PhotorealSession {
   stop(): void;
   project(p: [number, number]): [number, number] | null;
+  lift(): number[];
 }
 
 export interface PhotorealCallbacks {
@@ -88,22 +91,28 @@ export function layersToHide(ids: readonly string[]): string[] {
   return ids.filter((id) => buildings.has(id) || !OURS.test(id));
 }
 
-/** Hides the base map and returns a function that puts every layer's visibility back exactly as it was. */
-function hideBaseMap(map: MapLibreMap): () => void {
+/**
+ * Hides the base map, switches our own layers to their photoreal paint (restyle), and returns a function that puts
+ * every layer's visibility and paint back exactly as they were.
+ */
+function hideBaseMap(map: MapLibreMap, restyle: (on: boolean) => void): () => void {
   const saved = new Map<string, VisibilitySpecification | undefined>();
   for (const id of layersToHide(map.getLayersOrder())) {
     saved.set(id, map.getLayoutProperty(id, 'visibility'));
     map.setLayoutProperty(id, 'visibility', 'none');
   }
   map.getContainer().classList.add('photoreal-on');
+  restyle(true);
   return () => {
     map.getContainer().classList.remove('photoreal-on');
+    restyle(false);
     // undefined puts a layer back to the style's own default, as before.
     for (const [id, visibility] of saved) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
   };
 }
 
-export function createPhotoreal(map: MapLibreMap, key = photorealKey()): Photoreal {
+/** restyle switches our own layers' paint for the photoreal view (true) and back (false). */
+export function createPhotoreal(map: MapLibreMap, key = photorealKey(), restyle: (on: boolean) => void = () => {}): Photoreal {
   const listeners = new Set<() => void>();
   let state: PhotorealState = { status: key ? 'off' : 'unconfigured', attribution: '', failure: null };
   let session: PhotorealSession | null = null;
@@ -140,7 +149,7 @@ export function createPhotoreal(map: MapLibreMap, key = photorealKey()): Photore
 
   const start = (apiKey: string, loadTimeoutMs: number) => {
     const mine = ++generation;
-    restore = hideBaseMap(map);
+    restore = hideBaseMap(map, restyle);
     setState({ status: 'loading', attribution: '', failure: null });
     const live = () => mine === generation;
     // A hung request, or tiles with nothing to draw here, would otherwise leave a blank map for good.
@@ -180,6 +189,7 @@ export function createPhotoreal(map: MapLibreMap, key = photorealKey()): Photore
       }
     },
     project: (p) => session?.project(p) ?? null,
+    lift: () => session?.lift() ?? [],
     destroy() {
       listeners.clear();
       teardown();

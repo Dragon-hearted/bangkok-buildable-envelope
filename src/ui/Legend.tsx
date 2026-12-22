@@ -1,6 +1,6 @@
 // What each colour on the map means. Bottom right, over the map, always available.
 import type { CSSProperties } from 'react';
-import { COLOURS } from '../map/colours';
+import { COLOURS, PHOTOREAL_COLOURS } from '../map/colours';
 
 const fill = (background: string, opacity = 1): CSSProperties => ({ background, opacity });
 
@@ -20,8 +20,16 @@ const ITEMS: { key: string; label: string; swatch: CSSProperties; className?: st
 /** The context buildings are hidden in the photoreal view, so their entries go too. */
 const CONTEXT_BUILDINGS = new Set(['real', 'estimated']);
 
+/** In the photoreal view the envelopes are drawn in their deeper colours (src/map/siteLayers.ts), so the swatches follow. */
+const PHOTOREAL_SWATCH: Record<string, CSSProperties> = {
+  ordinary: fill(PHOTOREAL_COLOURS.ordinary, 0.75),
+  highrise: fill(PHOTOREAL_COLOURS.highRise, 0.75),
+};
+
 export default function Legend({ photoreal = false }: { photoreal?: boolean }) {
-  const items = photoreal ? ITEMS.filter((i) => !CONTEXT_BUILDINGS.has(i.key)) : ITEMS;
+  const items = photoreal
+    ? ITEMS.filter((i) => !CONTEXT_BUILDINGS.has(i.key)).map((i) => ({ ...i, swatch: PHOTOREAL_SWATCH[i.key] ?? i.swatch }))
+    : ITEMS;
   return (
     <details className={`map-legend${photoreal ? ' photoreal' : ''}`} open data-testid="legend">
       <summary>Legend</summary>

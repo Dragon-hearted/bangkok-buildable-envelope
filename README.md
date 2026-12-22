@@ -139,6 +139,7 @@ Scope and data
 - MRT stations have no platform outline in the data, so their distance is measured to the station point. BTS distances use the platform.
 - The base map loads from OpenFreeMap. If that service is down, the map background is missing.
 - The Photoreal 3D view needs your own Google key (see Setup) and follows Google's Map Tiles API terms: while it is on, the OpenFreeMap base map and the context buildings are hidden, and the words "Google Maps" (in place of Google's logo) and Google's data attributions show in full along the foot of the map. If no tile has drawn after 20 seconds, the view turns itself off and the standard map comes back. Google bills per root tileset request (one each time the view is turned on). To decode Google's compressed tiles, the view loads Google's Draco decoder from gstatic.com and loaders.gl's decoder worker from unpkg.com.
+- In the Photoreal 3D view our layers (plot, envelopes, massing, lines and labels) are drawn on top of Google's 3D tiles without depth: a real building in front of the plot does not hide it, and in a tilted view raised structures such as the BTS viaduct appear offset from our flat lines, which lie at ground level. The envelopes take deeper colours there, to stand out from the imagery.
 
 Rules not modelled or simplified
 

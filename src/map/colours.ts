@@ -12,3 +12,12 @@ export const COLOURS = {
   buildingEstimated: '#f8f9fa',
   plot: '#d9480f',
 } as const;
+
+/**
+ * The envelopes over Google's photoreal tiles (S9): the same hues, deeper and more saturated, so they stand out
+ * from busy aerial imagery. The map and the legend both use these while the view is on.
+ */
+export const PHOTOREAL_COLOURS = {
+  ordinary: '#00d9a0',
+  highRise: '#a63dff',
+} as const;

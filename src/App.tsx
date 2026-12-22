@@ -112,6 +112,7 @@ export default function App() {
       },
       setPhotoreal: (on, options) => map.photoreal.set(on, options),
       photorealProject: (p) => map.photoreal.project(p),
+      photorealLift: () => map.photoreal.lift(),
       takeComputeTimes() {
         const out = times;
         times = [];
@@ -119,6 +120,7 @@ export default function App() {
       },
       toScreen: (p) => map.toScreen(p),
       getLayers: () => map.getLayers(),
+      getPaint: (id, properties) => map.getPaint(id, properties),
       whenIdle: () => map.whenIdle(),
     };
     return () => {
