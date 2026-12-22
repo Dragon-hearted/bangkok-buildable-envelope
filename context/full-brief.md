@@ -5,7 +5,7 @@ Started. Your 48 hours are running.
 - Started: 2026-12-21T20:14:58.960Z (UTC)
 - Deadline: 2026-12-23T20:14:58.960Z (UTC)
 
-Submit with this same email, devanshurana4492@gmail.com, before the deadline. The full brief follows.
+Submit with this same email, [email redacted], before the deadline. The full brief follows.
 
 ---
 
