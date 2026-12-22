@@ -33,13 +33,13 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 3/11 slices complete · <strong>Status:</strong> paused at C2: S3 blocked (polygon boolean library), S4 and S5 not started · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 6/11 slices complete · <strong>Status:</strong> S0-S5 complete; next S6, then C3 before S7 · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
-        <dt>modified</dt>     <dd>2026-12-22T05:21+05:30</dd>
-        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1)</dd>
+        <dt>modified</dt>     <dd>2026-12-22T14:25+05:30</dd>
+        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), S5 (next commit)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
         <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
@@ -156,7 +156,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[f]</code> Phase S3: Rule engine and envelope core</h3>
+      <h3><code class="status">[x]</code> Phase S3: Rule engine and envelope core</h3>
       <p>Blocked by: S0. Tier: deep. Parallel with S1.</p>
       <h4>1. Core</h4>
       <ul class="checklist">
@@ -174,7 +174,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S4: Design and checklist core</h3>
+      <h3><code class="status">[x]</code> Phase S4: Design and checklist core</h3>
       <p>Blocked by: S3. Tier: deep. Parallel with S5.</p>
       <h4>1. Designs</h4>
       <ul class="checklist">
@@ -191,7 +191,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S5: Live envelope on the map</h3>
+      <h3><code class="status">[x]</code> Phase S5: Live envelope on the map</h3>
       <p>Blocked by: S1, S2, S3. Tier: deep.</p>
       <h4>1. Wire the core into the map</h4>
       <ul class="checklist">
@@ -314,7 +314,7 @@
     <details><summary>AS5. The 6 m high-rise setback satisfies the 6 m fire-access ring.</summary><p class="qa-answer">Stated in the checklist.</p></details>
     <details><summary>AS6. Height is measured to the roof-deck floor (Reg 33 ข้อ 1).</summary><p class="qa-answer">Reg 55 ข้อ 44 says "highest part". Parapets and rooftop plant are ignored and logged as a known difference.</p></details>
     <details><summary>AS7. Station distance is measured from the OSM platform geometry.</summary><p class="qa-answer">When there is no platform, the station node is used and flagged. Art. 37 measures from the platform boundary.</p></details>
-    <details><summary>D1. Dependencies approved with the plan.</summary><p class="qa-answer">npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with Chromium). Python in <code>.venv</code>: overturemaps. Separate approvals later: wrangler (S7), the photoreal library (S9).</p></details>
+    <details><summary>D1. Dependencies approved with the plan.</summary><p class="qa-answer">npm: react, react-dom, maplibre-gl, terra-draw, terra-draw-maplibre-gl-adapter, clipper2-js, vite, @vitejs/plugin-react, typescript, @types/react, @types/react-dom, vitest, @playwright/test (with Chromium). Python in <code>.venv</code>: overturemaps. Separate approvals later: wrangler (S7), the photoreal library (S9). Added at C2 (2026-12-22 12:45 IST): clipper2-ts 3.0.1, replacing clipper2-js.</p></details>
   </section>
 
   <!-- ===== NOTES ===== -->
@@ -379,6 +379,15 @@
         <li>S3 stays [f] and uncommitted. The rule data, the clause interpretations, the 2x plane and the tests passed review. Only the boolean step fails. S4 and S5 are not started.</li>
         <li>Decision needed at C2. O1: approve a replacement engine (R5). O2: stay within D1, with compute in a Web Worker with a timeout and the C3 fix.</li>
         <li>Evidence: <code>runs/2026-12-22-overnight/findings/S3.md</code>, <code>S3-cycle2.md</code>, <code>S3-cycle3.md</code>.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-22T14:25+05:30 — C2 resolved: clipper2-ts, S3-S5 complete</summary>
+      <ul>
+        <li>O1 taken. The candidate replied "keep going" to the approval question, and D1 gains clipper2-ts 3.0.1. clipper2-js is removed. S3 passed on cycle 4: no hang in more than 50,000 new calls, and no silent missing area.</li>
+        <li>S4 and S5 were built in parallel with the S3 swap and validated after it. S3 and S4 share a commit, because both edit <code>types.ts</code> and <code>compute.ts</code>.</li>
+        <li>S5 changes against the plan: a "Mark roads" mode (a click on the edge midpoint must mark the road, not insert a corner), road estimates that refresh on every plot edit, and only roads on the outer side of an edge counted.</li>
+        <li>Follow-ups carried to S6/S8: S4 W1-W6, S5 W3, W4, W7-W9, and S3 W7, W11 (see <code>DECISIONS.md</code>).</li>
       </ul>
     </details>
   </section>

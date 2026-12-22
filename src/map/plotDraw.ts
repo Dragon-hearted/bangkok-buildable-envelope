@@ -22,6 +22,13 @@ export interface PlotEvents {
 
 export interface PlotDraw {
   startDraw(): void;
+  /** True while a new plot is being drawn (clicks then add corners). */
+  isDrawing(): boolean;
+  /**
+   * Corner editing on (select mode, with corner and midpoint handles) or paused (static mode: the plot is
+   * shown, and clicks on it go to the map, so a click on an edge midpoint does not add a corner).
+   */
+  setEditing(on: boolean): void;
   setPlot(ring: LonLat[]): void;
   destroy(): void;
 }
@@ -106,6 +113,18 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
     startDraw() {
       reset();
       events.onError(null);
+    },
+
+    isDrawing: () => draw.getMode() === 'polygon',
+
+    setEditing(on) {
+      if (plotId === null || draw.getMode() === 'polygon') return;
+      if (on && draw.getMode() !== 'select') {
+        draw.setMode('select');
+        draw.selectFeature(plotId);
+      } else if (!on && draw.getMode() !== 'static') {
+        draw.setMode('static');
+      }
     },
 
     setPlot(ring) {

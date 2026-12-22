@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 5/11 slices complete · **Status:** building after C2: S3 engine swap (clipper2-ts), S4 and S5 in parallel · **Part:** single
+**Progress:** 6/11 slices complete · **Status:** S0-S5 complete; next S6, then C3 before S7 · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -49,7 +49,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S2 | Site data | Static GeoJSON: buildings with heights, roads with widths, stations, the ย.10-7 boundary, with provenance | None | builder, validator | [x] |
 | S3 | Rule engine and envelope core | Pure TS: rule data with clauses, per-edge setbacks, height bands, the 2x road plane, the envelope | S0 | builder (deep), validator | [x] |
 | S4 | Design and checklist core | Pure TS: designs A and B per type, floor table, checklist | S3 | builder (deep), validator | [x] |
-| S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [wip] |
+| S5 | Live envelope on the map | Road edges, type, rules panel with per-rule preview, envelope in 3D, zone and station checks, all live | S1, S2, S3 | builder (deep), validator | [x] |
 | S6 | Designs on the map | Design cards with floor steppers, checklists, massing in 3D | S4, S5 | builder, validator | [] |
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [] |
@@ -425,14 +425,30 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 </details>
 
+<details>
+<summary>2026-12-22T14:25+05:30 — C2 resolved: clipper2-ts, S3-S5 complete</summary>
+
+- O1 taken. The candidate replied "keep going" to the approval question, and D1 gains clipper2-ts 3.0.1. clipper2-js is removed. S3 passed on cycle 4: no hang in more than 50,000 new calls, and no silent missing area (`findings/S3-cycle4.md`).
+- S4 and S5 were built in parallel with the S3 swap and validated after it. S3 and S4 share a commit, because both edit `types.ts` and `compute.ts`.
+- S5 changes against the plan:
+  - A "Mark roads" mode: a click on the edge midpoint must mark the road, not insert a corner.
+  - Road estimates refresh on every plot edit.
+  - Only roads on the outer side of an edge count.
+- Follow-ups carried to S6/S8:
+  - S4 W1-W6: the access note, planting as info, floor and band heights, a capped B named high-rise, test coverage, a 17 ms corner plot.
+  - S5 W3, W4, W7-W9: buildings overlapping the plot, the sidebar fold, a kept road name, the hint text, test coverage.
+  - S3 W7, W11: tilted frontage lines; crafted duplicate pieces.
+
+</details>
+
 ## Metadata
 
 <details>
 <summary>Plan metadata (append-only)</summary>
 
 - **created:** 2026-12-22T02:08+05:30
-- **modified:** 2026-12-22T05:21+05:30
-- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1)
+- **modified:** 2026-12-22T14:25+05:30
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), S5 (next commit)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-devanshurana-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`

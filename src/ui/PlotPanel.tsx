@@ -14,14 +14,13 @@ export default function PlotPanel({ plot, error, ready, onDraw }: Props) {
   const area = plot ? ringAreaM2(plot) : 0;
 
   return (
-    <aside className="panel">
-      <h1>Bangkok buildable envelope</h1>
+    <section>
       <button type="button" onClick={onDraw} disabled={!ready}>
         Draw plot
       </button>
       <p className="hint">
         {plot
-          ? 'Drag a corner or an edge midpoint to reshape. Right-click a corner to remove it.'
+          ? 'Drag a corner, or an edge midpoint to add a corner. Right-click a corner to remove it. To mark the roads, use Mark roads below.'
           : 'Press Draw plot, click each corner, then click the first corner again to close.'}
       </p>
       {plot && (
@@ -39,6 +38,6 @@ export default function PlotPanel({ plot, error, ready, onDraw }: Props) {
           {error}
         </p>
       )}
-    </aside>
+    </section>
   );
 }
