@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 9/11 slices complete · **Status:** S0-S8 complete and live; next S10 (README); S9 gated at C4 · **Part:** single
+**Progress:** 10/11 slices complete · **Status:** S0-S8 and S10 complete; S9 gated at C4 (23 Dec 12:00 IST) · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -54,7 +54,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S7 | Deploy v1 (gated) | Public GitHub repo and Cloudflare Pages URL, after candidate approval | S6 | builder, validator | [x] |
 | S8 | Hardening and client polish | Bad-input handling, demo plots, legend, performance, "try to break it" tests | S6 | builder (deep), validator | [x] |
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [] |
-| S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [] |
+| S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
 
@@ -474,7 +474,7 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 - **created:** 2026-12-22T02:08+05:30
 - **modified:** 2026-12-22T20:15+05:30
-- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push)
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-<user>-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`
