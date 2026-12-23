@@ -2,7 +2,7 @@
 
 > One left panel in a clear order, a quiet map, and a landing page that opens a finished result in one click. Live by 19:00 IST on 2026-12-23.
 
-**Progress:** 1/9 slices complete · **Status:** building · **Part:** single
+**Progress:** 2/9 slices complete · **Status:** building · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 
@@ -217,12 +217,12 @@ Each slice has one builder agent and one separate validator agent. A box is a ce
 | 0 | Must | Foundation: two entries, demo links, tokens, fonts, rollback copy | 10 min | none | [x] |
 | 1 | Must | One left panel: plot, road and type, result | 40 min | 0 | [wip] |
 | 2 | Must | Quiet map | 30 min | 0 | [wip] |
-| 3 | Must | Landing page | 35 min | 0 | [wip] |
+| 3 | Must | Landing page | 35 min | 0 | [x] |
 | 4 | Must | Test migration and acceptance spec | 40 min | 0 | [wip] |
 | 5 | Must | Merge, real captures, first deploy | 45 min | 1, 2, 3, 4 | [] |
-| 6 | Should | Drawing state polish | 30 min | 5 | [] |
-| 7 | Should | Phone and tablet polish | 30 min | 5 | [] |
-| 8 | Should | Marking a road: hover, labels, next step | 30 min | 5 | [] |
+| 6 | Should | Drawing state polish | 30 min | 5 | [wip] |
+| 7 | Should | Phone and tablet polish | 30 min | 5 | [wip] |
+| 8 | Should | Marking a road: hover, labels, next step | 30 min | 5 | [wip] |
 
 **Parallel groups:** 1, 2, 3 and 4 run together. 6, 7 and 8 run together. The file lists below do not overlap within a group.
 
@@ -465,6 +465,8 @@ BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-po
 ## Amendments
 
 - **2026-12-23 18:28 IST, schedule.** The build session was cut off from about 15:57 to 18:25, with only slice 0 built. The candidate approved a new limit: push and deploy the must-ship tier by 20:15 when all tests pass, with the section 6 rollback. The times in section 5 no longer apply. Slices 6, 7 and 8 are cut by the cut order.
+- **2026-12-23 20:46 IST, schedule and scope.** The computer was idle from about 19:09 to 20:45. The candidate removed the 20:15 limit and asked for the full scope, so slices 6, 7 and 8 are back, and run while slice 5 ships the must-ship tier.
+- **2026-12-23 19:01 IST, tests.** Three layout assertions beyond A4 got replacements of the same intent (`DECISIONS.md`, 19:01 entry).
 
 <details>
 <summary>Plan metadata</summary>
