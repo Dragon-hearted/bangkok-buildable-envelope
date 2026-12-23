@@ -600,7 +600,9 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       const sheet = box('.panel');
       const free = {
         top: (box('.map-top')?.bottom ?? canvas.top) + CORNER_PX,
-        bottom: Math.min(box('.maplibregl-ctrl-attrib')?.top ?? canvas.bottom, side ? canvas.bottom : (sheet?.top ?? canvas.bottom)) - CORNER_PX,
+        // The attribution sits on the sheet, or at the foot of the map beside it. It gets there a frame after the sheet
+        // changes, so only its height is read.
+        bottom: (side ? canvas.bottom : (sheet?.top ?? canvas.bottom)) - (box('.maplibregl-ctrl-attrib')?.height ?? 0) - CORNER_PX,
         left: (side ? (sheet?.right ?? canvas.left) : canvas.left) + CORNER_PX,
         right: canvas.right - CORNER_PX,
       };

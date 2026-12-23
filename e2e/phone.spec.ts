@@ -482,6 +482,21 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]] a
         await expect(done).toHaveCount(0);
       }
 
+      // The plot is in its last place from the first frame of the mode, so an edge never moves away under a finger.
+      await site(page).setPlot(SUKHUMVIT_PLOT);
+      await expect(page.getByTestId('strip-mark-roads')).toBeVisible();
+      const [first, last] = await page.evaluate(async () => {
+        const hook = (window as unknown as { __site: { getPlot(): LonLat[]; toScreen(p: LonLat): [number, number] } }).__site;
+        const corners = () => JSON.stringify(hook.getPlot().map((p) => hook.toScreen(p).map(Math.round)));
+        document.querySelector<HTMLElement>('[data-testid="strip-mark-roads"]')!.click();
+        await new Promise(requestAnimationFrame);
+        const before = corners();
+        await new Promise((r) => setTimeout(r, 600));
+        return [before, corners()];
+      });
+      expect(first, 'the first frame of the mode').toBe(last);
+      await done.tap();
+
       // The other way in: the switch under Edit road, with the sheet open; the plot is cleared when the sheet folds.
       await site(page).setPlot(SUKHUMVIT_PLOT);
       await openSection(page, 'road');

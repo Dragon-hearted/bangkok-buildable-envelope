@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compute } from './core/compute';
 import type { EnvelopeKind } from './core/types';
 import MapView, { type MapController, type MapProblem } from './map/MapView';
@@ -81,27 +81,20 @@ export default function App() {
   useEffect(() => map?.layers.setContours(contours), [map, contours]);
 
   // On a phone the folded sheet is taller while roads are marked, and the attribution sits on it: no corner of the plot
-  // may end up under them. Runs when the mode starts and when the sheet changes size, not when the user moves the map.
+  // may end up under them. Runs when the mode starts, before that frame shows, so an edge never moves under a finger,
+  // and when the sheet changes size; not when the user moves the map.
   const marking = compact && state.roadMode;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sheet = document.querySelector('.panel');
     if (!map || !marking || !sheet) return;
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      // The attribution follows the sheet one frame later.
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          const { plot } = store.getState();
-          if (plot && sheet.classList.contains('collapsed')) map.layers.uncoverPlot(plot);
-        });
-      });
-    });
-    observer.observe(sheet);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+    const uncover = () => {
+      const { plot } = store.getState();
+      if (plot && sheet.classList.contains('collapsed')) map.layers.uncoverPlot(plot);
     };
+    uncover();
+    const observer = new ResizeObserver(uncover);
+    observer.observe(sheet);
+    return () => observer.disconnect();
   }, [map, marking, store]);
   useEffect(() => map?.layers.setEdgeNumbers(numbersShown), [map, numbersShown]);
   useEffect(() => map?.layers.setPlaces(places), [map, places]);
