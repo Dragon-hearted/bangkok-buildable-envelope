@@ -222,6 +222,48 @@ function envelopePaint(page: Page) {
   );
 }
 
+/** The two envelopes' edge rim colours, as set on the map. */
+function edgeColours(page: Page) {
+  return page.evaluate(
+    (ids) => ids.map((id) => (window as unknown as Win).__site.getPaint(id, ['fill-extrusion-color'])['fill-extrusion-color']),
+    ['site-envelope-ordinary-edge', 'site-envelope-highrise-edge'],
+  );
+}
+
+/**
+ * The median hue (degrees) of the pixels that are orange massing in `bare` (hue 25 to 50, saturation over 0.6), there
+ * and in `shot`, the same view with the envelopes drawn.
+ */
+function massingHue(page: Page, shot: Uint8Array, bare: Uint8Array) {
+  const base64 = (png: Uint8Array) => (png as unknown as { toString(encoding: string): string }).toString('base64');
+  return page.evaluate(async ([ps, pb]) => {
+    const read = async (png: string) => {
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, image.width, image.height).data;
+    };
+    const hsv = (r: number, g: number, b: number) => {
+      const max = Math.max(r, g, b);
+      const d = max - Math.min(r, g, b);
+      const h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max / 255 };
+    };
+    const [x, y] = await Promise.all([read(ps), read(pb)]);
+    const hb: number[] = [];
+    const hs: number[] = [];
+    for (let i = 0; i < y.length; i += 4) {
+      const a = hsv(y[i], y[i + 1], y[i + 2]);
+      if (a.h < 25 || a.h > 50 || a.s < 0.6 || a.v < 0.3) continue;
+      hb.push(a.h);
+      hs.push(hsv(x[i], x[i + 1], x[i + 2]).h);
+    }
+    const median = (v: number[]) => [...v].sort((p, q) => p - q)[Math.floor(v.length / 2)] ?? 0;
+    return { massing: hb.length, hueBare: median(hb), hueShot: median(hs) };
+  }, [base64(shot), base64(bare)] as const);
+}
+
 /** The legend's two envelope swatch colours, as drawn. */
 function swatches(page: Page) {
   return page.evaluate(() =>
@@ -516,6 +558,7 @@ test.describe('with a key, Google answered by the fixture', () => {
     await settle(page);
     const before = await envelopePaint(page);
     expect(before.map((p) => p['fill-extrusion-color'])).toEqual(['#12b886', '#7048e8']);
+    expect(await edgeColours(page)).toEqual(['#087f5b', '#5f3dc4']);
     expect(await swatches(page)).toEqual([rgb('#12b886'), rgb('#7048e8')]);
 
     await site(page).setPhotoreal(true);
@@ -524,6 +567,8 @@ test.describe('with a key, Google answered by the fixture', () => {
     const on = await envelopePaint(page);
     expect(on.map((p) => p['fill-extrusion-color'])).toEqual(['#00d9a0', '#a63dff']);
     expect(on.map((p) => p['fill-extrusion-vertical-gradient'])).toEqual([false, false]);
+    // The edge rims, lighter, so they stand out from the darker imagery.
+    expect(await edgeColours(page)).toEqual(['#63ffd2', '#d9a6ff']);
     // Design A is drawn inside the ordinary envelope: both envelopes are stronger than over the standard map.
     for (const [i, p] of on.entries()) expect(p['fill-extrusion-opacity'] as number).toBeGreaterThan(before[i]['fill-extrusion-opacity'] as number);
     expect(await swatches(page)).toEqual([rgb('#00d9a0'), rgb('#a63dff')]);
@@ -532,7 +577,34 @@ test.describe('with a key, Google answered by the fixture', () => {
 
     await site(page).setPhotoreal(false);
     expect(await envelopePaint(page)).toEqual(before);
+    expect(await edgeColours(page)).toEqual(['#087f5b', '#5f3dc4']);
     expect(await swatches(page)).toEqual([rgb('#12b886'), rgb('#7048e8')]);
+  });
+
+  test('over a busy city, design A massing reads true orange through its envelope (cycle-3 W1: it looked yellow-green)', async ({ page }) => {
+    await routeGoogle(page, { busy: true });
+    await site(page).loadDemo('sukhumvit');
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+    await settle(page);
+    const shot = await page.screenshot({ clip: MAP_CLIP });
+    await page.screenshot({ path: 'e2e/screenshots/photoreal-massing-A.png' });
+    // The same view with both envelopes, and their rims, hidden: the massing's own colour as the map lights it.
+    const switches = ['Show the ordinary envelope', 'Show the high-rise envelope'];
+    for (const name of switches) await page.getByRole('checkbox', { name }).uncheck();
+    const layers = new Map((await site(page).layers()).map((l) => [l.id, l.visibility]));
+    for (const id of [...ENVELOPES, 'site-envelope-ordinary-edge', 'site-envelope-highrise-edge']) expect(layers.get(id), id).toBe('none');
+    await settle(page);
+    const bare = await page.screenshot({ clip: MAP_CLIP });
+    for (const name of switches) await page.getByRole('checkbox', { name }).check();
+    const { massing, hueBare, hueShot } = await massingHue(page, shot, bare);
+    console.log(`photoreal design A massing: ${massing} px, median hue ${hueBare.toFixed(1)} bare, ${hueShot.toFixed(1)} through the envelope`);
+    expect(massing).toBeGreaterThan(5000);
+    // Orange is about 39 degrees; at the old 0.3 teal wash it measured about 60 (yellow-green).
+    expect(Math.abs(hueShot - hueBare)).toBeLessThan(6);
+    expect(hueShot).toBeLessThan(46);
+    await site(page).setPhotoreal(false);
   });
 
   test('camera sync: deck.gl draws every point where MapLibre does, at three cameras', async ({ page }) => {
@@ -720,6 +792,7 @@ test.describe('with a key, Google answered by the fixture', () => {
         await page.getByTestId('photoreal-toggle').check();
         await expect.poll(() => status(page), { timeout: 30_000 }).toBe('failed');
         expect(await envelopePaint(page)).toEqual(paintBefore);
+        expect(await edgeColours(page)).toEqual(['#087f5b', '#5f3dc4']);
         const notice = page.getByTestId('photoreal-failed');
         await expect(notice.locator('p')).toHaveText(`The photoreal view could not load (${reason}). The standard map is back.`);
         await expect(page.getByTestId('photoreal-toggle')).not.toBeChecked();
