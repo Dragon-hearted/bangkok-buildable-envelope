@@ -38,6 +38,12 @@ export const CONTOUR_M = 10;
  * slope above design B was a pale haze with no shape (UI polish slice 2, on the Sukhumvit and corner demos).
  */
 export const MAIN_CONTOUR_M = 40;
+/**
+ * No rim or ring on a smaller band: the 2x plane narrows an envelope to a tip under 1 m² at the top, and the rim there
+ * was a speck floating in the sky. 16 m² (4 x 4 m) is 6 to 11 px across at the framing zoom, where the two sides of a
+ * rim, 1 to 2 px each, still read as a ring. No floor plate is that small. The footprint always keeps its rim.
+ */
+export const MIN_RIM_BAND_M2 = 16;
 
 export interface EdgePiece {
   baseM: number;
@@ -93,8 +99,9 @@ export function envelopeEdges(bands: readonly Band[]): EdgePiece[] {
   solid.forEach((band, i) => {
     const above = solid[i + 1] && solid[i + 1].baseM <= band.topM + 1e-6 ? solid[i + 1] : undefined;
     const lost = above ? band.areaM2 - above.areaM2 : Infinity;
-    const step = lost >= MIN_STEP_M * outlineM(band.polygon);
-    const contour = !step && lost > 0.01 && Math.abs(band.topM / CONTOUR_M - Math.round(band.topM / CONTOUR_M)) < 1e-6;
+    const readable = band.areaM2 >= MIN_RIM_BAND_M2;
+    const step = readable && lost >= MIN_STEP_M * outlineM(band.polygon);
+    const contour = readable && !step && lost > 0.01 && Math.abs(band.topM / CONTOUR_M - Math.round(band.topM / CONTOUR_M)) < 1e-6;
     if (i > 0 && !step && !contour) return;
     const shape = paths(band.polygon);
     const outer = offset(shape, EDGE_OUT_M);

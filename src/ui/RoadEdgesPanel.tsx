@@ -141,7 +141,7 @@ export default function RoadEdgesPanel({
       </div>
       <p className="hint" data-testid="road-mode-hint">
         {roadMode
-          ? 'Click anywhere along a plot edge that faces a public road to mark it; click it again to unmark it. Corner editing is paused: choose Edit corners to reshape the plot.'
+          ? 'Click anywhere along a plot edge to mark it, and again to unmark it. Or press an edge number here.'
           : 'Choose Mark roads, then click each plot edge that faces a public road. Or press an edge number here.'}
       </p>
       <div className="chips" role="group" aria-label="Plot edges">
@@ -150,6 +150,7 @@ export default function RoadEdgesPanel({
             key={i}
             type="button"
             className="chip"
+            data-edge={i} // MapView highlights this edge while the button has the focus
             aria-pressed={isRoad.has(i)}
             aria-label={`Edge ${i + 1} faces a road`}
             onClick={() => onToggle(i)}

@@ -4,7 +4,7 @@ import { rng, siteInput } from '../core/compute.fixtures';
 import type { XY } from '../core/geo/projection';
 import { multiPolygonAreaM2, ringSignedArea } from '../core/geo/setback';
 import type { Band, MultiPolygonXY, SiteResult } from '../core/types';
-import { CONTOUR_M, EDGE_HEIGHT_M, EDGE_OUT_M, EDGE_WIDTH_M, envelopeEdges, MIN_STEP_M } from './envelopeEdges';
+import { CONTOUR_M, EDGE_HEIGHT_M, EDGE_OUT_M, EDGE_WIDTH_M, envelopeEdges, MIN_RIM_BAND_M2, MIN_STEP_M } from './envelopeEdges';
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [
   [x0, y0],
@@ -136,6 +136,17 @@ describe('envelopeEdges on a slope (the 2x plane)', () => {
     expect(multiPolygonAreaM2(contour)).toBeCloseTo(40.2 * 16.7 - 38.8 * 15.3, 2);
     expect(MIN_STEP_M).toBe(0.3);
     expect(CONTOUR_M).toBe(10);
+  });
+
+  it('no speck at the tip: a band under 16 m² gets no rim or ring, a 4 x 4 m roof keeps its rim', () => {
+    expect(MIN_RIM_BAND_M2).toBe(16);
+    const base = band(0, 19, [[rect(0, 0, 40, 20)]]);
+    // Narrowing to 3 x 3 m at 20 m (a contour height), then to a 0.5 x 0.5 m tip.
+    const tip = [base, band(19, 20, [[rect(0, 0, 3, 3)]]), band(20, 21, [[rect(0, 0, 0.5, 0.5)]])];
+    expect(envelopeEdges(tip).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 19.1]);
+    expect(envelopeEdges([base, band(19, 21, [[rect(0, 0, 4, 4)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 19.1, 21.1]);
+    // The footprint of a plot this small stays.
+    expect(envelopeEdges([band(0, 9, [[rect(0, 0, 3, 3)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6]);
   });
 
   it('a real step (2 m in on every side) is a step whatever its height', () => {

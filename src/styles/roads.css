@@ -1,0 +1,36 @@
+/* Marking roads: the state line in step 2, and the tag that names the highlighted plot edge on the map. */
+
+.panel .road-mode {
+  padding: var(--space-2) 10px;
+  font-size: var(--text-1);
+  color: var(--ink);
+  background: var(--tint-primary);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-1);
+}
+
+/* It stays in the page while the mode is off, so a screen reader announces the text that appears in it. */
+.panel .road-mode:empty {
+  display: none;
+}
+
+.road-mode strong,
+.edge-tag strong {
+  font-weight: 600;
+}
+
+/* Over the edge's own label, with the same anchor, so its name never shows twice. Clicks go through to the map. */
+.edge-tag {
+  display: flex;
+  flex-direction: column;
+  max-width: min(260px, 40vw);
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-1);
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-2);
+  pointer-events: none;
+}

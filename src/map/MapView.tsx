@@ -96,6 +96,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
     let draw: PlotDraw | undefined;
     let photoreal: Photoreal | undefined;
     let unsubscribe: (() => void) | undefined;
+    let stopFocus: (() => void) | undefined;
     map.once('load', () => {
       loaded = true;
       draw = createPlotDraw(map, {
@@ -111,8 +112,28 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
       let roadMode = false;
       let drawing = false;
+      let plot = store.getState().plot;
+      /** The mouse (or a hovering pen) over the map, in CSS px from its corner, and the edge under it in Mark roads mode. */
+      let pointer: { x: number; y: number } | null = null;
+      let hoverEdge: number | null = null;
+      /** Highlight the edge under the pointer, or the one whose button in Edit road has the focus. */
+      const highlight = () => {
+        const { plot: ring, drawing: placing } = store.getState();
+        const focused = (document.activeElement as HTMLElement | null)?.dataset?.edge;
+        const edge = hoverEdge ?? (focused === undefined ? null : Number(focused));
+        layers.setHotEdge(edge !== null && ring && edge < ring.length && !placing ? edge : null, hoverEdge !== null);
+      };
+      const hover = (edge: number | null) => {
+        if (edge === hoverEdge) return;
+        hoverEdge = edge;
+        map.getCanvas().style.cursor = edge === null ? '' : 'pointer';
+        highlight();
+      };
       const sync = () => {
         const state = store.getState();
+        // Until the next mouse move: after a plot change, the edge under the pointer is another one, or none.
+        if (!state.roadMode || state.drawing !== null || state.plot !== plot) hover(null);
+        plot = state.plot;
         // A double-click on the last corner finishes the plot; it must not zoom in as well (S12).
         if ((state.drawing !== null) !== drawing) {
           drawing = state.drawing !== null;
@@ -125,6 +146,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
         // undo, redo or Clear plot (S11): terra-draw shows it, editable, without reporting it back.
         if (draw && state.plot !== draw.shown()) draw.showPlot(state.plot);
         layers.update(state);
+        highlight();
         if (state.roadMode !== roadMode) {
           roadMode = state.roadMode;
           draw?.setEditing(!roadMode);
@@ -150,9 +172,26 @@ export default function MapView({ store, onReady, onProblem }: Props) {
         const edge = edgeAt(e.point);
         if (edge !== null) store.toggleRoadEdge(edge);
       });
-      map.on('mousemove', (e) => {
-        if (store.getState().roadMode) map.getCanvas().style.cursor = edgeAt(e.point) === null ? '' : 'pointer';
+      // Pointer events, not the map's mousemove: a tap sends a mousemove too, and a finger does not hover.
+      const canvas = map.getCanvas();
+      const pointed = (e: PointerEvent) => {
+        pointer = e.pointerType === 'touch' ? null : { x: e.offsetX, y: e.offsetY };
+        hover(pointer && edgeAt(pointer));
+      };
+      canvas.addEventListener('pointermove', pointed);
+      canvas.addEventListener('pointerdown', pointed);
+      canvas.addEventListener('pointerleave', () => {
+        pointer = null;
+        hover(null);
       });
+      // The camera moved under a still pointer (a zoom, Back to plot).
+      map.on('moveend', () => hover(pointer && edgeAt(pointer)));
+      document.addEventListener('focusin', highlight);
+      document.addEventListener('focusout', highlight);
+      stopFocus = () => {
+        document.removeEventListener('focusin', highlight);
+        document.removeEventListener('focusout', highlight);
+      };
 
       onReady({
         draw,
@@ -186,6 +225,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       attributionHeight?.disconnect();
       document.documentElement.style.removeProperty('--attrib-h');
       unsubscribe?.();
+      stopFocus?.();
       photoreal?.destroy();
       draw?.destroy();
       map.remove();
