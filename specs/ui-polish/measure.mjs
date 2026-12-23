@@ -48,7 +48,7 @@ const jobs = {
     const p = await open(1440, 900); await snap(p, 'empty-1440');
     for (const id of ['sukhumvit', 'soi', 'corner']) { await p.evaluate((i) => window.__site.loadDemo(i), id); await p.waitForTimeout(1500); await snap(p, `demo-${id}-1440`); }
     await p.evaluate(() => window.__site.loadDemo('sukhumvit')); await p.waitForTimeout(1500);
-    await p.getByRole('radio', { name: 'Mark roads' }).check({ force: true }); await snap(p, 'mark-roads-1440');
+    await p.getByTestId('open-road').click(); await p.getByRole('radio', { name: 'Mark roads' }).check({ force: true }); await snap(p, 'mark-roads-1440');
   },
   async draw() {
     const p = await open(1440, 900); await p.getByRole('button', { name: 'Draw plot' }).click();

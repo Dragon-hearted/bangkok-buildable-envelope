@@ -1,9 +1,12 @@
+import { memo } from 'react';
 import type { DesignFloor, DesignId } from '../core/types';
 import { area, oneDecimal } from './format';
 
 const tenths = (x: number) => Math.round(x * 10) / 10;
 
-export default function DesignFloorTable({ id, floors, gfaM2 }: { id: DesignId; floors: DesignFloor[]; gfaM2: number }) {
+export default memo(DesignFloorTable);
+
+function DesignFloorTable({ id, floors, gfaM2 }: { id: DesignId; floors: DesignFloor[]; gfaM2: number }) {
   // Each row is the step of the rounded running total, so the printed rows add up to the printed total.
   let sum = 0;
   const rows = floors.map((f) => {

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CheckItem, CheckStatus, DesignId } from '../core/types';
 import { area, far, valueWithUnit } from './format';
 
@@ -21,7 +22,10 @@ function values({ measured, limit, unit, op, status }: CheckItem): string {
   return `${show(measured, unit)} ${op} ${show(limit, unit)}`;
 }
 
-export default function DesignChecklist({ id, items }: { id: DesignId; items: CheckItem[] }) {
+/** Both designs' lists stay mounted: one is drawn again only when its design changed, so a corner drag stays quick. */
+export default memo(DesignChecklist);
+
+function DesignChecklist({ id, items }: { id: DesignId; items: CheckItem[] }) {
   return (
     <ul className="checks" aria-label={`Design ${id} checklist`}>
       {items.map((c) => (

@@ -1,0 +1,489 @@
+/*
+ * The phone layout (src/ui/layout.ts, COMPACT_QUERY): the panel is a bottom sheet; the zone and the result stack at the
+ * top left; the map controls are 44 px, and every overlay keeps clear of the notch and the home bar (safe-area insets).
+ * The attributions sit just above the sheet, so it never covers them.
+ */
+@media (max-width: 760px), (max-height: 500px) {
+  body,
+  #root {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    width: auto;
+    max-height: 70vh;
+    max-height: 70dvh;
+    padding: 0 calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    border-radius: var(--radius-3) var(--radius-3) 0 0;
+    box-shadow: 0 -1px 12px rgb(17 19 24 / 22%);
+    overscroll-behavior: contain;
+  }
+
+  .panel .sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: calc(100% + 24px + env(safe-area-inset-left) + env(safe-area-inset-right));
+    min-height: 44px;
+    margin: 0 calc(-12px - env(safe-area-inset-right)) 0 calc(-12px - env(safe-area-inset-left));
+    padding: 6px 0 4px;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-3) var(--radius-3) 0 0;
+  }
+
+  .panel .sheet-toggle:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .sheet-grip {
+    width: 36px;
+    height: 4px;
+    background: var(--rule);
+    border-radius: var(--radius-1);
+  }
+
+  .panel h1 {
+    font-size: var(--text-3);
+  }
+
+  /* Collapsed: the title, the plot buttons (or the drawing's own while drawing), the demos before there is a plot,
+     and any message about the plot or the site data. */
+  .panel.collapsed > :not(.sheet-toggle, header, .plot-panel, .data-status),
+  .panel.collapsed .subtitle,
+  .panel.collapsed .plot-panel > :not(.plot-actions, .error),
+  .panel.collapsed .main-buttons .disclosure,
+  .panel.collapsed .drawing .hint,
+  .panel.collapsed.is-drawing .plot-actions:not(.drawing) {
+    display: none;
+  }
+
+  .panel.collapsed .plot-panel {
+    margin-top: var(--space-2);
+  }
+
+  /* Finger-sized targets. */
+  .panel button,
+  .panel .chip,
+  .panel .stepper button,
+  .panel .alert-button,
+  .data-status button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .panel .plot-panel button {
+    padding: 4px 10px;
+  }
+
+  .segmented label {
+    padding: 11px 0;
+  }
+
+  .photoreal-toggle label,
+  .switch {
+    min-height: 44px;
+  }
+
+  .photoreal-toggle input,
+  .switch input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .floor-table summary {
+    line-height: 44px;
+  }
+
+  /* 16 px text in fields, so a phone browser does not zoom in on focus. */
+  .road-edge-fields input {
+    min-height: 44px;
+    font-size: var(--text-3);
+  }
+
+  /* Under the sheet's sticky handle. */
+  .panel .scope.preview {
+    top: 44px;
+  }
+
+  /* The zone and the result: one column at the top left, clear of the map controls on the right. */
+  .map-top {
+    position: absolute;
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(66px + env(safe-area-inset-right));
+    left: calc(8px + env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    max-height: calc(100% - var(--sheet-h, 0px) - var(--attrib-h, 0px) - 24px);
+    pointer-events: none;
+  }
+
+  .map-top > * {
+    pointer-events: auto;
+  }
+
+  .map-top .zone-banner {
+    flex: none;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 4px 10px;
+    font-size: var(--text-1);
+    font-weight: 600;
+    color: var(--surface);
+    background: var(--pass);
+    border-radius: var(--radius-2);
+    box-shadow: 0 1px 8px rgb(17 19 24 / 22%);
+  }
+
+  .map-top .zone-banner.partial {
+    background: var(--warn);
+  }
+
+  .map-top .zone-banner.outside {
+    background: var(--fail);
+  }
+
+  /* The strip: one line, folded, with the max floor area; Show opens the numbers and both designs. */
+  .results {
+    flex: 0 1 auto;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 4px 2px 12px;
+    background: var(--surface);
+    border-radius: var(--radius-2);
+    box-shadow: 0 1px 8px rgb(17 19 24 / 22%);
+  }
+
+  .results.open {
+    padding: 2px 12px 12px;
+  }
+
+  .results header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .results h2,
+  .results p {
+    margin: 0;
+    font-size: var(--text-1);
+  }
+
+  .results h2 {
+    font-size: var(--text-2);
+    font-weight: 600;
+  }
+
+  .results-meta {
+    font-size: var(--text-1);
+  }
+
+  .results-summary {
+    flex: 1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results .results-toggle {
+    flex: none;
+    min-width: 52px;
+    min-height: 44px;
+    padding: 0 10px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-2);
+    cursor: pointer;
+  }
+
+  .results:not(.open) h2,
+  .results:not(.open) .results-body,
+  .results:not(.open) .results-meta,
+  .results.open .results-summary {
+    display: none;
+  }
+
+  .results-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .results dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+  }
+
+  .results dt {
+    color: var(--muted);
+  }
+
+  .results dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results .alert-button {
+    display: block;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: var(--text-2);
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-2);
+  }
+
+  .result-designs {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .result-design .rd-select {
+    min-height: 44px;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .results .rd-numbers {
+    font-size: var(--text-1);
+  }
+
+  /* The map controls: 44 px. */
+  .map .maplibregl-ctrl-top-right {
+    top: env(safe-area-inset-top);
+    right: env(safe-area-inset-right);
+  }
+
+  .map .maplibregl-ctrl-top-right .maplibregl-ctrl {
+    margin: 8px 8px 0 0;
+  }
+
+  .map .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .view-open,
+  .view-button {
+    min-height: 44px;
+  }
+
+  .view-open {
+    min-width: 44px;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+
+  .view-buttons {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .view-button.help-button {
+    grid-column: auto;
+  }
+
+  /* From under the View button (about 200 px down) to above the attribution and the folded sheet. */
+  .view-menu {
+    width: min(304px, calc(100vw - 16px));
+    max-height: calc(100vh - 206px - var(--sheet-h, 0px) - var(--attrib-h, 0px) - var(--google-line, 0px) - 8px);
+    max-height: calc(100dvh - 206px - var(--sheet-h, 0px) - var(--attrib-h, 0px) - var(--google-line, 0px) - 8px);
+    overscroll-behavior: contain;
+  }
+
+  /* Attributions just above the sheet (it publishes its height as --sheet-h). Over the map controls, which an open
+     sheet pushes them up against: an attribution is never covered. */
+  .map .maplibregl-ctrl-bottom-right {
+    left: 0;
+    bottom: var(--sheet-h, 0px);
+    z-index: 3;
+  }
+
+  .map.photoreal-on .maplibregl-ctrl-bottom-right {
+    bottom: calc(var(--sheet-h, 0px) + var(--google-line, 24px));
+  }
+
+  .map .maplibregl-ctrl-attrib {
+    line-height: 1.3;
+    text-align: right;
+  }
+
+  .google-attribution {
+    left: 0;
+    bottom: var(--sheet-h, 0px);
+    z-index: 3;
+  }
+
+  .map-notice {
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 24px);
+  }
+
+  .map-notice button {
+    min-height: 44px;
+  }
+
+  .map-notice.bottom {
+    right: 12px;
+    bottom: calc(var(--sheet-h, 0px) + var(--attrib-h, 0px) + var(--google-line, 0px) + 8px);
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
+
+  .map-notice.bottom.raised {
+    bottom: calc(var(--sheet-h, 0px) + var(--attrib-h, 0px) + var(--google-line, 0px) + 84px);
+  }
+
+  .help-card {
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(8px + env(safe-area-inset-right));
+    left: calc(8px + env(safe-area-inset-left));
+    width: auto;
+    max-width: none;
+    max-height: calc(100% - var(--sheet-h, 0px) - 16px);
+  }
+
+  .help-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* A phone on its side (SIDE_QUERY): the sheet is a panel down the left, so the map keeps its full height. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    width: min(340px, 46vw);
+    max-height: 100%;
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0 0 var(--radius-3) 0;
+  }
+
+  .panel .sheet-toggle {
+    border-radius: 0;
+  }
+
+  /* The zoom and View buttons side by side, as the height is short. */
+  .map .maplibregl-ctrl-top-right {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+
+  .map-top {
+    right: calc(128px + env(safe-area-inset-right));
+    left: calc(min(340px, 46vw) + 8px);
+    /* The panel is at the side here, so its height takes nothing from the stack's. */
+    max-height: calc(100% - var(--attrib-h, 0px) - 24px);
+  }
+
+  .view-menu {
+    max-height: calc(100vh - 66px - var(--attrib-h, 0px) - var(--google-line, 0px));
+    max-height: calc(100dvh - 66px - var(--attrib-h, 0px) - var(--google-line, 0px));
+  }
+
+  .map .maplibregl-ctrl-bottom-right {
+    left: min(340px, 46vw);
+    bottom: 0;
+  }
+
+  .map.photoreal-on .maplibregl-ctrl-bottom-right {
+    bottom: var(--google-line, 24px);
+  }
+
+  .google-attribution {
+    left: min(340px, 46vw);
+    bottom: 0;
+  }
+
+  .map-notice.bottom {
+    left: calc(min(340px, 46vw) + 12px);
+    bottom: calc(var(--attrib-h, 0px) + var(--google-line, 0px) + 8px);
+  }
+
+  .map-notice.bottom.raised {
+    bottom: calc(var(--attrib-h, 0px) + var(--google-line, 0px) + 84px);
+  }
+
+  .help-card {
+    left: calc(min(340px, 46vw) + 8px);
+    max-height: calc(100% - 16px);
+  }
+}
+
+/* A phone held upright with the sheet open (S12 C1): the map keeps about 30% of the height, too little for the button
+   column, which then ran under the attribution and the sheet. View goes until the sheet folds; below 701 px tall + and
+   - go as well (a pinch zooms), so the column fits above a folded sheet. */
+@media (max-width: 760px) and (min-height: 501px) {
+  #root:has(.panel.expanded) .view-controls {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 501px) and (max-height: 700px) {
+  .map .maplibregl-ctrl-zoom-in,
+  .map .maplibregl-ctrl-zoom-out {
+    display: none;
+  }
+
+  .view-menu {
+    max-height: calc(100vh - 118px - var(--sheet-h, 0px) - var(--attrib-h, 0px) - var(--google-line, 0px) - 8px);
+    max-height: calc(100dvh - 118px - var(--sheet-h, 0px) - var(--attrib-h, 0px) - var(--google-line, 0px) - 8px);
+  }
+}
+
+/* A small phone on its side (568 x 320): the stack beside the panel is about 130 px wide, so the results read in one
+   column with a wrapping header (S12 W1). */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 700px) {
+  .results {
+    overflow-wrap: break-word;
+  }
+
+  .results header {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .results dl {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .results dd + dt {
+    margin-top: 4px;
+  }
+
+  .map-legend ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

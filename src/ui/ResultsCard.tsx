@@ -1,10 +1,10 @@
-// The key numbers, top right over the map, so they stay in view while the sidebar scrolls (S5 W4): the scope, max
-// floor area, both envelope heights, and designs A and B (a click shows that design on the map).
+// The key numbers on a phone (S12): a strip over the map, folded to the max floor area until Show is pressed. On a
+// desktop the same pieces make step 3 of the panel (ResultPanel.tsx).
 import { useState } from 'react';
-import type { BuildingType, Design, DesignId, Envelope, SiteResult, ZoneStatus } from '../core/types';
-import { title } from './DesignPanel';
-import { GeometryAlert } from './EnvelopePanel';
-import { area, checksFail, far, oneDecimal } from './format';
+import type { BuildingType, DesignId, SiteResult, ZoneStatus } from '../core/types';
+import DesignRow from './DesignRow';
+import { GeometryAlert, highRiseText, ordinaryText } from './EnvelopePanel';
+import { area } from './format';
 
 const TYPE_LABEL: Record<BuildingType, string> = { condo: 'Condo', hotel: 'Hotel', office: 'Office' };
 
@@ -20,9 +20,11 @@ interface Props {
   designsStale?: boolean;
   selected: DesignId;
   onSelect(id: DesignId): void;
+  /** Turn every rule switched off in preview back on. */
+  onRulesOn?(): void;
 }
 
-function Scope({ zone, zoneUnchecked }: { zone: ZoneStatus | null; zoneUnchecked: boolean }) {
+export function Scope({ zone, zoneUnchecked }: { zone: ZoneStatus | null; zoneUnchecked: boolean }) {
   if (zone === 'outside')
     return (
       <p className="scope outside" data-testid="results-scope" data-status="outside">
@@ -46,48 +48,39 @@ function Scope({ zone, zoneUnchecked }: { zone: ZoneStatus | null; zoneUnchecked
   return null;
 }
 
-/** Rules switched off in preview change every number below, so the card says so (S8 W1). */
-function Preview({ result }: { result: SiteResult }) {
+/** Rules switched off in preview change every number below, so the result says so (S8 W1). */
+export function Preview({ result, onRulesOn }: { result: SiteResult; onRulesOn?(): void }) {
   const off = result.rules.filter((r) => r.disabled);
   if (!off.length) return null;
   return (
-    <p className="scope preview" data-testid="results-preview" data-count={off.length}>
+    <div className="scope preview" data-testid="results-preview" data-count={off.length}>
       <strong>
         Preview: {off.length} rule{off.length === 1 ? '' : 's'} off.
       </strong>{' '}
-      These numbers leave out {off.map((r) => r.nameEn).join(', ')}, so they are not a legal option. Switch the rules
-      back on under Rules.
-    </p>
+      These numbers leave out {off.map((r) => r.nameEn).join(', ')}, so they are not a legal option.{' '}
+      <button type="button" className="alert-button" data-testid="rules-back-on" onClick={onRulesOn}>
+        Turn the rules back on
+      </button>
+    </div>
   );
 }
 
-function ordinaryText(env: Envelope): string {
-  return env.bands.length ? `up to ${oneDecimal(env.maxHeightM)} m` : 'nothing buildable';
-}
-
-function highRiseText(result: SiteResult, missingWidths: number): string {
-  const env = result.envelope.highRise;
-  if (env.bands.length) return `up to ${oneDecimal(env.maxHeightM)} m${env.capped ? ' (the tool’s cap)' : ''}`;
-  const a = result.access;
-  if (!result.site.roadGroups.length) return missingWidths ? 'none: the road width is missing' : 'none: no road edge marked';
-  if (!a.ok && a.roadWidthM < 10) return `none: ${a.roadName || 'the road'} is ${oneDecimal(a.roadWidthM)} m, under 10 m`;
-  if (!a.ok) return `none: ${oneDecimal(a.frontageM)} m frontage, under 12 m`;
-  return 'nothing buildable';
-}
-
-function DesignRow({ d, on, onSelect }: { d: Design; on: boolean; onSelect(): void }) {
-  const failing = d.checklist.filter((c) => c.status === 'fail').length;
-  const verdict = !d.floorCount ? 'nothing to check' : failing ? checksFail(failing) : 'all checks pass';
+export function MaxGfa({ m2 }: { m2: number }) {
   return (
-    <button type="button" className={`result-design${on ? ' on' : ''}`} aria-pressed={on} onClick={onSelect} data-testid={`results-design-${d.id}`}>
-      <span className="rd-head">
-        <span className="rd-title">{title(d)}</span>
-        <span className={`rd-verdict ${failing ? 'fail' : 'pass'}`}>{verdict}</span>
-      </span>
-      <span className="rd-numbers">
-        {d.floorCount} floor{d.floorCount === 1 ? '' : 's'} · {oneDecimal(d.heightM)} m · {area(d.gfaM2)} · FAR {far(d.far)}
-      </span>
-    </button>
+    <span data-testid="max-gfa">
+      {area(m2)} <span className="muted">(FAR 8)</span>
+    </span>
+  );
+}
+
+export function NoRoad({ result, missingWidths }: { result: SiteResult; missingWidths: number }) {
+  if (result.site.roadGroups.length) return null;
+  return (
+    <p className="hint" data-testid="results-no-road">
+      {missingWidths
+        ? 'A road edge has no usable width yet: enter it under Edit road. Until then the road rules are off.'
+        : 'No road edge yet: mark the edges that face a road for the road setbacks, the 2x plane and high-rise access.'}
+    </p>
   );
 }
 
@@ -100,8 +93,8 @@ export default function ResultsCard({
   designsStale = false,
   selected,
   onSelect,
+  onRulesOn,
 }: Props) {
-  // On a phone the card folds to one line (S12): the max floor area and a Show button. A desktop shows it all.
   const [open, setOpen] = useState(false);
   return (
     <aside className={`results${open ? ' open' : ''}`} aria-label="Key results" data-testid="results-card">
@@ -126,12 +119,12 @@ export default function ResultsCard({
       </header>
       <div className="results-body" id="results-body">
         <Scope zone={zone} zoneUnchecked={zoneUnchecked} />
-        <Preview result={result} />
-        <GeometryAlert result={result} announce />
+        <Preview result={result} onRulesOn={onRulesOn} />
+        <GeometryAlert result={result} />
         <dl>
           <dt>Max floor area</dt>
           <dd data-testid="results-max-gfa">
-            {area(result.maxGfaM2)} <span className="muted">(FAR 8)</span>
+            <MaxGfa m2={result.maxGfaM2} />
           </dd>
           <dt>Ordinary envelope</dt>
           <dd data-testid="results-ordinary">{ordinaryText(result.envelope.ordinary)}</dd>
@@ -145,16 +138,10 @@ export default function ResultsCard({
             </p>
           )}
           {result.designs.map((d) => (
-            <DesignRow key={d.id} d={d} on={d.id === selected} onSelect={() => onSelect(d.id)} />
+            <DesignRow key={d.id} design={d} on={d.id === selected} onSelect={() => onSelect(d.id)} />
           ))}
         </div>
-        {!result.site.roadGroups.length && (
-          <p className="hint" data-testid="results-no-road">
-            {missingWidths
-              ? 'A road edge has no usable width yet: enter it under Road edges. Until then the road rules are off.'
-              : 'No road edge yet: mark the edges that face a road for the road setbacks, the 2x plane and high-rise access.'}
-          </p>
-        )}
+        <NoRoad result={result} missingWidths={missingWidths} />
       </div>
     </aside>
   );
