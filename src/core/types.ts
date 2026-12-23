@@ -208,6 +208,8 @@ export interface CheckItem {
   /** A pass needs measured op limit ('≤' at most, '≥' at least). Class items (info) give the relation that holds. */
   op: '≤' | '≥' | '<' | null;
   status: CheckStatus;
+  /** True when a design over the limit passes because an exception in the clause applies (the note says which). */
+  byException?: boolean;
   doc: string;
   clause: string;
   /** The rule this item checks (SiteResult.rules). */

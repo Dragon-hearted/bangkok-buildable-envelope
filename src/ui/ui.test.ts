@@ -147,4 +147,27 @@ describe('number formats (S6 V3): one rule on the card and in the checklist', ()
     expect(html).toContain(`${far(d.far)} ≤ ${far(8)}`);
     expect(html).not.toMatch(/\d: 1/);
   });
+
+  it('a pass by an exception says so, and never prints a relation that is false', () => {
+    const list = (type: 'hotel' | 'office', widthM: number) => {
+      const d = compute(siteInput(rect(60, 80), [{ edge: 0, widthM }], { type })).designs[1];
+      const id = type === 'hotel' ? 'hotel-rooms' : 'office-area';
+      return {
+        item: d.checklist.find((c) => c.id === id)!,
+        html: renderToStaticMarkup(createElement(DesignChecklist, { id: 'B', items: d.checklist })),
+      };
+    };
+    const hotel = list('hotel', 20);
+    expect(hotel.item.measured).toBeGreaterThan(80);
+    expect(hotel.item.status).toBe('pass');
+    expect(hotel.html).toContain(`${hotel.item.measured} rooms · over 80 rooms, allowed by an exception`);
+    expect(hotel.html).not.toContain('≤ 80 rooms');
+    const office = list('office', 20);
+    expect(office.item.measured).toBeGreaterThan(10_000);
+    expect(office.item.status).toBe('pass');
+    expect(office.html).toContain(`${area(office.item.measured!)} · over 10,000.0 m², allowed by an exception`);
+    expect(office.html).not.toContain('≤ 10,000.0 m²');
+    // On a 10 m road there is no exception: the design stays under the limit, and the relation is printed.
+    expect(list('hotel', 10).html).toContain('≤ 80 rooms');
+  });
 });

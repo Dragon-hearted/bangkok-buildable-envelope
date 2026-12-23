@@ -13,11 +13,12 @@ function show(x: number, unit: string): string {
 
 /**
  * "3.84 : 1 ≤ 8 : 1" where the relation holds; a failed item names what is required, which the measured value
- * breaks; an unmeasured one says so.
+ * breaks; one that passes by an exception is over the limit, and says that; an unmeasured one says so.
  */
-function values({ measured, limit, unit, op, status }: CheckItem): string {
+function values({ measured, limit, unit, op, status, byException }: CheckItem): string {
   if (measured === null) return limit === null ? 'Not measured' : `Not measured · required ${show(limit, unit)}`;
   if (limit === null || op === null) return show(measured, unit);
+  if (byException) return `${show(measured, unit)} · over ${show(limit, unit)}, allowed by an exception`;
   if (status === 'fail') return `${show(measured, unit)} · required ${op} ${show(limit, unit)}`;
   return `${show(measured, unit)} ${op} ${show(limit, unit)}`;
 }

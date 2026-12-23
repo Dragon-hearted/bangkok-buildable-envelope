@@ -121,7 +121,10 @@ describe('checklist items', () => {
     const items = buildChecklist(metrics(p.plate(1.5, 3.5, 3.4, 3.6), 5, 2.8, p.area), p.ctx());
     expect(get(items, 'side-setback').measured).toBeCloseTo(3.4, 4);
     expect(get(items, 'side-setback').limit).toBe(3);
-    expect(get(items, 'side-setback').note).toContain('edge 2');
+    // Numbered from 1, as on the map and in the road list: the side on the right is index 1, the one on top index 2.
+    expect(get(items, 'side-setback').note).toContain('Closest side: edge 3,');
+    expect(get(items, 'road-setback').note).toContain('Least margin: edge 1 (');
+    expect(get(items, 'high-rise-setback').note).toContain('Closest plot edge: edge 1 (');
     expect(get(items, 'road-setback').measured).toBeCloseTo(1.5, 4);
     expect(get(items, 'road-setback').limit).toBe(1.2);
     expect(get(items, 'high-rise-setback').measured).toBeCloseTo(1.5, 4);
