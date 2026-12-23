@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan: UI polish and landing page</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#F4F6F8;color:#111318;font:16px/1.55 Inter,"Helvetica Neue",Arial,"Noto Sans Thai",Thonburi,sans-serif}main{max-width:1040px;margin:0 auto;padding:32px 24px 96px}h1{font-size:36px;line-height:1.1;margin:0 0 16px}h2{font-size:24px;line-height:1.2;margin:56px 0 16px}h3{font-size:18px;margin:32px 0 8px}p,li{max-width:72ch}a{color:#0B5FFF}a:focus-visible,summary:focus-visible{outline:2px solid #0B5FFF;outline-offset:2px}nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:24px 0}code,pre{font-family:"IBM Plex Mono",Menlo,monospace;font-size:13px}code{overflow-wrap:anywhere}pre{background:#fff;border:1px solid #C7CCD6;border-radius:6px;padding:16px;overflow-x:auto;line-height:1.4}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#fff;font-size:14px;margin:12px 0}th,td{text-align:start;vertical-align:top;padding:8px 12px;border:1px solid #C7CCD6}th{font-weight:600}img{display:block;max-width:100%;max-height:640px;border:1px solid #C7CCD6;border-radius:6px}.note{color:#565D6B;margin:4px 0}.box{display:inline-block;width:12px;height:12px;border:1.5px solid #565D6B;border-radius:2px;margin-inline-end:6px;vertical-align:-1px}.flow{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}.flow li{background:#fff;border:1px solid #C7CCD6;border-radius:6px;padding:8px 12px;font-size:14px}.flow li+li::before{content:"then ";color:#565D6B}</style>
+</head>
+<body>
+<main>
+<header><h1>Plan: UI polish and landing page</h1>
+<p class="note">One left panel in a clear order, a quiet map, and a landing page that opens a finished result in one click. Live by 19:00 IST on 2026-12-23.</p>
+<p><strong>Progress:</strong> 0/9 slices complete · <strong>Status:</strong> ready to build · <strong>Part:</strong> single</p>
+<p class="note"><strong>Status markers:</strong> [] idle · [wip] in progress · [x] complete · [f] failed.</p>
+<p class="note"><strong>Build this plan:</strong> <code>/build-plan specs/ui-polish/plan.md</code>, after the approvals in section 8.</p>
+<nav aria-label="Sections"><a href="#purpose">TL;DR</a><a href="#problem">1. The 5 worst UX problems</a><a href="#solution">2. Wireframes</a><a href="#controls">3. Every panel and control</a><a href="#phases">4. Slices</a><a href="#schedule">5. Schedule (IST, 2026-12-23)</a><a href="#rollback">6. Rollback</a><a href="#notes">7. Rules for the builders</a><a href="#approvals">8. Approvals</a><a href="#questionables">9. Risks and decisions</a><a href="#validation">10. Final acceptance</a><a href="#amendments">Amendments</a></nav></header>
+<section id="purpose"><h2>TL;DR</h2>
+<p>Today a loaded demo shows 37 controls and a 2,034-word sidebar. This plan cuts that to at most 20 controls and 120 words by moving detail one click away, not by removing it. The tool moves to <code>/app/</code>, and a static landing page takes <code>/</code>. No number, rule or file in <code>src/core/</code> or <code>public/data/</code> changes.</p>
+<p><strong>What you get</strong></p>
+<ul><li>
+After a plot closes: the plot, one design, that design's envelope and one short result.
+</li><li>
+A landing page with one action, "Open the tool", and three demo cards that open a finished result.
+</li><li>
+The current live version kept ready as a rollback.
+</li></ul>
+<p><strong>Not in scope</strong></p>
+<ul><li>
+Any computed number, rule text, site data or new npm package.
+</li><li>
+Photoreal 3D changes, beyond moving its switch into the View menu.
+</li><li>
+Thai translation, accounts, address search.
+</li></ul>
+</section>
+<section id="problem"><h2>1. The 5 worst UX problems</h2>
+<p>Measured on 2026-12-23 at commit 747cf97 with <code>specs/ui-polish/measure.mjs</code>. Raw data: <code>shots/before/metrics.json</code>. Control counts leave out the 3 attribution links; with them the counts are 40 in view and 54 in total.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>Problem</th><th>Evidence</th></tr></thead><tbody><tr><td>U1</td><td><strong>A wall of small text.</strong> Every rule, reason, clause and check is open at once.</td><td>Sukhumvit demo at 1440x900: 2,034 sidebar words, 7,189 px of content in an 876 px panel (8.2 screens). The first design card starts 1,141 px down and the rules 3,728 px down. 10 font sizes, 4 of them under 12 px. 6 colour pairs under 4.5:1, among them the green "Inside zone" banner (4.37:1).</td></tr><tr><td>U2</td><td><strong>No clear first or next action.</strong> Draw, Clear, Undo and Redo are four equal blue buttons.</td><td>37 controls in view, 51 in total. 19 in view before there is a plot.</td></tr><tr><td>U3</td><td><strong>The map hides the answer.</strong> Both envelopes, contour rings, handles, edge numbers and shop icons draw together.</td><td><code>shots/before/demo-sukhumvit-1440.png</code>: design A is selected, but the tallest thing on the plot is the stack of violet rings for design B's envelope. 16 handles and 8 edge numbers sit on one 8-corner plot.</td></tr><tr><td>U4</td><td><strong>The result is scattered, and panels cover the map.</strong> Max floor area shows twice (card and sidebar). Zone shows twice (banner and Site).</td><td>Panels cover 34% of the screen at 1440x900, 41% at 1280x720 and 62% at 768x1024 (<code>shots/before/demo-sukhumvit-768.png</code>).</td></tr><tr><td>U5</td><td><strong>A dead end after drawing.</strong> With no road marked, design B fails a check. The tool says "no road" in three places, and the control that fixes it, Mark roads, looks like a mode switch.</td><td><code>shots/before/editing-drag-1440.png</code>: "B · Not a high-rise (under 23 m), 1 check fails", with two notes in the results card and one under Road edges.</td></tr></tbody></table></div>
+<p><img src="shots/before/demo-sukhumvit-1440.png" alt="Sukhumvit demo today, 1440x900" loading="lazy"></p>
+<p><img src="shots/before/demo-sukhumvit-390.png" alt="Phone today, 390x844" loading="lazy"></p>
+</section>
+<section id="solution"><h2>2. Wireframes</h2>
+<p><code>[ ]</code> is a control, <code>&gt;</code> opens detail in place.</p>
+<h3>Tool: empty</h3>
+<pre>+------------------------------+                                   [+][-][compass]
+| Bangkok buildable envelope   |                                   [View]
+| What can you build on this   |
+| plot?                        |            3D map of the site
+| [ Draw plot ]   (primary)    |
+| Or open a demo plot          |
+| [Sukhumvit Road] [Narrow soi]|
+| [Corner plot]                |
+| Covers zone ย.10-7 only.     |
+| Concept tool, not a permit   |
+| check.                       |                       attribution (always shown)
++------------------------------+</pre>
+<h3>Tool: drawing</h3>
+<pre>+------------------------------+
+| New plot: 3 corners placed   |        handles and preview line show
+| Click the next corner. To    |        shop icons stay off
+| close, click the first one.  |
+| [ Finish plot ]  (primary)   |        a refused click says why, here
+| [Undo corner] [Cancel]       |
++------------------------------+</pre>
+<h3>Tool: result (the default after a plot closes). 18 controls, about 95 words</h3>
+<pre>+----------------------------------+                              [+][-][compass]
+| [Bangkok buildable envelope]     |  &lt;- link to the landing page [View]
+| Zone ย.10-7 · Asok / Phrom Phong |
+|                                  |
+| 1 Plot                           |     plot outline
+| 2,293.3 m² · 8 corners           |     selected design (orange)
+| Inside zone ย.10-7               |     that design's envelope only
+| [Draw plot] [Undo] [Redo] [More] |     road edge with its name
+|                                  |
+| 2 Road and building type         |     hidden until needed:
+| Sukhumvit Road · 20.5 m, est.    |     handles, edge numbers, contour
+| [Edit road]                      |     rings, second envelope, shops
+| ( Condo | Hotel | Office )       |
+|                                  |
+| 3 Result                         |
+| Max floor area   18,346.6 m²     |  &lt;- largest type on the panel
+| [A · Low-rise    5 fl · 19 m ]   |
+|   8,969.6 m²  [All checks pass &gt;]|
+| [B · High-rise  14 fl · 53.2 m]  |
+|   17,928.8 m² [All checks pass &gt;]|
+| [Rules and allowed space &gt;]      |
+| Concept tool, not a permit check |                    attribution (always shown)
++----------------------------------+</pre>
+<p>Alert slots, always outside a closed section: data-load failure above step 1. Out of zone or partly out of zone in step 1. Missing road width and "Mark the road this plot faces" (with a <strong>Mark roads</strong> button) in step 2. "Preview: 2 rules off", with a button that turns them back on, and geometry warnings in step 3.</p>
+<h3>Tool: details open</h3>
+<pre>| [A · Low-rise    5 fl · 19 m ]   |     [View] open:
+|   8,969.6 m²  [All checks pass v]|     +---------------------------+
+|   Floors [-] 5 [+]               |     | Tilt, rotate, 2D, 3D,     |
+|   FAR, footprint, open space     |     | Back to plot              |
+|   Pass  FAR 3.91 : 1 &lt;= 8 : 1    |     | [ ] Photoreal 3D          |
+|   Pass  Road setback ...         |     | [ ] Ordinary envelope     |
+|   Not checked by the tool (9)    |     | [ ] High-rise envelope    |
+|   Floor table                    |     | [ ] Height contours       |
+| [Rules and allowed space v]      |     | [ ] Edge numbers  [ ] Shops|
+|   Ordinary up to 23 m, reason    |     | Legend                    |
+|   High-rise up to 138 m, reason  |     | [How to move the map]     |
+|   Each rule: name, value, clause |     +---------------------------+</pre>
+<p>The panel scrolls inside itself when a section is open. Sections open independently, so two can be compared.</p>
+<h3>Tool: phone (390x844)</h3>
+<pre>+--------------------------+
+| Inside zone  [Result: 18,346.6 m² max floor area  Show]   [+][-]
+|                                                           [View]
+|        map: plot, selected design, its envelope
+|  attribution
++--- Show details ---------+
+| Bangkok buildable envelope
+| [Draw plot] [Clear plot] [Undo] [Redo]
++--------------------------+</pre>
+<p>The S12 bottom sheet stays. Only its contents, type and colours change, and the View menu replaces the 8 view buttons and the Legend button.</p>
+<h3>Landing page at <code>/</code></h3>
+<pre>Bangkok buildable envelope
+--------------------------------------------------------------------------
+See what you can build                 [ real capture: Sukhumvit demo,
+on a Bangkok plot.                       design B in its envelope,
+                                         map attribution in the frame ]
+Draw a plot in Asok or Phrom Phong,
+mark the road it faces, and pick
+condo, hotel or office.
+[ Open the tool ]
+Covers one zone, ย.10-7. A concept tool, not a permit check.
+--------------------------------------------------------------------------
+Open a demo plot
+[capture] Sukhumvit Road   [capture] Narrow soi    [capture] Corner plot
+          Office                      Condo                   Hotel
+--------------------------------------------------------------------------
+How it works
+1 Draw the plot        100 m² to 5 ha, up to 40 corners
+2 Mark the road        name and width fill in from map data, both editable
+3 Read the result      two concept designs, each with a pass/fail checklist
+--------------------------------------------------------------------------
+What it checks         FAR 8 : 1, open space, road and side setbacks, height
+                       against road width, high-rise access. Clause for each.
+What it does not       Zone boundary is hand-traced. Road widths are estimates.
+                       94.1% of building heights are a 9 m default. No permit,
+                       parking, EIA or land title check.
+[ Open the tool ]
+Sources and licences · Source code</pre>
+<p>Layout type: hero plus sections, because a capture explains the product. No testimonials, logos or FAQ: there is no proof to quote, and the limits section answers the main objections. The page is indexable, with a title, description and <code>og:image</code>.</p>
+</section>
+<section id="controls"><h2>3. Every panel and control</h2>
+<div class="tw"><table><thead><tr><th>Today</th><th>Decision</th><th>Where it goes</th></tr></thead><tbody><tr><td>Title and subtitle</td><td>Keep</td><td>Panel header. The title links to <code>/</code>.</td></tr><tr><td>Photoreal 3D checkbox</td><td>Behind a click</td><td>View menu</td></tr><tr><td>Draw plot</td><td>Keep</td><td>Step 1. Primary button only before there is a plot.</td></tr><tr><td>Undo, Redo</td><td>Keep</td><td>Step 1, quiet style</td></tr><tr><td>Clear plot</td><td>Behind a click (desktop), keep (phone)</td><td>"More" in step 1</td></tr><tr><td>3 demo buttons</td><td>Keep when empty, then behind a click</td><td>"More" in step 1</td></tr><tr><td>Plot hint text</td><td>Merge</td><td>One line per state</td></tr><tr><td>Area, corners</td><td>Merge</td><td>One line in step 1</td></tr><tr><td>Thai units</td><td>Behind a click</td><td>"More" in step 1</td></tr><tr><td>Condo, Hotel, Office</td><td>Keep</td><td>Step 2</td></tr><tr><td>Edit corners / Mark roads</td><td>Behind a click</td><td>"Edit road" in step 2</td></tr><tr><td>Edge number chips</td><td>Behind a click</td><td>"Edit road"</td></tr><tr><td>Road name and width fields, source text</td><td>Behind a click</td><td>"Edit road". The default line shows name, width and "est."</td></tr><tr><td>Site: zone</td><td>Merge with the banner</td><td>Step 1</td></tr><tr><td>Site: station distance</td><td>Behind a click</td><td>Rules and allowed space</td></tr><tr><td>Zone banner on the map</td><td>Merge on desktop, keep on phone</td><td>Step 1</td></tr><tr><td>Envelope: max floor area (second copy)</td><td>Remove</td><td>Shown once, in step 3</td></tr><tr><td>Envelope: two rows with reasons</td><td>Behind a click</td><td>Rules and allowed space</td></tr><tr><td>Two "Show the envelope" switches</td><td>Behind a click</td><td>View menu</td></tr><tr><td>Envelope warnings list</td><td>Keep</td><td>Alert slots, never in a closed section</td></tr><tr><td>Results card</td><td>Merge</td><td>Step 3 on desktop. The strip stays on phone.</td></tr><tr><td>Design cards (second copy of A and B)</td><td>Merge</td><td>Each design's details in step 3</td></tr><tr><td>Floor stepper, areas, floor table, checklist</td><td>Behind a click</td><td>Each design's details</td></tr><tr><td>23 rule entries and 5 "Preview without" switches</td><td>Behind a click</td><td>Rules and allowed space</td></tr><tr><td>Legend</td><td>Behind a click</td><td>View menu</td></tr><tr><td>Zoom in, zoom out, compass</td><td>Keep</td><td>Top right</td></tr><tr><td>Tilt x2, rotate x2, 2D, 3D, Back to plot</td><td>Behind a click</td><td>View menu</td></tr><tr><td>Help</td><td>Behind a click</td><td>View menu</td></tr><tr><td>Contour rings, edge numbers, shop icons</td><td>Behind a click</td><td>View menu switches, off by default</td></tr><tr><td>Corner and midpoint handles</td><td>Show when needed</td><td>Pointer on or within 24 px of the plot, a tap on the plot, while dragging, while drawing</td></tr><tr><td>Map attribution</td><td>Keep</td><td>Always visible, 12 px</td></tr></tbody></table></div>
+</section>
+<section id="phases"><h2>4. Slices</h2>
+<p>Each slice has one builder agent and one separate validator agent. A box is a ceiling, not an estimate: the next slice starts as soon as the one before it passes. One full browser run takes 3 minutes, so most of a box is room for fixes.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>Tier</th><th>Slice</th><th>Box</th><th>Blocked by</th><th>Status</th></tr></thead><tbody><tr><td>0</td><td>Must</td><td>Foundation: two entries, demo links, tokens, fonts, rollback copy</td><td>10 min</td><td>none</td><td>[]</td></tr><tr><td>1</td><td>Must</td><td>One left panel: plot, road and type, result</td><td>40 min</td><td>0</td><td>[]</td></tr><tr><td>2</td><td>Must</td><td>Quiet map</td><td>30 min</td><td>0</td><td>[]</td></tr><tr><td>3</td><td>Must</td><td>Landing page</td><td>35 min</td><td>0</td><td>[]</td></tr><tr><td>4</td><td>Must</td><td>Test migration and acceptance spec</td><td>40 min</td><td>0</td><td>[]</td></tr><tr><td>5</td><td>Must</td><td>Merge, real captures, first deploy</td><td>45 min</td><td>1, 2, 3, 4</td><td>[]</td></tr><tr><td>6</td><td>Should</td><td>Drawing state polish</td><td>30 min</td><td>5</td><td>[]</td></tr><tr><td>7</td><td>Should</td><td>Phone and tablet polish</td><td>30 min</td><td>5</td><td>[]</td></tr><tr><td>8</td><td>Should</td><td>Marking a road: hover, labels, next step</td><td>30 min</td><td>5</td><td>[]</td></tr></tbody></table></div>
+<p><strong>Parallel groups:</strong> 1, 2, 3 and 4 run together. 6, 7 and 8 run together. The file lists below do not overlap within a group.</p>
+<ol class="flow"><li>0 Foundation</li><li>1 Panel, 2 Quiet map, 3 Landing, 4 Tests <small>in parallel</small></li><li>5 Merge and deploy 1</li><li>6 Drawing, 7 Phone, 8 Roads <small>in parallel</small></li><li>Deploy 2</li></ol>
+<h3>Slice 0: foundation (10 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>index.html</code>, <code>app/index.html</code> (new), <code>vite.config.ts</code>, <code>src/App.tsx</code> (demo link only), <code>src/map/siteLayers.ts</code> and <code>src/map/plotDraw.ts</code> (the empty functions of slice 2), <code>src/styles/tokens.css</code> (new), <code>public/fonts/</code> (new), <code>public/third-party-licenses.txt</code>, <code>e2e/helpers.ts</code> (new), the <code>goto</code> line in each spec. A rollback copy of <code>dist/</code> goes outside the repo.
+</li><li>
+<strong>Build:</strong>
+<ol><li>
+Branch <code>ui-polish</code> from <code>main</code>. Commit <code>specs/ui-polish/</code> and <code>DECISIONS.md</code> first, because worktrees hold only committed files. Copy <code>dist/</code> to <code>../plot-envelope-rollback-747cf97/</code> and check it holds <code>index-B50fqi5y.js</code>, the bundle that is live now.
+</li><li>
+Move the current <code>index.html</code> to <code>app/index.html</code>. Set <code>build.rolldownOptions.input</code> to both files (<code>rollupOptions</code> is deprecated in the installed Vite 8.4.5).
+</li><li>
+Put a plain but complete landing page at <code>index.html</code>: headline, one button, three demo links. <code>/</code> then works from the first merge.
+</li><li>
+<code>/app/?demo=&lt;id&gt;</code> calls the existing <code>loadDemo</code> once, when the map is ready <strong>and</strong> the site data has loaded or failed. An unknown id is ignored.
+</li><li>
+Copy <code>inter-400</code>, <code>inter-600</code> and <code>ibm-plex-mono-500</code> from <code>~/Dragon-hearted/public/fonts/</code>. Download the Archivo Black latin file from Google Fonts. Add the four OFL notices.
+</li><li>
+<code>e2e/helpers.ts</code> exports <code>TOOL = '/app/'</code> and <code>openSection(page, id)</code>.
+</li></ol>
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> <code>npm run build</code> writes <code>dist/index.html</code> and <code>dist/app/index.html</code>, and the landing HTML references no script
+</li><li>
+<span class="box" aria-label="not done"></span> <code>/app/?demo=sukhumvit</code> reaches the same numbers as the demo button (18,346.6 m² max floor area)
+</li><li>
+<span class="box" aria-label="not done"></span> The full suite passes on <code>/app/</code> before any UI change
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>npm run build &amp;&amp; npx playwright test</code>
+</li></ul>
+<h3>Slice 1: one left panel (40 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>src/App.tsx</code>, <code>src/ui/*</code>, <code>src/index.css</code> split into <code>src/styles/panel.css</code>, <code>map.css</code> and <code>phone.css</code>.
+</li><li>
+<strong>Build:</strong> the result wireframe. New <code>src/ui/Disclosure.tsx</code>: a button with <code>aria-expanded</code> and a region that uses the <code>hidden</code> attribute. Contents stay mounted, so typed drafts survive and tests can still read values. New <code>src/ui/ViewMenu.tsx</code>. <code>ResultsCard</code> renders inside the panel on desktop and in the phone strip on compact screens.
+</li><li>
+<strong>Keep:</strong> every existing <code>data-testid</code>, accessible name and result string. <code>window.__site</code>, shortcuts and undo steps stay as they are.
+</li><li>
+<strong>Section ids for tests:</strong> <code>open-more</code>, <code>open-road</code>, <code>open-design-A</code>, <code>open-design-B</code>, <code>open-rules</code>, <code>open-view</code>.
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> Each of the 3 demos at 1440x900, nothing opened: at most 20 controls in view and at most 120 sidebar words
+</li><li>
+<span class="box" aria-label="not done"></span> Each of the 3 demos at 1280x720: the panel does not scroll
+</li><li>
+<span class="box" aria-label="not done"></span> One click opens each of: rules, design A's checklist, design B's checklist
+</li><li>
+<span class="box" aria-label="not done"></span> Out of zone, partly out, missing width, rules off, geometry and data-load alerts show with every section closed
+</li><li>
+<span class="box" aria-label="not done"></span> At most 5 font sizes, none under 12 px, every text pair at least 4.5:1
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; node specs/ui-polish/measure.mjs specs/ui-polish/shots/after</code>
+</li></ul>
+<h3>Slice 2: quiet map (30 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>src/map/*</code>, <code>e2e/envelope-edges.spec.ts</code>.
+</li><li>
+<strong>Build:</strong> these functions, which slice 1 calls from <code>App.tsx</code>. Slice 0 adds them as empty functions so both sides compile.
+</li></ul>
+<pre>// SiteLayers
+setEnvelopeVisible(kind, visible)   // exists; App now passes the selected design's envelope by default
+setContours(on: boolean): void      // default off; contour rings carry a flag and are filtered out
+setEdgeNumbers(on: boolean): void   // default off; a road edge always keeps its name label
+setPlaces(on: boolean): void        // default off; base layers poi_r1, poi_r7, poi_r20 (poi_transit stays)
+// PlotDraw
+setHandles(mode: 'auto' | 'on'): void // 'auto' shows td-point and td-point-marker only when needed</pre>
+<ul><li>
+Corners stay draggable even while their handles are hidden, so editing has no new mode and the drag tests keep their steps.
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> Design A selected: only the ordinary envelope shows. Design B selected: only its own envelope shows
+</li><li>
+<span class="box" aria-label="not done"></span> Design B's envelope still reads as a volume with contours off. If it does not, draw one ring every 40 m for the selected envelope only
+</li><li>
+<span class="box" aria-label="not done"></span> Handles appear within 24 px of the plot and on tap, and a corner drag gives the same plot as before
+</li><li>
+<span class="box" aria-label="not done"></span> The massing hue assertions pass unchanged
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>npm test &amp;&amp; npx playwright test envelope-edges s1</code>
+</li></ul>
+<h3>Slice 3: landing page (35 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>index.html</code>, <code>src/landing/landing.css</code> (new), <code>public/landing/</code> (new), <code>e2e/landing.spec.ts</code> (new), <code>README.md</code>.
+</li><li>
+<strong>Build:</strong> the landing wireframe as static HTML and CSS, no script. It uses placeholder captures until slice 5. Add a "Demo plots" section to <code>README.md</code> from <code>src/state/demoPlots.ts</code>, so that every line on the page traces to the README. Update the README links to <code>/app/</code>.
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> One click on a demo card ends at a finished result
+</li><li>
+<span class="box" aria-label="not done"></span> Under 500 KB transferred. Budget: fonts 100 KB, hero 160 KB, each card 45 KB
+</li><li>
+<span class="box" aria-label="not done"></span> No script, no request to any other host, no MapLibre or deck.gl file
+</li><li>
+<span class="box" aria-label="not done"></span> No sideways scroll or overlap at 390, 768, 1280 and 1440 px. Every link has visible focus
+</li><li>
+<span class="box" aria-label="not done"></span> Each sentence is listed next to its README line in the slice report
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>npm run build &amp;&amp; npx vite preview --port 4173</code>, then <code>BASE_URL=http://localhost:4173 npx playwright test landing</code>
+</li></ul>
+<h3>Slice 4: test migration and acceptance spec (40 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>e2e/s1</code>, <code>s5</code>, <code>s6</code>, <code>s11</code>, <code>s12</code>, <code>break</code>, <code>break-perf</code>, <code>break-webgl</code>, <code>photoreal</code> and <code>smoke</code> specs, <code>e2e/helpers.ts</code>, <code>e2e/ui-polish.spec.ts</code> (new).
+</li><li>
+<strong>Build:</strong> add <code>openSection</code> calls where a control moved. Write <code>ui-polish.spec.ts</code> from the acceptance lists of slices 1 and 2, with the counting code of <code>measure.mjs</code>. It is written against the ids above, so it starts before slice 1 is done.
+</li><li>
+<strong>Rule:</strong> no assertion about a number or a behaviour is weakened or deleted. The 5 layout assertions in approval A4 get the listed replacements. The slice report lists every changed assertion, before and after.
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> The diff of <code>expect(</code> lines holds only the A4 changes and added lines
+</li><li>
+<span class="box" aria-label="not done"></span> Reduced motion, keyboard focus and contrast each have a test
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>npx playwright test</code> after the merge in slice 5
+</li></ul>
+<h3>Slice 5: merge, captures, first deploy (45 min)</h3>
+<ul><li>
+<strong>Files:</strong> <code>public/landing/*.webp</code>, <code>DECISIONS.md</code>, <code>specs/ui-polish/shots/after/</code>.
+</li><li>
+<strong>Build:</strong> merge 2, 4, 3, then 1. Run everything. Capture the 3 demos from the finished tool on the standard map with the attribution in the frame, and convert them with the installed <code>cwebp</code>. Scan for the access key, push, deploy, test live.
+</li><li>
+<strong>Accept:</strong>
+<ul><li>
+<span class="box" aria-label="not done"></span> Unit tests, build and the full browser suite pass locally
+</li><li>
+<span class="box" aria-label="not done"></span> <code>git check-ignore .secrets/access-key</code> passes, and the key is in no commit and not in <code>dist/</code>
+</li><li>
+<span class="box" aria-label="not done"></span> The live URL passes smoke, landing and ui-polish by 17:45, then the rest of the live suite
+</li><li>
+<span class="box" aria-label="not done"></span> Before and after captures exist for the same demo at the same size
+</li></ul>
+</li><li>
+<strong>Check:</strong> <code>BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-polish</code>
+</li></ul>
+<h3>Slices 6 to 8: should ship (30 min each)</h3>
+<div class="tw"><table><thead><tr><th>Slice</th><th>Files</th><th>Accept</th></tr></thead><tbody><tr><td>6 Drawing</td><td><code>src/ui/PlotPanel.tsx</code>, <code>src/map/plotDraw.ts</code>, <code>src/styles/map.css</code></td><td><span class="box" aria-label="not done"></span> While drawing, the panel holds only the count, one hint, the refusal reason and 3 buttons. <span class="box" aria-label="not done"></span> Live area shows from the third corner. <span class="box" aria-label="not done"></span> All s11 tests pass.</td></tr><tr><td>7 Phone</td><td><code>src/ui/layout.ts</code>, <code>src/ui/ResultsCard.tsx</code>, <code>src/styles/phone.css</code></td><td><span class="box" aria-label="not done"></span> The strip shows floors, height and pass or fail. <span class="box" aria-label="not done"></span> Targets at least 44 px. <span class="box" aria-label="not done"></span> No overlap at 390, 768 and 844x390.</td></tr><tr><td>8 Roads</td><td><code>src/ui/RoadEdgesPanel.tsx</code>, <code>src/map/MapView.tsx</code>, <code>src/map/siteLayers.ts</code></td><td><span class="box" aria-label="not done"></span> After a hand-drawn plot, "Mark roads" is the primary button. <span class="box" aria-label="not done"></span> The edge under the pointer highlights. <span class="box" aria-label="not done"></span> Marking one road leaves the mode on for a second.</td></tr></tbody></table></div>
+<h3>Stretch, ranked by value to a developer</h3>
+<p>None starts before slices 6 to 8 are done. At today's schedule none is expected to ship.</p>
+<div class="tw"><table><thead><tr><th>Rank</th><th>Idea</th><th>Why this rank</th></tr></thead><tbody><tr><td>P1</td><td>Share link: plot, roads and type in the address</td><td>A client can open the same result. The tool has no saving today.</td></tr><tr><td>P2</td><td>One-page print view of a result</td><td>The thing a developer sends to an architect</td></tr><tr><td>P3</td><td>A and B side by side</td><td>Makes the choice between the designs direct</td></tr><tr><td>P4</td><td>A short camera move when a result appears, off with reduced motion</td><td>Polish only</td></tr><tr><td>P5</td><td>Thai interface labels</td><td>Wider audience, but needs a reviewer who reads Thai</td></tr><tr><td>P6</td><td>Address search</td><td>Needs an outside geocoding service</td></tr></tbody></table></div>
+</section>
+<section id="schedule"><h2>5. Schedule (IST, 2026-12-23)</h2>
+<div class="tw"><table><thead><tr><th>Time</th><th>Work</th></tr></thead><tbody><tr><td>15:36 to 16:00</td><td>This plan</td></tr><tr><td>by 16:10</td><td>Your approval. Each 10 minutes of delay removes one should-ship slice: 8, then 7, then 6</td></tr><tr><td>16:10 to 16:20</td><td>Slice 0</td></tr><tr><td>16:20 to 17:00</td><td>Slices 1, 2, 3 and 4 in parallel</td></tr><tr><td>17:00 to 17:30</td><td>Slice 5: merge, full suite, fixes, captures</td></tr><tr><td>17:30 to 17:45</td><td>Push, deploy 1, live smoke, landing and ui-polish tests. <strong>Must-ship tier live</strong></td></tr><tr><td>17:45 to 18:20</td><td>Slices 6, 7 and 8 in parallel. The rest of the live suite runs on deploy 1</td></tr><tr><td><strong>18:20</strong></td><td><strong>Feature freeze.</strong> Unmerged work is dropped</td></tr><tr><td>18:20 to 18:35</td><td>Merge, unit tests, build, full browser suite</td></tr><tr><td>18:35 to 18:50</td><td>Deploy 2, full live suite, after captures, <code>DECISIONS.md</code></td></tr><tr><td>18:50 to 19:00</td><td>Buffer, or rollback</td></tr></tbody></table></div>
+<p><strong>Baseline, run today at 15:42 on this machine:</strong> 119 browser tests, 118 passed, 1 skipped (it needs real Google tiles), 3.0 minutes.</p>
+<p><strong>Cut order when a box overruns:</strong> stretch, 8, 7, 6, then the "What it checks" landing section, then the shop-icon switch. Tests are never cut. If slice 1 is not green by 17:30, deploy 1 ships slices 0, 2 and 3 with the current panel, and slice 1 moves to deploy 2.</p>
+<p><strong>Assignment deadline:</strong> 2026-12-24 01:44 IST (<code>DECISIONS.md</code>, 15:22 entry), so 19:00 leaves 6 h 44 min for the write-up.</p>
+</section>
+<section id="rollback"><h2>6. Rollback</h2>
+<p>The live version is commit 747cf97, Cloudflare deployment <code>6a9afa65-036d-4230-ba6f-d87b461ed3b6</code>, also at <a href="https://6a9afa65.plot-envelope.pages.dev">https://6a9afa65.plot-envelope.pages.dev</a>.</p>
+<ol><li>
+Slice 0 saves the current <code>dist/</code> outside the repo. It is the live build: both use <code>index-B50fqi5y.js</code>.
+</li><li>
+Roll back with one command, about a minute:
+<br><code>npx wrangler pages deploy ../plot-envelope-rollback-747cf97 --project-name plot-envelope --branch main --force</code>
+<br>The Cloudflare dashboard offers the same: Deployments, 6a9afa65, Rollback.
+</li><li>
+Confirm with <code>curl -s https://plot-envelope.pages.dev/ | grep index-B50fqi5y.js</code>.
+</li><li>
+<strong>Trigger:</strong> a live smoke, landing or ui-polish test fails twice in a row and has no fix within 10 minutes. After 18:50, any failure triggers it.
+</li></ol>
+<p>After deploy 1 passes, its <code>dist/</code> becomes the rollback copy for deploy 2.</p>
+</section>
+<section id="notes"><h2>7. Rules for the builders</h2>
+<p>Builders in a worktree do not have the design skills. These are the rules that matter from them.</p>
+<p><strong>Tokens</strong> (from <code>~/Dragon-hearted/src/styles/tokens.css</code>; status colours added here, contrast measured on white and on the canvas)</p>
+<pre>--canvas: #F4F6F8;  --ink: #111318;  --rule: #C7CCD6;  --surface: #FFFFFF;
+--primary: #0B5FFF;            /* 5.13 and 4.73 : 1. The only interface accent */
+--muted: #565D6B;              /* 6.62 and 6.11 */
+--pass: #1B7A36;               /* 5.41 and 4.99 */
+--fail: #C81E1E;               /* 5.74 and 5.30 */
+--warn: #8A4B00;               /* 6.80 and 6.28 */
+--space: 4 8 12 16 24 32 48 64 px;   --radius: 2 6 12 px;
+--text: 12 14 16 20 28 px;           /* the tool's only five sizes */</pre>
+<ul><li>
+<strong>Fonts:</strong> Inter 400 and 600, IBM Plex Mono 500 for numbers, Archivo Black for the landing headline only. Never Neue Machina. End each stack with <code>"Noto Sans Thai", "Leelawadee UI", Thonburi, system-ui, sans-serif</code>. The copied files are latin subsets with m² but without ≥, so Thai and ≥ come from the fallback. Check ย.10-7, m² and ≥ in a capture.
+</li><li>
+<strong>Density:</strong> one focal point per state. In the result state it is the max floor area. Show a value once. Hide only secondary detail, never an alert or the main action.
+</li><li>
+<strong>Choices:</strong> one primary (filled blue) button per state. Everything else is quiet. Group before you hide.
+</li><li>
+<strong>Layout:</strong> the gap between groups is at least twice the gap inside one. Use space before lines, and lines before boxes. Every closed section shows a visible cue that it opens. Let text wrap. No fixed widths on labels.
+</li><li>
+<strong>Type:</strong> headings descend in size. Line height 1.1 for headings, at least 1.4 for text that wraps to 3 lines. Tabular figures on every changing number. Inputs 16 px on phones.
+</li><li>
+<strong>Words:</strong> start buttons with a verb. An alert says what happened and what to do next. No jargon in the default view: "Max floor area", not "GFA".
+</li><li>
+<strong>No generic decoration:</strong> no gradients, glows, glass, icon tiles, pill labels above headings, or cards inside cards. If removing an element loses no meaning, remove it. No invented numbers, logos or quotes.
+</li><li>
+<strong>States:</strong> hover, active, focus, disabled, loading and error for each control. Focus is a 2 px blue outline with a 2 px offset. Motion is at most 150 ms and off under reduced motion.
+</li><li>
+<strong>Map colours</strong> stay in <code>src/map/colours.ts</code>. Strong colour belongs to the plot, envelope and design.
+</li><li>
+<strong>Review before hand-over:</strong> compare captures with the wireframes at 390, 768, 1280 and 1440 px, tab through every control, and test the empty, drawing, error and loading states.
+</li><li>
+<strong>Never:</strong> edit <code>src/core/</code> or <code>public/data/</code>, commit <code>.claude/skills/</code>, touch <code>scripts/data/explore*.py</code>, add a package, or request real Google tiles.
+</li></ul>
+</section>
+<section id="approvals"><h2>8. Approvals</h2>
+<p><strong>The user approved the plan and A1 to A5 on 2026-12-23 at 15:49 IST.</strong></p>
+<div class="tw"><table><thead><tr><th>#</th><th>Approval</th></tr></thead><tbody><tr><td>A1</td><td>Build this plan with parallel builder and validator agents in git worktrees</td></tr><tr><td>A2</td><td>Push <code>ui-polish</code> to the public GitHub repo, merge it into <code>main</code> and push <code>main</code></td></tr><tr><td>A3</td><td>Deploy to <a href="https://plot-envelope.pages.dev">https://plot-envelope.pages.dev</a> up to twice (about 17:35 and 18:35), and roll back without asking if the trigger in section 6 is met</td></tr><tr><td>A4</td><td>Replace 5 layout assertions whose subject this redesign removes (table below)</td></tr><tr><td>A5</td><td>Download Archivo Black from Google Fonts and commit the four OFL font files</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>A4: assertion today</th><th>Replacement</th></tr></thead><tbody><tr><td><code>s12</code> 1280x720: the legend stays open on a desktop</td><td>One click on View shows all 10 legend entries</td></tr><tr><td><code>s12</code> 768x1024: the results card sits right of the sidebar and left of the map controls</td><td>The panel holds the result and overlaps no map control</td></tr><tr><td><code>s12</code> tablets: the zone banner is clear of the sidebar and the results card</td><td>The zone line is fully visible in the panel with every section closed</td></tr><tr><td><code>s12</code> 1280x501: the open legend covers no map control</td><td>The open View menu covers no zoom or compass button</td></tr><tr><td><code>break</code>: the legend is on screen at start</td><td>The same 10 entries after one click. The attribution half is unchanged</td></tr></tbody></table></div>
+</section>
+<section id="questionables"><h2>9. Risks and decisions</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>Risk</th><th>Answer</th></tr></thead><tbody><tr><td>R1</td><td><strong>Slice 1 moves controls that most of the 119 browser tests use.</strong> The merge at 17:00 can turn into an hour of test repair.</td><td>Ids, names and strings stay. Contents stay mounted. Slice 4 migrates tests in parallel against fixed section ids. The 17:30 fallback ships without slice 1.</td></tr><tr><td>R2</td><td>Design B's envelope looks like a faint haze without contour rings.</td><td>A 40 m ring fallback is ready in slice 2.</td></tr><tr><td>R3</td><td>Hidden handles make editing hard to find.</td><td>A line in step 1 says "Drag a corner to reshape", and handles appear near the plot.</td></tr><tr><td>R4</td><td>A demo link runs before the road data arrives, so widths are missing.</td><td>Slice 0 waits for both, and tests it with slow data.</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>#</th><th>Decision</th><th>Why</th></tr></thead><tbody><tr><td>D1</td><td>One left panel holds plot, road and type, and result (your answer, 15:40)</td><td>Clearest order and the most open map</td></tr><tr><td>D2</td><td>Handles show near the plot, with no edit mode</td><td>One click fewer, and dragging works as it does now</td></tr><tr><td>D3</td><td>Design A stays the default</td><td>It is today's behaviour, and tests assert it</td></tr><tr><td>D4</td><td>Photoreal 3D moves into the View menu</td><td>It is optional, metered and not needed for a result</td></tr><tr><td>D5</td><td>The landing page is static HTML with no script</td><td>Smallest page, and it cannot load map code</td></tr><tr><td>D6</td><td>Sections open independently, not one at a time</td><td>A reader can compare checklists A and B</td></tr></tbody></table></div>
+</section>
+<section id="validation"><h2>10. Final acceptance</h2>
+<ul><li>
+<span class="box" aria-label="not done"></span> Demo loaded, nothing opened, 1440x900: at most 20 controls in view (attribution links left out) and at most 120 sidebar words. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
+</li><li>
+<span class="box" aria-label="not done"></span> The default panel does not scroll at 1280x720. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
+</li><li>
+<span class="box" aria-label="not done"></span> At most 5 font sizes in the tool, none under 12 px. <em><code>ui-polish.spec.ts</code>, every section open</em>
+</li><li>
+<span class="box" aria-label="not done"></span> Landing page to a finished result in one click on a demo card. <em><code>landing.spec.ts</code></em>
+</li><li>
+<span class="box" aria-label="not done"></span> The landing page transfers under 500 KB and loads no MapLibre or deck.gl code. <em><code>landing.spec.ts</code> on the built site and on the live URL</em>
+</li><li>
+<span class="box" aria-label="not done"></span> Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected. <em>Both specs</em>
+</li><li>
+<span class="box" aria-label="not done"></span> No overlap or sideways scroll at 390, 768, 1280 and 1440 px. <em>Both specs</em>
+</li><li>
+<span class="box" aria-label="not done"></span> Unit tests, build and the full browser suite pass locally, then the browser suite passes on the live URL. <em>Photoreal tests keep their local fixture, so no real Google tile is requested</em>
+</li><li>
+<span class="box" aria-label="not done"></span> Before and after captures of the same demo at the same size. <em><code>measure.mjs</code>, <code>shots/before</code> and <code>shots/after</code></em>
+</li></ul>
+<pre>npm test
+npm run build
+npx playwright test
+BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-polish s1 s5 s6 s11 s12 break envelope-edges</pre>
+</section>
+<section id="amendments"><h2>Amendments</h2>
+<p>None yet.</p>
+<details>
+<summary>Plan metadata</summary>
+<ul><li>
+<strong>created:</strong> 2026-12-23, from 15:36 IST
+</li><li>
+<strong>commit:</strong> 747cf97 live, 48b8af7 on <code>main</code>
+</li><li>
+<strong>session:</strong> 96af0a4d-09af-4ee0-8d7b-92f98ea90877
+</li><li>
+<strong>back refs:</strong> <code>specs/bangkok-buildable-envelope/plan.md</code>, <code>specs/bangkok-buildable-envelope/CONTEXT.md</code> (glossary)
+</li><li>
+<strong>measuring script:</strong> <code>specs/ui-polish/measure.mjs</code>
+</li></ul>
+</details>
+</section>
+</main>
+</body>
+</html>
