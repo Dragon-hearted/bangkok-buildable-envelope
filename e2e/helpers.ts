@@ -9,11 +9,8 @@ export const SECTIONS: SectionId[] = ['more', 'road', 'design-A', 'design-B', 'r
 /**
  * Open or close a section (its button is data-testid="open-<id>"). On a phone the button may sit in the folded sheet,
  * or be hidden while the sheet is open (View): the sheet is folded or unfolded first.
- * Does nothing when the page has no section button at all: the UI before slice 1 shows everything.
- * slice 5 removes the no-op.
  */
 async function setSection(page: Page, id: SectionId, open: boolean): Promise<void> {
-  if ((await page.locator('[data-testid^="open-"]').count()) === 0) return;
   const button = page.getByTestId(`open-${id}`);
   await expect(button).toBeAttached();
   if ((await button.getAttribute('aria-expanded')) === String(open)) {

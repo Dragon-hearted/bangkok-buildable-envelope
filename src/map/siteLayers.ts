@@ -408,11 +408,11 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     if (ring.length < 3) return undefined;
     const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
     // The big top padding puts the plot low in the view, leaving room above it for a tall envelope; the side
-    // paddings keep it clear of the sidebar (left), the results card (top right) and the legend (bottom right).
+    // paddings keep it clear of the panel (left) and the map controls (top right).
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const padding = window.matchMedia(COMPACT_QUERY).matches
       ? compactPadding(w, h)
-      : { top: Math.round(h * 0.53), bottom: 60, left: 420, right: Math.min(360, Math.max(120, w - 420 - 400)) };
+      : { top: Math.round(h * 0.53), bottom: 60, left: 420, right: 120 };
     return map.cameraForBounds(bounds, { padding, bearing, maxZoom: 17.7 });
   }
 
