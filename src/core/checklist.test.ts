@@ -228,6 +228,27 @@ describe('checklist items', () => {
     expect(office(12).status).toBe('pass');
   });
 
+  it('never gives a relation that is false, unless the item fails or passes by an exception', () => {
+    let relations = 0;
+    for (const type of ['condo', 'hotel', 'office'] as const) {
+      for (const widthM of [6, 8, 12, 20, 40]) {
+        for (const [w, h] of [[20, 30], [40, 60], [80, 90]]) {
+          const input = (floors?: number) =>
+            siteInput(rect(w, h), [{ edge: 0, widthM }], { type, ...(floors ? { floorsOverride: { A: floors, B: floors } } : {}) });
+          for (const d of [undefined, 1, 5, 20].flatMap((n) => compute(input(n)).designs)) {
+            for (const c of d.checklist) {
+              if (c.status === 'fail' || c.byException || c.op === null || c.measured === null || c.limit === null) continue;
+              relations++;
+              const over = c.op === '≥' ? c.limit - c.measured : c.measured - c.limit;
+              expect(over, `${type}, ${widthM} m road, ${w} x ${h} m, ${d.id}: ${c.id} ${c.measured} ${c.op} ${c.limit}`).toBeLessThan(0.01);
+            }
+          }
+        }
+      }
+    }
+    expect(relations).toBeGreaterThan(1000);
+  });
+
   it('a rule switched off in preview is still checked, and says so', () => {
     const p = plot();
     const items = buildChecklist(metrics(p.plate(1.5, 2.9, 3.5, 3.5), 5, 2.8, p.area), p.ctx(['reg55-side-setback']));

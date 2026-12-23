@@ -399,6 +399,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
   });
 
   // Reg 33 consequences: access (ข้อ 2), fire ring (ข้อ 3, AS5), 6 m setback (ข้อ 4), FAR 10 (ข้อ 5).
+  // Where Reg 33 does not apply there is no relation to give (op null): "2 m ≥ 6 m" would be false.
   {
     const p = RULES['reg33-access'].params;
     const large = d.gfaM2 > p.largeGfaM2;
@@ -416,7 +417,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       measured: best ? best.widthM : null,
       limit: needW,
       unit: 'm road',
-      op: '≥',
+      op: cls.reg33 ? '≥' : null,
       status: cls.reg33 ? (ok ? 'pass' : 'fail') : 'info',
       note: cls.reg33
         ? `${where} Not checked: the onward link to another ≥ ${needW} m road, and ข้อ 2 ¶3.`
@@ -434,7 +435,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       measured,
       limit: need,
       unit: 'm',
-      op: '≥',
+      op: cls.reg33 ? '≥' : null,
       status,
       note: cls.reg33 ? at : `${reg33Only} ${at}`,
     });
@@ -442,7 +443,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       measured,
       limit: RULES['reg33-fire-ring'].value,
       unit: 'm',
-      op: '≥',
+      op: cls.reg33 ? '≥' : null,
       status,
       note: cls.reg33
         ? `Assumption: taken as met by the 6 m setback strip, which must be kept clear as a fire-truck way. ${at}`
@@ -455,7 +456,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       measured: far,
       limit: cap,
       unit: ': 1',
-      op: '≤',
+      op: cls.reg33 ? '≤' : null,
       status: cls.reg33 ? atMost(far, cap, 1e-6) : 'info',
       note: cls.reg33 ? 'FAR 8 (plan art. 17) is lower, so this binds only if FAR 8 fails.' : reg33Only,
     });
