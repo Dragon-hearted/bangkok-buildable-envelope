@@ -93,6 +93,7 @@ export default function Sidebar({ state, store, ready, draw, onDemo, road }: Pro
       <header>
         <h1>
           <a href="/" title="About this tool">
+            <img src="/logo.svg" width="24" height="24" alt="" />
             Bangkok buildable envelope
           </a>
         </h1>
