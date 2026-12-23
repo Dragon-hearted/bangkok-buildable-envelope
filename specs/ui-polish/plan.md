@@ -2,7 +2,7 @@
 
 > One left panel in a clear order, a quiet map, and a landing page that opens a finished result in one click. Live by 19:00 IST on 2026-12-23.
 
-**Progress:** 2/9 slices complete · **Status:** building · **Part:** single
+**Progress:** 3/9 slices complete · **Status:** building · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 
@@ -216,7 +216,7 @@ Each slice has one builder agent and one separate validator agent. A box is a ce
 |---|---|---|---|---|---|
 | 0 | Must | Foundation: two entries, demo links, tokens, fonts, rollback copy | 10 min | none | [x] |
 | 1 | Must | One left panel: plot, road and type, result | 40 min | 0 | [wip] |
-| 2 | Must | Quiet map | 30 min | 0 | [wip] |
+| 2 | Must | Quiet map | 30 min | 0 | [x] |
 | 3 | Must | Landing page | 35 min | 0 | [x] |
 | 4 | Must | Test migration and acceptance spec | 40 min | 0 | [wip] |
 | 5 | Must | Merge, real captures, first deploy | 45 min | 1, 2, 3, 4 | [] |
