@@ -128,7 +128,8 @@ body {
 
 .plot-stats [data-testid],
 .max-gfa-value,
-.panel dd,
+.design dd,
+.more dd,
 .stepper output {
   font-family: var(--font-mono);
   font-weight: 500;
