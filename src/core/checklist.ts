@@ -352,24 +352,25 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
         if (Number.isFinite(s) && (!worst || f.topM / s > worst.ratio)) worst = { ratio: f.topM / s, floor: f, s };
       }
     }
-    const unit = '× distance';
+    // In metres, the top against 2x its distance: "2 × distance ≤ 2 × distance" said nothing.
+    const unit = 'm';
     add(
       'height-plane',
       'reg55-height-plane',
       'Height vs far road boundary',
       !site.planeSegments.length
-        ? nothing(unit, 'No plot edge is marked as a road, so there is no plane.', max)
+        ? nothing(unit, 'No plot edge is marked as a road, so there is no plane.')
         : !worst
-          ? nothing(unit, noFloors, max)
+          ? nothing(unit, noFloors)
           : {
-              measured: worst.ratio,
-              limit: max,
+              measured: worst.floor.topM,
+              limit: max * worst.s,
               unit,
               op: '≤',
               status: atMost(worst.ratio, max, RATIO_TOL),
               note:
-                `Worst: floor ${worst.floor.index + 1}, top at ${fmt(worst.floor.topM)} m, is ${fmt(worst.s)} m ` +
-                `from the far road boundary (needs ≥ ${fmt(worst.floor.topM / max)} m).`,
+                `Tightest: floor ${worst.floor.index + 1}, ${fmt(worst.s)} m from the far road boundary. ` +
+                `Its top may be ${max} × ${fmt(worst.s)} m high.`,
             },
     );
   }

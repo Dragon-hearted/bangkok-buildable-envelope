@@ -146,7 +146,8 @@ describe('design A (low-rise)', () => {
     const [narrow] = designs(rect(20, 30), [{ edge: 0, widthM: 8 }], { floorsOverride: { A: 9 } });
     expect(check(narrow, 'access').status).toBe('fail');
     expect(check(narrow, 'height-plane').status).toBe('fail');
-    expect(check(narrow, 'height-plane').measured).toBeCloseTo(2.25, 2);
+    const plane = check(narrow, 'height-plane');
+    expect(plane.measured! / (plane.limit! / 2)).toBeCloseTo(2.25, 2); // height over distance
   });
 
   it('hotel over 80 rooms, no art. 17 (8) exception: A stops at 1 floor and takes 2 m sides (up to 9 m)', () => {
@@ -192,7 +193,7 @@ describe('design B (high-rise)', () => {
     expect(b.extraLarge).toBe(true);
     expect(fails(b)).toEqual([]);
     expect(check(b, 'high-rise-setback').measured).toBeCloseTo(6, 2);
-    expect(check(b, 'height-plane').measured).toBeCloseTo(2, 3);
+    expect(check(b, 'height-plane').measured! / check(b, 'height-plane').limit!).toBeCloseTo(1, 3);
     expect(check(b, 'open-space').measured).toBeCloseTo(44, 1); // (2,400 − 1,344) / 2,400
   });
 
