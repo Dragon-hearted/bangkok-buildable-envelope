@@ -14,6 +14,27 @@ function distToSegment([px, py]: Px, [ax, ay]: Px, [bx, by]: Px): number {
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 
+/** The corner and midpoint handles show with the pointer this close to the plot. */
+export const NEAR_PX = 24;
+/** Once shown, they stay until it is this far off, so a pointer resting on the 24 px line does not make them flicker. */
+export const LEAVE_PX = 32;
+
+function inside(corners: Px[], [px, py]: Px): boolean {
+  let odd = false;
+  for (let i = 0, j = corners.length - 1; i < corners.length; j = i++) {
+    const [ax, ay] = corners[i];
+    const [bx, by] = corners[j];
+    if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) odd = !odd;
+  }
+  return odd;
+}
+
+/** Is the pointer on the plot, or near it? was: the answer before this move (LEAVE_PX then applies). */
+export function nearPlot(corners: Px[], pointer: Px, was: boolean): boolean {
+  const limit = was ? LEAVE_PX : NEAR_PX;
+  return inside(corners, pointer) || corners.some((a, i) => distToSegment(pointer, a, corners[(i + 1) % corners.length]) <= limit);
+}
+
 /** The index of the edge nearest the click (edge i runs from corner i to corner i + 1), or null. */
 export function pickEdge(corners: Px[], click: Px, edgePx = EDGE_PX, cornerPx = CORNER_PX): number | null {
   const n = corners.length;

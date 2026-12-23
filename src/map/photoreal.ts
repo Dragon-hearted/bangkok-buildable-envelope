@@ -105,9 +105,10 @@ function hideBaseMap(map: MapLibreMap, restyle: (on: boolean) => void): () => vo
   restyle(true);
   return () => {
     map.getContainer().classList.remove('photoreal-on');
-    restyle(false);
     // undefined puts a layer back to the style's own default, as before.
     for (const [id, visibility] of saved) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+    // After the layers are back: the places may have been switched on or off meanwhile (siteLayers).
+    restyle(false);
   };
 }
 

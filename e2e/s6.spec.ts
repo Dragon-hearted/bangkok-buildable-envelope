@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 type Id = 'A' | 'B';
@@ -79,6 +79,8 @@ test('design cards, floor stepper, live checklist, floor table and massing', asy
 
   const cardA = page.getByTestId('design-A');
   const cardB = page.getByTestId('design-B');
+  await openSection(page, 'design-A');
+  await openSection(page, 'design-B');
   await expect(cardA).toBeVisible();
   await expect(cardB).toBeVisible();
   await expect(cardA).toContainText('A · Low-rise');

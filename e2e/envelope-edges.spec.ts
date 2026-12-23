@@ -1,7 +1,7 @@
 // The envelopes' edge rims (footprint and the top of each height step) and design A's massing colour, on the standard
 // map. The photoreal look's own checks are in photoreal.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { openSection, TOOL } from './helpers';
 
 type Win = {
   __site: {
@@ -41,6 +41,20 @@ async function settle(page: Page) {
   await page.evaluate(() => Promise.race([(window as unknown as Win).__site.whenIdle(), new Promise((r) => setTimeout(r, 20_000))]));
   await page.waitForTimeout(500);
 }
+
+const CONTOURS = 'Show height contours';
+
+/** Set switches of the View menu by name, then close the menu, so it is in no picture of the map. */
+async function view(page: Page, switches: Record<string, boolean>) {
+  await openSection(page, 'view');
+  for (const [name, on] of Object.entries(switches)) await page.getByRole('checkbox', { name }).setChecked(on);
+  const button = page.getByTestId('open-view');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+}
+
+/** Both envelopes and every contour ring, whichever design is selected (by default: its envelope only, no contours). */
+const EVERYTHING = { [SWITCH.ordinary]: true, [SWITCH.highRise]: true, [CONTOURS]: true };
 
 const visibility = async (page: Page) =>
   Object.fromEntries((await site(page).layers()).map((l) => [l.id, l.visibility]));
@@ -95,11 +109,57 @@ function pixels(page: Page, png: Uint8Array, opts: { near?: string; reference?: 
   );
 }
 
+/** The high-rise rims' pixels in the view. */
+async function highRiseRims(page: Page) {
+  const shot = await page.screenshot({ clip: MAP_CLIP });
+  return (await pixels(page, shot, { near: '#5f3dc4' })).count;
+}
+
 test.setTimeout(120_000);
+
+test('by default only the selected design\'s envelope shows, without its contours; the switch brings them and takes them away', async ({ page }) => {
+  const errors = await open(page);
+  await site(page).loadDemo('sukhumvit');
+  await settle(page);
+  const shown = async () => {
+    const v = await visibility(page);
+    return [ENVELOPE.ordinary, EDGE.ordinary, ENVELOPE.highRise, EDGE.highRise].map((id) => v[id]);
+  };
+  expect(await shown()).toEqual(['visible', 'visible', 'none', 'none']);
+
+  // Design A selected, the high-rise envelope switched on: its footprint is inside the massing and its roof is a
+  // point, so without the contours there is next to nothing in the rims' violet.
+  await view(page, { [SWITCH.highRise]: true });
+  await settle(page);
+  const off = await highRiseRims(page);
+  await view(page, { [CONTOURS]: true });
+  await settle(page);
+  const on = await highRiseRims(page);
+  await view(page, { [CONTOURS]: false });
+  await settle(page);
+  expect(await highRiseRims(page)).toBe(off);
+
+  // Design B selected: its own envelope only, with one ring every 40 m so it still reads as a volume.
+  await site(page).selectDesign('B');
+  await settle(page);
+  expect(await shown()).toEqual(['none', 'none', 'visible', 'visible']);
+  const mainRings = await highRiseRims(page);
+  await page.screenshot({ path: 'e2e/screenshots/envelope-edges-B-default.png' });
+  await view(page, { [CONTOURS]: true });
+  await settle(page);
+  const allRings = await highRiseRims(page);
+  console.log(`high-rise rim pixels: A selected, contours off ${off}, on ${on}; B selected, off (40 m rings) ${mainRings}, on ${allRings}`);
+  expect(on).toBeGreaterThan(3000);
+  expect(off).toBeLessThan(300);
+  expect(mainRings).toBeGreaterThan(500);
+  expect(allRings).toBeGreaterThan(2 * mainRings);
+  expect(errors).toEqual([]);
+});
 
 test('each envelope has solid edge rims in its own hue, under the translucent faces; its switch hides them with it', async ({ page }) => {
   const errors = await open(page);
   await site(page).loadDemo('sukhumvit');
+  await view(page, EVERYTHING);
   await settle(page);
 
   // Drawing order: the massing, the rims, then the translucent envelopes over both.
@@ -128,7 +188,7 @@ test('each envelope has solid edge rims in its own hue, under the translucent fa
 
   for (const kind of ['ordinary', 'highRise'] as const) {
     const other = kind === 'ordinary' ? 'highRise' : 'ordinary';
-    await page.getByRole('checkbox', { name: SWITCH[kind] }).uncheck();
+    await view(page, { [SWITCH[kind]]: false });
     const v = await visibility(page);
     expect([v[ENVELOPE[kind]], v[EDGE[kind]]]).toEqual(['none', 'none']);
     expect([v[ENVELOPE[other]], v[EDGE[other]]]).toEqual(['visible', 'visible']);
@@ -139,7 +199,7 @@ test('each envelope has solid edge rims in its own hue, under the translucent fa
     const { vanished } = await pixels(page, shown, { near: kind === 'ordinary' ? '#087f5b' : '#5f3dc4', reference: hidden });
     console.log(`${kind} rim pixels gone with the switch off: ${vanished}`);
     expect(vanished, `${kind} rims hidden`).toBeGreaterThan(kind === 'ordinary' ? 1000 : 3000);
-    await page.getByRole('checkbox', { name: SWITCH[kind] }).check();
+    await view(page, { [SWITCH[kind]]: true });
     const back = await visibility(page);
     expect([back[ENVELOPE[kind]], back[EDGE[kind]]]).toEqual(['visible', 'visible']);
   }
@@ -149,12 +209,10 @@ test('each envelope has solid edge rims in its own hue, under the translucent fa
 test('the rims follow the envelopes through a rule preview and a type change, and come back exactly', async ({ page }) => {
   const errors = await open(page);
   await site(page).loadDemo('sukhumvit');
+  await view(page, EVERYTHING);
+  await openSection(page, 'rules');
   await settle(page);
-  /** The high-rise rims' pixels in the view. */
-  const count = async () => {
-    const shot = await page.screenshot({ clip: MAP_CLIP });
-    return (await pixels(page, shot, { near: '#5f3dc4' })).count;
-  };
+  const count = () => highRiseRims(page);
   const before = await count();
 
   // Without the 6 m high-rise setback the high-rise envelope is wider at the ground, and so is its footprint rim.
@@ -185,19 +243,24 @@ test('design A massing reads true orange through its envelope, and B through the
   for (const design of ['A', 'B'] as const) {
     await site(page).selectDesign(design);
     await settle(page);
-    const shown = await page.screenshot({ clip: MAP_CLIP });
+    const byDefault = await page.screenshot({ clip: MAP_CLIP });
+    if (design === 'A') await page.screenshot({ path: 'e2e/screenshots/envelope-edges-massing-A.png' });
+    // With both envelopes and every contour on, the most there can be in front of the massing.
+    await view(page, EVERYTHING);
+    await settle(page);
+    const everything = await page.screenshot({ clip: MAP_CLIP });
     // The same view with both envelopes (and their rims) hidden: the massing's own colour, lit as the map lights it.
-    for (const kind of ['ordinary', 'highRise'] as const) await page.getByRole('checkbox', { name: SWITCH[kind] }).uncheck();
+    await view(page, { [SWITCH.ordinary]: false, [SWITCH.highRise]: false, [CONTOURS]: false });
     await settle(page);
     const bare = await page.screenshot({ clip: MAP_CLIP });
-    for (const kind of ['ordinary', 'highRise'] as const) await page.getByRole('checkbox', { name: SWITCH[kind] }).check();
-    const { massing, hueRef, hueShot } = await pixels(page, shown, { reference: bare });
-    console.log(`design ${design} massing: ${massing} px, median hue ${hueRef.toFixed(1)} bare, ${hueShot.toFixed(1)} through the envelope`);
-    expect(massing).toBeGreaterThan(5000);
-    // Orange is about 39 degrees; the old 0.22 green tint moved it to about 49 (mustard), yellow is 60.
-    expect(Math.abs(hueShot - hueRef), `design ${design}`).toBeLessThan(5);
-    expect(hueShot).toBeLessThan(45);
-    if (design === 'A') await page.screenshot({ path: 'e2e/screenshots/envelope-edges-massing-A.png' });
+    for (const [state, shown] of Object.entries({ byDefault, everything })) {
+      const { massing, hueRef, hueShot } = await pixels(page, shown, { reference: bare });
+      console.log(`design ${design} ${state} massing: ${massing} px, median hue ${hueRef.toFixed(1)} bare, ${hueShot.toFixed(1)} through the envelope`);
+      expect(massing).toBeGreaterThan(5000);
+      // Orange is about 39 degrees; the old 0.22 green tint moved it to about 49 (mustard), yellow is 60.
+      expect(Math.abs(hueShot - hueRef), `design ${design} ${state}`).toBeLessThan(5);
+      expect(hueShot).toBeLessThan(45);
+    }
   }
   expect(errors).toEqual([]);
 });

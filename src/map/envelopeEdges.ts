@@ -33,11 +33,18 @@ export const MIN_STEP_M = 0.3;
  * alone) hung in the air like loose stripes (S13 C1).
  */
 export const CONTOUR_M = 10;
+/**
+ * With the contours off, the selected design's envelope keeps the ring of every 40 m: without any, the high-rise
+ * slope above design B was a pale haze with no shape (UI polish slice 2, on the Sukhumvit and corner demos).
+ */
+export const MAIN_CONTOUR_M = 40;
 
 export interface EdgePiece {
   baseM: number;
   topM: number;
   polygon: MultiPolygonXY;
+  /** The height of a contour ring on a slope; 0 for a real edge (footprint, step or roof), which always shows. */
+  contourM: number;
 }
 
 const paths = (mp: MultiPolygonXY): Paths64 => mp.flatMap((polygon) => polygon.map(toPath));
@@ -95,13 +102,13 @@ export function envelopeEdges(bands: readonly Band[]): EdgePiece[] {
     const height = Math.min(EDGE_HEIGHT_M, band.topM - band.baseM);
     if (i === 0) {
       const ring = minus(outer, inner);
-      if (ring.length) out.push({ baseM: band.baseM, topM: band.baseM + height, polygon: ring });
+      if (ring.length) out.push({ baseM: band.baseM, topM: band.baseM + height, polygon: ring, contourM: 0 });
     }
     if (!step && !contour) return;
     const cut = above ? offset(paths(above.polygon), EDGE_OUT_M + CUT_SLACK_M) : [];
     // A contour is a closed ring, a floor outline on every side; a step loses the part the band above stands on.
     const edge = minus(outer, step ? [...inner, ...cut] : inner);
-    if (edge.length) out.push({ baseM: band.topM - height, topM: band.topM + EDGE_OUT_M, polygon: edge });
+    if (edge.length) out.push({ baseM: band.topM - height, topM: band.topM + EDGE_OUT_M, polygon: edge, contourM: contour ? Math.round(band.topM) : 0 });
   });
   return out;
 }

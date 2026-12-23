@@ -1,9 +1,12 @@
-// Cards for designs A and B. The selected one is drawn on the map and shows its checklist and floor table.
+// Designs A and B in step 3: a row each, and the row's details (floors, areas, checklist, floor table), closed until
+// asked for. On a phone the rows are in the strip over the map, so the sheet shows the details' buttons only.
 import { HIGH_RISE_CAP_M } from '../core/envelope';
 import type { BuildingType, Design, DesignId } from '../core/types';
 import { COLOURS } from '../map/colours';
 import DesignChecklist from './DesignChecklist';
 import DesignFloorTable from './DesignFloorTable';
+import DesignRow, { title, verdict } from './DesignRow';
+import { DisclosureButton, DisclosureRegion, useSection, type Section } from './Disclosure';
 import { area, checksFail, far, oneDecimal, whole } from './format';
 
 interface Props {
@@ -16,16 +19,11 @@ interface Props {
   onFloors(id: DesignId, floors: number | null): void;
   /** The designs are from before a drag on a slow plot: shown dimmed, marked as waiting (S8 cycle 2 W1). */
   stale?: boolean;
+  /** The phone layout. */
+  compact?: boolean;
 }
 
-/** What the design is now, not what it was meant to be: a cap can keep B low, and floors can push A up. */
-export function title(d: Design): string {
-  if (!d.floorCount) return `${d.id} · Nothing buildable`;
-  if (d.highRise) return `${d.id} · High-rise`;
-  return d.id === 'A' ? 'A · Low-rise' : 'B · Not a high-rise (under 23 m)';
-}
-
-type CardProps = Omit<Props, 'designs'> & { design: Design };
+type CardProps = Omit<Props, 'designs' | 'stale' | 'compact'> & { design: Design };
 
 /** The most floors the core builds: its height cap over the floor-to-floor height (designs.ts forcedCount). */
 export const maxFloors = (d: Design) => Math.floor(HIGH_RISE_CAP_M / d.floorToFloorM + 1e-9);
@@ -46,8 +44,7 @@ function Card({ design: d, type, selected, floorsOverride, onSelect, onFloors }:
   return (
     <article className={`design${on ? ' on' : ''}`} data-testid={`design-${id}`} onClick={() => onSelect(id)}>
       <button type="button" className="design-title" aria-pressed={on}>
-        {title(d)}
-        <span className="design-on-map">{on ? 'On the map' : 'Show on map'}</span>
+        {title(d)} <span className="design-on-map">{on ? 'On the map' : 'Show on map'}</span>
       </button>
       <div className="stepper">
         <span>Floors</span>
@@ -102,34 +99,57 @@ function Card({ design: d, type, selected, floorsOverride, onSelect, onFloors }:
             ? 'No check fails'
             : 'Nothing to check'}
       </p>
-      {on && (
-        <>
-          <DesignChecklist id={id} items={d.checklist} />
-          <DesignFloorTable id={id} floors={d.floors} gfaM2={d.gfaM2} />
-        </>
-      )}
-    </article>
-  );
-}
-
-export default function DesignPanel({ designs, stale = false, ...rest }: Props) {
-  return (
-    <section className={stale ? 'designs stale' : 'designs'} aria-busy={stale} data-testid="designs-panel">
-      <h2>Designs</h2>
-      {stale && (
-        <p className="stale-note" data-testid="designs-stale">
-          Updating after the drag: these numbers are from before you moved the corner. This plot is slow to fit floors
-          to, so the designs update when you let go.
-        </p>
-      )}
+      <DesignChecklist id={id} items={d.checklist} />
+      <DesignFloorTable id={id} floors={d.floors} gfaM2={d.gfaM2} />
       <p className="hint">
         Concept massing only (<span className="swatch" style={{ background: COLOURS.massing }} /> on the map); floor
         heights and unit sizes are assumptions. A floor edge can sit just outside the envelope: the envelope is stepped
         every 1 m, a floor is measured at its own top.
       </p>
-      {designs.map((d) => (
-        <Card key={d.id} design={d} {...rest} />
-      ))}
-    </section>
+    </article>
+  );
+}
+
+export default function DesignPanel({ designs, stale = false, compact = false, ...card }: Props) {
+  const sections: Record<DesignId, Section> = { A: useSection('design-A'), B: useSection('design-B') };
+  return (
+    <div className={stale ? 'designs stale' : 'designs'} aria-busy={stale} data-testid="designs-panel">
+      {stale && (
+        // On a phone the strip over the map has its own note with this id.
+        <p className="stale-note" data-testid={compact ? undefined : 'results-designs-stale'}>
+          <span data-testid="designs-stale">
+            Updating after the drag: these numbers are from before you moved the corner. This plot is slow to fit floors
+            to, so the designs update when you let go.
+          </span>
+        </p>
+      )}
+      {designs.map((d) => {
+        const section = sections[d.id];
+        const { text, kind } = verdict(d);
+        return (
+          <div key={d.id} className="design-block">
+            {compact ? (
+              <DisclosureButton section={section} className="wide" label={`Design ${d.id} details: ${title(d)}, ${text}`}>
+                <span className="rd-title">{title(d)}</span> <span className={`rd-verdict ${kind}`}>{text}</span>
+              </DisclosureButton>
+            ) : (
+              <DesignRow design={d} on={d.id === card.selected} onSelect={() => card.onSelect(d.id)}>
+                <DisclosureButton
+                  section={section}
+                  className="rd-open"
+                  label={`Design ${d.id} details: ${text}`}
+                  title="Floors, areas, checklist and floor table"
+                >
+                  <span className={`rd-verdict ${kind}`}>{text}</span>
+                </DisclosureButton>
+              </DesignRow>
+            )}
+            <DisclosureRegion section={section}>
+              <Card design={d} {...card} />
+            </DisclosureRegion>
+          </div>
+        );
+      })}
+    </div>
   );
 }

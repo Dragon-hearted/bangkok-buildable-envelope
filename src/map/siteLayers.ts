@@ -14,7 +14,7 @@ import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
 import { COLOURS, EDGE_COLOURS, PHOTOREAL_COLOURS, PHOTOREAL_EDGE_COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
-import { envelopeEdges } from './envelopeEdges';
+import { envelopeEdges, MAIN_CONTOUR_M } from './envelopeEdges';
 import { buildingsOnPlot } from './hiddenBuildings';
 import { COMPACT_QUERY, SIDE_QUERY } from '../ui/layout';
 
@@ -31,6 +31,16 @@ const EDGE_LAYER: Record<EnvelopeKind, string> = {
   ordinary: 'site-envelope-ordinary-edge',
   highRise: 'site-envelope-highrise-edge',
 };
+
+/** An envelope's edge pieces: the real edges (contour 0), with all, the main (every 40 m) or none of the contour rings. */
+const edgeFilter = (kind: EnvelopeKind, contours: 'all' | 'main' | 'none'): ExpressionSpecification => {
+  const ofKind: ExpressionSpecification = ['==', ['get', 'kind'], kind];
+  if (contours === 'all') return ofKind;
+  return ['all', ofKind, ['==', contours === 'main' ? ['%', ['get', 'contour'], MAIN_CONTOUR_M] : ['get', 'contour'], 0]];
+};
+
+/** The base style's places of interest: shops, restaurants, offices. Its stations (poi_transit) are not among them. */
+const PLACE_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20'] as const;
 
 /** The Overture context buildings, estimated and real heights (hidden in the photoreal view). */
 export const CONTEXT_BUILDING_LAYERS = ['site-buildings-est', 'site-buildings-real'] as const;
@@ -81,7 +91,7 @@ export interface SiteLayers {
   massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
-  /** The envelopes' contour rings (off by default). */
+  /** The envelopes' contour rings (off by default: only the selected design's envelope then has one every 40 m). */
   setContours(on: boolean): void;
   /** The number on every plot edge (off by default). A road edge always keeps its name label. */
   setEdgeNumbers(on: boolean): void;
@@ -106,7 +116,7 @@ function envelopeFeatures(result: SiteResult | null, edges = false): FC {
       if (!piece.polygon.length) continue;
       features.push({
         type: 'Feature',
-        properties: { kind: env.kind, base: piece.baseM, top: piece.topM },
+        properties: { kind: env.kind, base: piece.baseM, top: piece.topM, contour: 'contourM' in piece ? piece.contourM : 0 },
         geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(piece.polygon, result.site.origin) },
       });
     }
@@ -146,6 +156,7 @@ function edgeFeatures(
   plot: LonLat[] | null,
   roadEdges: readonly RoadEdgeState[],
   project: (p: LonLat) => Px,
+  numbers: boolean,
 ): { lines: FC; labels: FC } {
   if (!plot || plot.length < 3) return { lines: EMPTY, labels: EMPTY };
   const ccw = signedArea(plot) > 0;
@@ -162,6 +173,7 @@ function edgeFeatures(
         geometry: { type: 'LineString', coordinates: [a, b] },
       });
     }
+    if (!road && !numbers) return;
     const mid: LonLat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const { toXY, toLonLat } = localProjection(mid);
     const [dx, dy] = toXY(b);
@@ -175,7 +187,7 @@ function edgeFeatures(
       type: 'Feature',
       properties: {
         road: Boolean(road),
-        text: road ? `${i + 1} ${road.roadName || 'road'}${width}` : `${i + 1}`,
+        text: [numbers ? `${i + 1}` : '', road ? `${road.roadName || 'road'}${width}` : ''].filter(Boolean).join(' '),
         anchor,
         offset,
       },
@@ -291,7 +303,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       id: EDGE_LAYER[kind],
       type: 'fill-extrusion',
       source: 'site-envelope-edges',
-      filter: ['==', ['get', 'kind'], kind],
+      filter: edgeFilter(kind, 'none'),
       paint: {
         'fill-extrusion-color': STANDARD.edge[kind],
         'fill-extrusion-base': ['get', 'base'],
@@ -354,8 +366,24 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   };
   let hiddenKey = '';
   let look = STANDARD;
+  let edgeNumbers = false;
+  let places = false;
+  const showPlaces = () => {
+    // The photoreal view hides the whole base map, places included (photoreal.ts).
+    const visibility = places && look !== PHOTOREAL ? 'visible' : 'none';
+    // A layer can be missing: the base map comes from another server.
+    for (const id of PLACE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+  };
+  showPlaces();
   /** The envelope the drawn design comes from, or null with no design drawn. */
   let around: EnvelopeKind | null = null;
+  let contours = false;
+  /** The selected design's envelope: the one that keeps its main contour rings. */
+  let selected: EnvelopeKind | null = null;
+  const filterEdges = () => {
+    for (const kind of ['ordinary', 'highRise'] as const)
+      map.setFilter(EDGE_LAYER[kind], edgeFilter(kind, contours ? 'all' : kind === selected ? 'main' : 'none'));
+  };
   const paintEnvelopes = () => {
     for (const kind of ['ordinary', 'highRise'] as const) {
       const id = ENVELOPE_LAYER[kind];
@@ -370,7 +398,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     return [x, y];
   };
   const setEdges = (plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]) => {
-    const { lines, labels } = edgeFeatures(plot, roadEdges, project);
+    const { lines, labels } = edgeFeatures(plot, roadEdges, project, edgeNumbers);
     source('site-edges').setData(lines);
     source('site-edge-labels').setData(labels);
   };
@@ -380,7 +408,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     if (ring.length < 3) return undefined;
     const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
     // The big top padding puts the plot low in the view, leaving room above it for a tall envelope; the side
-    // paddings keep it clear of the sidebar (left), the results card (top right) and the legend (bottom right).
+    // paddings keep it clear of the panel (left) and the View menu (right). They also put the plot left of the centre
+    // of the open map: moved to the centre, the narrow soi demo's plot is half hidden by a tall neighbour.
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const padding = window.matchMedia(COMPACT_QUERY).matches
       ? compactPadding(w, h)
@@ -418,6 +447,11 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       ) {
         // Stale designs (mid-drag on a slow plot) are not drawn: they would stand on the plot's old shape.
         around = designs.update(state.designsStale ? null : state.result, state.selectedDesign);
+        // Not on stale designs (null): a slow drag would filter the rings out and in again.
+        if (around !== null && around !== selected) {
+          selected = around;
+          filterEdges();
+        }
         paintEnvelopes();
       }
       last = state;
@@ -426,22 +460,27 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     setPhotoreal(on) {
       look = on ? PHOTOREAL : STANDARD;
       paintEnvelopes();
+      showPlaces();
     },
 
     setEnvelopeVisible(kind, visible) {
       for (const id of [ENVELOPE_LAYER[kind], EDGE_LAYER[kind]]) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
     },
 
-    setContours(_on) {
-      // slice 2 fills this in
+    setContours(on) {
+      contours = on;
+      filterEdges();
     },
 
-    setEdgeNumbers(_on) {
-      // slice 2 fills this in
+    setEdgeNumbers(on) {
+      if (on === edgeNumbers) return;
+      edgeNumbers = on;
+      setEdges(last.plot, last.roadEdges);
     },
 
-    setPlaces(_on) {
-      // slice 2 fills this in
+    setPlaces(on) {
+      places = on;
+      showPlaces();
     },
 
     massing: designs.drawn,

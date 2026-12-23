@@ -1,0 +1,426 @@
+/* Over the map: MapLibre's controls, the View menu and its legend, the help card, notices and attributions. */
+
+/* maplibre-gl.css sets .maplibregl-map to position: relative, so size by height. */
+.map {
+  height: 100%;
+}
+
+.map.maplibregl-map {
+  font: 400 var(--text-1) / 1.4 var(--font-sans);
+  color: var(--ink);
+}
+
+.map .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.map .maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.map .maplibregl-ctrl-group,
+.view-open {
+  background: var(--surface);
+  border-radius: var(--radius-2);
+  box-shadow: 0 1px 8px rgb(17 19 24 / 22%);
+}
+
+/* Always shown, in full. */
+.map .maplibregl-ctrl-attrib {
+  font-size: var(--text-1);
+  line-height: 1.4;
+  color: var(--ink);
+  background: rgb(255 255 255 / 90%);
+}
+
+.map .maplibregl-ctrl-attrib a {
+  color: var(--ink);
+}
+
+/* ---- The View menu, under the zoom and compass buttons ---- */
+
+.view-controls {
+  position: relative;
+  font-size: var(--text-2);
+}
+
+.view-open,
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  color: var(--ink);
+  border: 0;
+  cursor: pointer;
+}
+
+.view-open {
+  font-weight: 600;
+}
+
+/* The doubled class outweighs MapLibre's own see-through button hover, which left the text straight on the map. */
+.maplibregl-ctrl .view-open.view-open:hover {
+  background: var(--canvas);
+}
+
+.maplibregl-ctrl .view-open.view-open:active,
+.maplibregl-ctrl .view-open.view-open[aria-expanded='true'] {
+  color: var(--primary);
+  background: var(--tint-primary);
+}
+
+.view-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 304px;
+  /* From under the View button (about 145 px down) to above the attribution. */
+  max-height: calc(100vh - 145px - 36px - var(--google-line, 0px));
+  overflow-y: auto;
+  padding: var(--space-4);
+  line-height: 1.4;
+  background: var(--surface);
+  border-radius: var(--radius-2);
+  box-shadow: 0 2px 16px rgb(17 19 24 / 26%);
+}
+
+.view-buttons {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+}
+
+.view-button {
+  min-width: 0;
+  padding: 4px 2px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+}
+
+.view-button:hover {
+  background: var(--canvas);
+  border-color: var(--muted);
+}
+
+.view-button:active,
+.help-button[aria-expanded='true'] {
+  color: var(--primary);
+  background: var(--tint-primary);
+  border-color: var(--primary);
+}
+
+/* At the end of the tilt range: dimmed, but focusable, so its tooltip says why. */
+.view-button[aria-disabled='true'] {
+  color: var(--muted);
+  background: var(--canvas);
+  border-color: var(--canvas);
+  cursor: default;
+}
+
+.view-button.help-button {
+  grid-column: 1 / -1;
+}
+
+.photoreal-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.photoreal-toggle label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.photoreal-toggle label:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+
+.map-switches {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.map-switches .switch {
+  margin: 0;
+}
+
+.map-legend h3,
+.map-legend p {
+  margin: 0;
+}
+
+.map-legend {
+  font-size: var(--text-1);
+}
+
+.map-legend ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-note {
+  color: var(--muted);
+}
+
+.legend-view {
+  font-weight: 600;
+}
+
+.swatch.light {
+  border: 1px solid var(--muted);
+}
+
+.swatch.line {
+  height: 0;
+  border-top: 2px dashed;
+  border-radius: 0;
+}
+
+.swatch.outline {
+  background: transparent;
+  border: 2px solid;
+}
+
+.swatch.bar {
+  height: 5px;
+}
+
+.swatch.dot {
+  border-radius: 50%;
+}
+
+/* ---- How to move the map: right of the panel, over the map ---- */
+
+.help-card {
+  position: absolute;
+  top: 12px;
+  left: 384px;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 400px;
+  max-width: calc(100% - 396px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-2);
+  box-shadow: 0 2px 16px rgb(17 19 24 / 26%);
+}
+
+/* The card takes the focus when it opens, so keys work; it needs no ring of its own. */
+.help-card:focus {
+  outline: none;
+}
+
+.help-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.help-card h2 {
+  margin: 0;
+  font-size: var(--text-3);
+  font-weight: 600;
+}
+
+.help-card h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-2);
+  font-weight: 600;
+}
+
+.help-card strong {
+  font-weight: 600;
+}
+
+.help-card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.help-card li + li {
+  margin-top: var(--space-1);
+}
+
+.help-card .help-buttons {
+  padding: 0;
+  list-style: none;
+}
+
+.help-buttons li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.help-buttons li > span:last-child {
+  margin-left: var(--space-1);
+}
+
+.help-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-1);
+  font-weight: 600;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-1);
+}
+
+.help-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-4);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.help-close:hover {
+  background: var(--canvas);
+  border-color: var(--muted);
+}
+
+/* A narrow window (a tablet): the card stays clear of the map controls. */
+@media (min-width: 761px) and (max-width: 1199px) and (min-height: 501px) {
+  .help-card {
+    max-width: calc(100% - 396px - 82px);
+  }
+}
+
+/* ---- Map loading and errors: centred over the map (right of the panel), or at its foot for tile problems ---- */
+
+.map-notice {
+  position: absolute;
+  top: 45%;
+  left: calc(50% + 186px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  max-width: 460px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-2);
+  box-shadow: 0 1px 8px rgb(17 19 24 / 22%);
+}
+
+.map-notice p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere; /* a long URL in an error must not push the button out of the box */
+}
+
+.map-notice button {
+  flex: none;
+}
+
+.map-notice.bottom {
+  top: auto;
+  /* Above MapLibre's attribution, and Google's line when the photoreal view shows it (--google-line is unset
+     otherwise). */
+  bottom: calc(var(--google-line, 0px) + 34px);
+  left: 384px;
+  transform: none;
+  /* At least 240 px, so a narrow window never squeezes the message into a column of single letters. */
+  max-width: max(240px, min(460px, calc(100% - 396px)));
+  font-size: var(--text-1);
+}
+
+/* The photoreal failure notice sits above the tile notice's place, so both can show. */
+.map-notice.bottom.raised {
+  bottom: calc(var(--google-line, 0px) + 100px);
+}
+
+.map-notice.error {
+  color: var(--ink);
+  background: var(--surface);
+  border-left: 4px solid var(--fail);
+}
+
+.map-notice.warn {
+  border-left: 4px solid var(--warn);
+}
+
+/* ---- The photoreal view ---- */
+
+/* A sky behind the tiles (the base map, background included, is hidden). */
+.map.photoreal-on {
+  background: #dfe6ee;
+}
+
+/*
+ * "Google Maps" and the tiles' data attributions along the foot of the map, right of the panel. The line wraps (one
+ * line at 1280 px wide, up to three at 800 px for a long source list) and never clips: Google requires the
+ * attributions to be visible. GoogleAttribution sets --google-line to its height.
+ */
+.google-attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 384px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: 24px;
+  padding: 4px 8px;
+  font-size: var(--text-1);
+  line-height: 16px;
+  background: rgb(255 255 255 / 90%);
+}
+
+.google-maps {
+  flex: none;
+}
+
+.google-credits {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Google's line takes the foot of the map: MapLibre's attribution moves up above it. */
+.map.photoreal-on .maplibregl-ctrl-bottom-right {
+  bottom: var(--google-line, 24px);
+}
