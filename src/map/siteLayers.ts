@@ -14,7 +14,7 @@ import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
 import { COLOURS, EDGE_COLOURS, PHOTOREAL_COLOURS, PHOTOREAL_EDGE_COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
-import { envelopeEdges } from './envelopeEdges';
+import { envelopeEdges, MAIN_CONTOUR_M } from './envelopeEdges';
 import { buildingsOnPlot } from './hiddenBuildings';
 import { COMPACT_QUERY, SIDE_QUERY } from '../ui/layout';
 
@@ -32,9 +32,12 @@ const EDGE_LAYER: Record<EnvelopeKind, string> = {
   highRise: 'site-envelope-highrise-edge',
 };
 
-/** An envelope's edge pieces: all of them, or without the contour rings. */
-const edgeFilter = (kind: EnvelopeKind, contours: boolean): ExpressionSpecification =>
-  contours ? ['==', ['get', 'kind'], kind] : ['all', ['==', ['get', 'kind'], kind], ['!', ['get', 'contour']]];
+/** An envelope's edge pieces: the real edges (contour 0), with all, the main (every 40 m) or none of the contour rings. */
+const edgeFilter = (kind: EnvelopeKind, contours: 'all' | 'main' | 'none'): ExpressionSpecification => {
+  const ofKind: ExpressionSpecification = ['==', ['get', 'kind'], kind];
+  if (contours === 'all') return ofKind;
+  return ['all', ofKind, ['==', contours === 'main' ? ['%', ['get', 'contour'], MAIN_CONTOUR_M] : ['get', 'contour'], 0]];
+};
 
 /** The base style's places of interest: shops, restaurants, offices. Its stations (poi_transit) are not among them. */
 const PLACE_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20'] as const;
@@ -88,7 +91,7 @@ export interface SiteLayers {
   massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
-  /** The envelopes' contour rings (off by default). */
+  /** The envelopes' contour rings (off by default: only the selected design's envelope then has one every 40 m). */
   setContours(on: boolean): void;
   /** The number on every plot edge (off by default). A road edge always keeps its name label. */
   setEdgeNumbers(on: boolean): void;
@@ -113,7 +116,7 @@ function envelopeFeatures(result: SiteResult | null, edges = false): FC {
       if (!piece.polygon.length) continue;
       features.push({
         type: 'Feature',
-        properties: { kind: env.kind, base: piece.baseM, top: piece.topM, contour: 'contour' in piece && piece.contour },
+        properties: { kind: env.kind, base: piece.baseM, top: piece.topM, contour: 'contourM' in piece ? piece.contourM : 0 },
         geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(piece.polygon, result.site.origin) },
       });
     }
@@ -300,7 +303,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       id: EDGE_LAYER[kind],
       type: 'fill-extrusion',
       source: 'site-envelope-edges',
-      filter: edgeFilter(kind, false),
+      filter: edgeFilter(kind, 'none'),
       paint: {
         'fill-extrusion-color': STANDARD.edge[kind],
         'fill-extrusion-base': ['get', 'base'],
@@ -374,6 +377,13 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   showPlaces();
   /** The envelope the drawn design comes from, or null with no design drawn. */
   let around: EnvelopeKind | null = null;
+  let contours = false;
+  /** The selected design's envelope: the one that keeps its main contour rings. */
+  let selected: EnvelopeKind | null = null;
+  const filterEdges = () => {
+    for (const kind of ['ordinary', 'highRise'] as const)
+      map.setFilter(EDGE_LAYER[kind], edgeFilter(kind, contours ? 'all' : kind === selected ? 'main' : 'none'));
+  };
   const paintEnvelopes = () => {
     for (const kind of ['ordinary', 'highRise'] as const) {
       const id = ENVELOPE_LAYER[kind];
@@ -436,6 +446,11 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       ) {
         // Stale designs (mid-drag on a slow plot) are not drawn: they would stand on the plot's old shape.
         around = designs.update(state.designsStale ? null : state.result, state.selectedDesign);
+        // Not on stale designs (null): a slow drag would filter the rings out and in again.
+        if (around !== null && around !== selected) {
+          selected = around;
+          filterEdges();
+        }
         paintEnvelopes();
       }
       last = state;
@@ -452,7 +467,8 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     },
 
     setContours(on) {
-      for (const kind of ['ordinary', 'highRise'] as const) map.setFilter(EDGE_LAYER[kind], edgeFilter(kind, on));
+      contours = on;
+      filterEdges();
     },
 
     setEdgeNumbers(on) {
