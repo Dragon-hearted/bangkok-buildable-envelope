@@ -9,6 +9,7 @@
 import { expect, test as base, type Page, type Route } from '@playwright/test';
 import { build, preview, type PreviewServer } from 'vite';
 import { corruptTile, EXPECTED_ATTRIBUTION, fixtureDracoTile, fixtureTile, fixtureTileset, SESSION, TILES } from './fixtures/photorealTiles';
+import { closeSection, openSection, TOOL } from './helpers';
 
 // ponytail: declared here because @types/node is not an approved dependency.
 declare const process: { env: Record<string, string | undefined> };
@@ -46,7 +47,7 @@ const test = base.extend<{ allowedConsole: RegExp[]; pageErrors: string[] }>({
   ],
 });
 
-const LIVE = process.env.BASE_URL;
+const LIVE = process.env.BASE_URL && new URL(TOOL, process.env.BASE_URL).href;
 const KEY = 'test-key';
 
 interface Served {
@@ -66,7 +67,7 @@ async function serve(key: string, port: number): Promise<Served> {
     else process.env.VITE_GOOGLE_MAP_TILES_KEY = before;
   }
   const server = await preview({ logLevel: 'warn', build: { outDir }, preview: { port, strictPort: true } });
-  return { url: `http://localhost:${port}/`, server };
+  return { url: `http://localhost:${port}${TOOL}`, server };
 }
 
 let keyed: Served | undefined;
@@ -362,6 +363,7 @@ test.describe('with a key, Google answered by the fixture', () => {
     const before = await site(page).layers();
     expect(await status(page)).toBe('off');
 
+    await openSection(page, 'view');
     await page.getByTestId('photoreal-toggle').check();
     await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
     await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
@@ -404,6 +406,7 @@ test.describe('with a key, Google answered by the fixture', () => {
     await settle(page);
     await page.screenshot({ path: 'e2e/screenshots/s9-on.png' });
 
+    await openSection(page, 'view');
     await page.getByTestId('photoreal-toggle').uncheck();
     expect(await status(page)).toBe('off');
     expect(await canvases(page)).toEqual({ count: 1, deckFirst: false, deckPointerEvents: null });
@@ -431,6 +434,7 @@ test.describe('with a key, Google answered by the fixture', () => {
     await site(page).setPhotoreal(true);
     await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(long);
     await expect(page.getByTestId('photoreal-credits')).toHaveText(long);
+    await openSection(page, 'view'); // the legend shows, so the line can be checked against it
     for (const width of [1280, 800]) {
       await page.setViewportSize({ width, height: 720 });
       await expect
@@ -587,16 +591,23 @@ test.describe('with a key, Google answered by the fixture', () => {
     await site(page).setPhotoreal(true);
     await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
     await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+    // Both envelopes on (the default shows only the selected design's), and the menu closed in both pictures.
+    const switches = ['Show the ordinary envelope', 'Show the high-rise envelope'];
+    await openSection(page, 'view');
+    for (const name of switches) await page.getByRole('checkbox', { name }).check();
+    await closeSection(page, 'view');
     await settle(page);
     const shot = await page.screenshot({ clip: MAP_CLIP });
     await page.screenshot({ path: 'e2e/screenshots/photoreal-massing-A.png' });
     // The same view with both envelopes, and their rims, hidden: the massing's own colour as the map lights it.
-    const switches = ['Show the ordinary envelope', 'Show the high-rise envelope'];
+    await openSection(page, 'view');
     for (const name of switches) await page.getByRole('checkbox', { name }).uncheck();
+    await closeSection(page, 'view');
     const layers = new Map((await site(page).layers()).map((l) => [l.id, l.visibility]));
     for (const id of [...ENVELOPES, 'site-envelope-ordinary-edge', 'site-envelope-highrise-edge']) expect(layers.get(id), id).toBe('none');
     await settle(page);
     const bare = await page.screenshot({ clip: MAP_CLIP });
+    await openSection(page, 'view');
     for (const name of switches) await page.getByRole('checkbox', { name }).check();
     const { massing, hueBare, hueShot } = await massingHue(page, shot, bare);
     console.log(`photoreal design A massing: ${massing} px, median hue ${hueBare.toFixed(1)} bare, ${hueShot.toFixed(1)} through the envelope`);
@@ -675,11 +686,13 @@ test.describe('with a key, Google answered by the fixture', () => {
     await click([560, 300]);
     await click([780, 300]);
     await expect(placed).toHaveText('New plot: 2 corners placed');
+    await openSection(page, 'view');
     await page.getByTestId('photoreal-toggle').check();
     await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
     await expect(placed).toHaveText('New plot: 2 corners placed');
     await click([780, 480]);
     await expect(placed).toHaveText('New plot: 3 corners placed');
+    await openSection(page, 'view');
     await page.getByTestId('photoreal-toggle').uncheck();
     await expect.poll(() => status(page)).toBe('off');
     await expect(placed).toHaveText('New plot: 3 corners placed');
@@ -711,6 +724,7 @@ test.describe('with a key, Google answered by the fixture', () => {
     ];
     for (const { id, check } of presses) {
       const before = await camera();
+      await openSection(page, 'view');
       await page.getByTestId(id).click();
       await settle(page);
       check(await camera(), before);
@@ -789,6 +803,7 @@ test.describe('with a key, Google answered by the fixture', () => {
         await settle(page);
         const before = await site(page).layers();
         const paintBefore = await envelopePaint(page);
+        await openSection(page, 'view');
         await page.getByTestId('photoreal-toggle').check();
         await expect.poll(() => status(page), { timeout: 30_000 }).toBe('failed');
         expect(await envelopePaint(page)).toEqual(paintBefore);

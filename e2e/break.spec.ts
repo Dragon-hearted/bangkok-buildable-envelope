@@ -2,6 +2,8 @@
 // type / rule / floor toggling stays consistent, and loading and failure states are shown. Every test fails on a
 // console error or an uncaught page error (the S5 fixture), except the network failures a test provokes on purpose.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { ringAreaM2 } from '../src/core/geo/projection';
+import { clickDemo, closeSection, openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 
@@ -117,7 +119,7 @@ async function click(page: Page, [x, y]: [number, number]) {
 }
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
 }
@@ -409,9 +411,13 @@ test.describe('a corner drag let go off the map (S8 cycle 3 C1)', () => {
     await expect(page.getByTestId('results-designs-stale')).toHaveCount(0);
     await expect(page.getByTestId('designs-stale')).toHaveCount(0);
     expect(await page.getByTestId('results-card').innerText()).toBe(card);
-    // The card shows the numbers of getResult().
-    await expect(page.getByTestId('results-max-gfa')).toContainText(`${en1(now.maxGfaM2!)} m²`);
-    await expect(page.getByTestId('area-m2')).toContainText(en1(now.plotAreaM2!));
+    // The card shows the numbers of getResult(), computed here from the plot: getResult() rounds to 2 decimals, and
+    // rounding that again to 1 can end 0.1 off (2,273.349 m² to 2,273.35 to 2,273.4). Max floor area: FAR 8.
+    const areaM2 = ringAreaM2(released);
+    expect(now.plotAreaM2!).toBe(Math.round(areaM2 * 100) / 100);
+    expect(now.maxGfaM2!).toBe(Math.round(areaM2 * 8 * 100) / 100);
+    await expect(page.getByTestId('results-max-gfa')).toContainText(`${en1(areaM2 * 8)} m²`);
+    await expect(page.getByTestId('area-m2')).toHaveText(`${en1(areaM2)} m²`);
     for (const id of ['A', 'B'] as const) {
       await expect(page.getByTestId(`results-design-${id}`)).toContainText(`${now.designs![id].floorCount} floor`);
     }
@@ -614,6 +620,7 @@ test.describe('roads', () => {
   test('a comma is a decimal point in the road width: "1,5" is 1.5 m, "12,5" is 12.5 m (S8 W5)', async ({ page }) => {
     await open(page);
     await setPlot(page, SUKHUMVIT_PLOT);
+    await openSection(page, 'road');
     await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
     const width = page.getByLabel('Edge 1 road width in metres');
     const source = page.getByTestId('road-source-0');
@@ -649,6 +656,7 @@ test.describe('roads', () => {
   test('a road width that is zero, negative, not a number or absurdly large is not used, with a clear message', async ({ page }) => {
     await open(page);
     await setPlot(page, SUKHUMVIT_PLOT);
+    await openSection(page, 'road');
     await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
     const width = page.getByLabel('Edge 1 road width in metres');
     const source = page.getByTestId('road-source-0');
@@ -721,17 +729,40 @@ test.describe('demo plots', () => {
           expect(r.designs!.A.failing).toEqual([]);
           await expect.poll(async () => (await site(page).massing()).length).toBe(r.designs!.A.floorCount);
 
-          // Key numbers: in the results card, all inside the viewport without scrolling.
-          for (const id of ['results-max-gfa', 'results-ordinary', 'results-highrise', 'results-design-A', 'results-design-B']) {
+          // Key numbers: in the results card, all inside the viewport without scrolling, with every section closed.
+          await expect(page.locator('[data-testid^="open-"][aria-expanded="true"]')).toHaveCount(0);
+          for (const id of ['results-max-gfa', 'results-design-A', 'results-design-B']) {
             const box = (await page.getByTestId(id).boundingBox())!;
             expect(box.y + box.height, id).toBeLessThanOrEqual(viewport.height);
             expect(box.x + box.width, id).toBeLessThanOrEqual(viewport.width);
             await expect(page.getByTestId(id)).toBeInViewport();
           }
-          // The results card and the legend do not overlap.
+          // Both envelopes are in Rules and allowed space: a scroll of the panel away, not clipped, with a height or a reason.
+          await openSection(page, 'rules');
+          const panel = (await page.locator('.panel').boundingBox())!;
+          for (const id of ['results-ordinary', 'results-highrise']) {
+            const line = page.getByTestId(id);
+            await line.scrollIntoViewIfNeeded();
+            await expect(line).toBeInViewport({ ratio: 1 });
+            await expect(line).toHaveText(/^(up to \d[\d,.]* m|none: .+)/);
+            const box = (await line.boundingBox())!;
+            expect(box.x, id).toBeGreaterThanOrEqual(panel.x);
+            expect(box.x + box.width, id).toBeLessThanOrEqual(panel.x + panel.width);
+            expect(await line.evaluate((e) => e.scrollWidth - e.clientWidth), `${id} is not clipped`).toBeLessThanOrEqual(0);
+          }
+          await closeSection(page, 'rules');
+          // The results card and the legend do not overlap, and all of the legend can be brought into view.
+          await openSection(page, 'view');
           const card = (await page.getByTestId('results-card').boundingBox())!;
           const legend = (await page.getByTestId('legend').boundingBox())!;
-          expect(card.y + card.height).toBeLessThan(legend.y);
+          const apart =
+            card.x + card.width <= legend.x || legend.x + legend.width <= card.x || card.y + card.height <= legend.y || legend.y + legend.height <= card.y;
+          expect(apart, `results card ${JSON.stringify(card)}, legend ${JSON.stringify(legend)}`).toBe(true);
+          for (const entry of await page.getByTestId('legend').locator('li').all()) {
+            await entry.scrollIntoViewIfNeeded();
+            await expect(entry).toBeInViewport({ ratio: 1 });
+          }
+          await closeSection(page, 'view');
 
           await settle(page);
           const suffix = viewport.width === 1280 ? '' : `-${viewport.width}`;
@@ -749,6 +780,7 @@ test.describe('demo plots', () => {
 
     // Every rule off, then a demo: all back on, and the narrow soi gets no high-rise.
     await expect(page.getByTestId('results-card')).toBeVisible();
+    await openSection(page, 'rules');
     const switches = page.getByRole('checkbox', { name: /^Preview without:/ });
     await expect(switches.first()).toBeVisible();
     const n = await switches.count();
@@ -756,7 +788,7 @@ test.describe('demo plots', () => {
     for (let i = 0; i < n; i++) await switches.nth(i).click();
     await expect(preview).toHaveText(new RegExp(`^Preview: ${n} rules off\\.`));
     await expect(preview).toBeInViewport();
-    await page.getByTestId('demo-soi').click();
+    await clickDemo(page, 'soi');
     expect((await site(page).getResult()).disabledRules).toEqual([]);
     await expect(preview).toHaveCount(0);
     for (let i = 0; i < n; i++) await expect(switches.nth(i)).not.toBeChecked();
@@ -777,6 +809,7 @@ test.describe('demo plots', () => {
     await expect(page.getByTestId('results-design-B')).toContainText('1 check fails');
     await expect(page.getByTestId('results-design-A')).toContainText('all checks pass');
     // 20 floors more on A takes it far past its 23 m envelope: several checks fail, and the card counts them.
+    await openSection(page, 'design-A');
     const more = page.getByRole('button', { name: 'Design A: one floor more' });
     for (let i = 0; i < 20; i++) await more.click();
     const failing = (await site(page).getResult()).designs!.A.failing.length;
@@ -788,13 +821,14 @@ test.describe('demo plots', () => {
   test('loading one demo after another, and drawing after a demo, leaves no stale road edge or floor count', async ({ page }) => {
     await open(page);
     for (const demo of [...DEMOS, ...DEMOS]) {
-      await page.getByTestId(`demo-${demo.id}`).click();
+      await clickDemo(page, demo.id);
       await expect(page.getByTestId('vertex-count')).toHaveText(String(demo.corners));
       const r = await site(page).getResult();
       expect(r.roadEdges.map((e) => e.roadName)).toEqual(demo.roads);
     }
+    await openSection(page, 'design-A');
     await page.getByRole('button', { name: 'Design A: one floor more' }).click();
-    await page.getByTestId('demo-soi').click();
+    await clickDemo(page, 'soi');
     await expect(page.getByRole('button', { name: 'Design A: reset floors' })).toHaveCount(0);
     // S11: Draw plot keeps the demo until a new plot is accepted; the new plot then starts clean.
     await page.getByRole('button', { name: 'Draw plot' }).click();
@@ -812,6 +846,7 @@ test('rapid type, rule, mode and floor toggling stays consistent', async ({ page
   await page.getByTestId('demo-corner').click();
   await expect(page.getByTestId('results-card')).toBeVisible();
   const start = await site(page).getResult();
+  for (const id of ['road', 'design-A', 'rules'] as const) await openSection(page, id);
 
   // Type: 30 clicks as fast as Playwright can.
   const types = ['Condo', 'Office', 'Hotel'] as const;
@@ -853,6 +888,7 @@ test('rapid type, rule, mode and floor toggling stays consistent', async ({ page
 
 test('legend and attribution are on screen', async ({ page }) => {
   await open(page);
+  await openSection(page, 'view'); // one click (approval A4): the legend is in the View menu
   const legend = page.getByTestId('legend');
   await expect(legend).toBeVisible();
   for (const key of ['ordinary', 'highrise', 'massing', 'beyond', 'real', 'estimated', 'plot', 'road', 'zone', 'stations']) {
@@ -878,7 +914,7 @@ test.describe('loading and failure states', () => {
       await new Promise((r) => setTimeout(r, 2500));
       await route.continue();
     });
-    await page.goto('/');
+    await page.goto(TOOL);
     await expect(page.getByTestId('data-loading')).toBeVisible();
     await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('data-error')).toHaveCount(0);
@@ -886,7 +922,7 @@ test.describe('loading and failure states', () => {
 
   test('site data fails: an error with what it turns off, and the tool still works with typed widths', async ({ page }) => {
     await page.route('**/data/buildings.geojson', (route) => route.fulfill({ status: 500, body: 'server error' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
     const error = page.getByTestId('data-error');
     await expect(error).toBeVisible();
@@ -897,6 +933,7 @@ test.describe('loading and failure states', () => {
     await page.getByTestId('demo-sukhumvit').click();
     await expect(page.getByTestId('results-scope')).toHaveAttribute('data-status', 'unchecked');
     await expect(page.getByTestId('road-source-0')).toContainText('Missing');
+    await openSection(page, 'road');
     await page.getByLabel('Edge 1 road width in metres').fill('20');
     await expect(page.getByTestId('results-highrise')).toContainText('up to');
     expect((await site(page).getResult()).computeError).toBeNull();
@@ -906,13 +943,13 @@ test.describe('loading and failure states', () => {
 
   test('site data that is not GeoJSON: the same error, naming the file', async ({ page }) => {
     await page.route('**/data/zone-y10-7.geojson', (route) => route.fulfill({ status: 200, body: '{"not": "geojson"}' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     await expect(page.getByTestId('data-error')).toContainText('zone-y10-7.geojson is not a GeoJSON FeatureCollection');
   });
 
   test('base map tiles fail: a notice says the results are not affected', async ({ page }) => {
     await page.route('**/*.pbf', (route) => route.abort('failed'));
-    await page.goto('/');
+    await page.goto(TOOL);
     await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
     const notice = page.getByTestId('map-tiles');
     await expect(notice).toBeVisible();
@@ -920,6 +957,7 @@ test.describe('loading and failure states', () => {
     await page.getByTestId('demo-corner').click();
     await expect(page.getByTestId('results-highrise')).toContainText('up to');
     // The notice and its button sit clear of the sidebar and the legend, the button inside the notice.
+    await openSection(page, 'view');
     const box = (await notice.boundingBox())!;
     const button = (await notice.getByRole('button', { name: 'Dismiss' }).boundingBox())!;
     const legend = (await page.getByTestId('legend').boundingBox())!;
@@ -939,7 +977,7 @@ test.describe('loading and failure states', () => {
 
   test('the map style fails: an error with a Reload button, no crash', async ({ page }) => {
     await page.route('**/styles/liberty*', (route) => route.fulfill({ status: 503, body: 'unavailable' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     const failed = page.getByTestId('map-failed');
     await expect(failed).toBeVisible({ timeout: 30_000 });
     // Plain words on screen; the raw error only in the tooltip (S8 W6).

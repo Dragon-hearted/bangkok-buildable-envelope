@@ -1,13 +1,10 @@
-// The view buttons (S12), under MapLibre's zoom and compass buttons: tilt, rotate, top and 3D view, back to the
+// The view buttons (S12), in the View menu: tilt, rotate, top and 3D view, back to the
 // plot, and the How to move the map card. The candidate asked how to move up and down and change the view angle.
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
-import { createPortal } from 'react-dom';
 import type { LonLat } from '../core/geo/projection';
 import { ROTATE_STEP, TILT_STEP, type ViewControl } from '../map/camera';
 
-interface Props {
-  /** MapLibre's control container for them (MapController.viewSlot). */
-  slot: HTMLElement;
+export interface ViewControlsProps {
   view: ViewControl;
   plot: LonLat[] | null;
   helpOpen: boolean;
@@ -57,7 +54,7 @@ function ViewButton({ label, tip, onClick, children, atLimit = false, className,
   );
 }
 
-export default function ViewControls({ slot, view, plot, helpOpen, onHelp, helpRef }: Props) {
+export default function ViewControls({ view, plot, helpOpen, onHelp, helpRef }: ViewControlsProps) {
   // The pitch after each move, so the tilt buttons show when they are at the end of the range.
   const [pitch, setPitch] = useState(() => view.camera().pitch);
   useEffect(() => view.onMoveEnd(() => setPitch(view.camera().pitch)), [view]);
@@ -65,8 +62,8 @@ export default function ViewControls({ slot, view, plot, helpOpen, onHelp, helpR
   const steepest = pitch >= maxPitch - 0.01;
   const flattest = pitch <= minPitch + 0.01;
 
-  return createPortal(
-    <div className="maplibregl-ctrl-group view-controls" role="group" aria-label="View">
+  return (
+    <div className="view-buttons" role="group" aria-label="View">
       <ViewButton
         label="Tilt up"
         tip={steepest ? `Tilt up: already at the most tilt (${maxPitch}°)` : `Tilt up ${TILT_STEP}°, towards the horizon (Shift+↑)`}
@@ -119,7 +116,6 @@ export default function ViewControls({ slot, view, plot, helpOpen, onHelp, helpR
       >
         Help
       </button>
-    </div>,
-    slot,
+    </div>
   );
 }

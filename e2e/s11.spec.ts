@@ -3,6 +3,7 @@
 // error (the fixture of e2e/break.spec.ts). The photoreal toggle while drawing is in e2e/photoreal.spec.ts, which
 // runs its own build with a test key.
 import { expect, test as base, type Page } from '@playwright/test';
+import { clickDemo, openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 type XY = [number, number];
@@ -73,7 +74,7 @@ const SPIRAL: XY[] = [[560, 290], [780, 290], [780, 510], [590, 510], [590, 350]
 const CROSSING: XY = [660, 220];
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
   // The first load done (base map tiles, the site data on the map) before a test points at the map: the browser hands
@@ -379,8 +380,14 @@ test.describe('while drawing (criteria 2, 3, 9, 10)', () => {
       const points = (await site(page).getDrawing())!.points!;
       return points.every((p) => corners.some((c) => c[0] === p[0] && c[1] === p[1]));
     };
-    for (const [x, y] of [[200, 400], [1050, 150], [1100, 620]] as XY[]) {
-      // Over the sidebar, the results card and the legend.
+    // Over the sidebar, the results card and the legend (in the View menu), wherever they are.
+    await openSection(page, 'view');
+    const centre = async (testId: string): Promise<XY> => {
+      await page.getByTestId(testId).scrollIntoViewIfNeeded();
+      const box = (await page.getByTestId(testId).boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    for (const [x, y] of [[200, 400] as XY, await centre('results-card'), await centre('legend')]) {
       await page.mouse.move(700, 420, { steps: 3 });
       expect(await onCorners(), 'the preview follows the pointer on the map').toBe(false);
       await page.mouse.move(x, y, { steps: 8 });
@@ -406,13 +413,16 @@ test.describe('while drawing (criteria 2, 3, 9, 10)', () => {
     await setPlot(page, SUKHUMVIT_PLOT);
     await site(page).setRoadEdge(0);
     await page.getByRole('radio', { name: 'Office' }).check();
+    await openSection(page, 'road');
     await page.getByRole('radio', { name: 'Mark roads' }).check();
     const before = await inputs(page);
 
     await drawCorners(page, SQUARE.slice(0, 2));
     await expect(page.getByRole('radio', { name: 'Mark roads' })).toBeDisabled();
     await expect(page.getByRole('radio', { name: 'Edit corners' })).toBeChecked();
+    await openSection(page, 'view');
     for (const name of ['Show the ordinary envelope', 'Show the high-rise envelope']) {
+      await page.getByRole('checkbox', { name }).check(); // only the selected design's is on by default
       await page.getByRole('checkbox', { name }).uncheck();
       await page.getByRole('checkbox', { name }).check();
     }
@@ -420,7 +430,7 @@ test.describe('while drawing (criteria 2, 3, 9, 10)', () => {
     await click(page, SQUARE[2]);
     await expect(placed(page)).toHaveText(placedText(3));
 
-    await page.getByTestId('demo-corner').click();
+    await clickDemo(page, 'corner');
     await expect(page.getByTestId('drawing')).toHaveCount(0);
     await expect(page.getByTestId('vertex-count')).toHaveText('4');
     await expect(page.getByRole('radio', { name: 'Hotel' })).toBeChecked();
@@ -462,6 +472,7 @@ test.describe('undo and redo of the inputs (criteria 4, 5, 6)', () => {
     await page.mouse.click(added[0], added[1], { button: 'right' });
     await expect(page.getByTestId('vertex-count')).toHaveText('4');
     history.push(await site(page).getPlot());
+    await openSection(page, 'more');
     await button(page, 'Clear plot').click();
     await expect(page.getByTestId('area-m2')).toHaveCount(0);
     history.push(null);
@@ -488,6 +499,7 @@ test.describe('undo and redo of the inputs (criteria 4, 5, 6)', () => {
     await open(page);
     await setPlot(page, SUKHUMVIT_PLOT);
     const start = await inputs(page);
+    for (const id of ['road', 'design-A', 'rules'] as const) await openSection(page, id);
 
     await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
     const marked = await inputs(page);
@@ -549,6 +561,7 @@ test.describe('undo and redo of the inputs (criteria 4, 5, 6)', () => {
   test('leaving a road field ends its undo step: a later edit of the same field is undone on its own (S11 W3)', async ({ page }) => {
     await open(page);
     await setPlot(page, SUKHUMVIT_PLOT);
+    await openSection(page, 'road');
     await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
     const name = page.getByRole('textbox', { name: 'Edge 1 road name' });
     const estimated = await name.inputValue();
@@ -565,6 +578,7 @@ test.describe('undo and redo of the inputs (criteria 4, 5, 6)', () => {
     await open(page);
     await setPlot(page, SUKHUMVIT_PLOT);
     await site(page).setRoadEdge(0, { roadName: 'Sukhumvit' });
+    await openSection(page, 'road');
     await drawCorners(page, SQUARE.slice(0, 3));
     const name = page.getByRole('textbox', { name: 'Edge 1 road name' });
     await name.focus();

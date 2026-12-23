@@ -16,7 +16,7 @@ const switchable = (id: RuleId) => Boolean((RULES[id] as RuleDef).switchable);
 export default function RulesPanel({ rules, disabledRules, onToggle }: Props) {
   return (
     <section>
-      <h2>Rules</h2>
+      <h3>Rules</h3>
       <p className="hint">Switch a rule off to preview the envelope without it. The preview is not a legal option.</p>
       <ul className="rules">
         {rules.map((r) => (

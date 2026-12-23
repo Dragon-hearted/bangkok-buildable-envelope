@@ -1,11 +1,17 @@
+// Step 1, the plot: draw it, its area and zone, undo and redo. Demo plots and the rest are one click away in More.
 import type { MouseEvent } from 'react';
 import { ringAreaM2, type LonLat } from '../core/geo/projection';
 import { formatThaiArea } from '../core/geo/units';
+import type { ZoneStatus } from '../core/types';
 import { DEMO_PLOTS, type DemoId } from '../state/demoPlots';
 import { MAX_CORNERS } from '../state/plotCheck';
 import type { DrawingState } from '../state/store';
+import { DisclosureButton, DisclosureRegion, useSection } from './Disclosure';
 import { area } from './format';
+import { Scope } from './ResultsCard';
 import type { DrawControls } from './Sidebar';
+import { StepHeading } from './StepHeading';
+import ZoneBanner from './ZoneBanner';
 
 interface Props {
   plot: LonLat[] | null;
@@ -17,6 +23,11 @@ interface Props {
   drawing: DrawingState | null;
   canUndo: boolean;
   canRedo: boolean;
+  zone: ZoneStatus | null;
+  /** The site data failed, so the zone was never checked. */
+  zoneUnchecked: boolean;
+  /** The phone layout: the zone is over the map, and Clear plot stays in sight. */
+  compact: boolean;
   draw: DrawControls;
   onDemo(id: DemoId): void;
   onUndo(): void;
@@ -28,18 +39,20 @@ function hint(plot: LonLat[] | null, roadMode: boolean, drawing: boolean): strin
   // S11: the keys are named here, as there is no menu to find them in.
   if (drawing)
     return 'Click each corner on the map (tap on a touch screen). To close the plot, press Enter or Finish plot, or click the first corner. Backspace undoes a corner; Escape cancels.';
-  if (!plot) return 'Press Draw plot, click each corner on the map, then click the first corner again to close. Or load a demo plot.';
+  if (!plot) return 'Press Draw plot, then click each corner on the map.';
   // S5 W8: in Mark roads mode corners cannot be dragged, so the hint must not say they can.
-  if (roadMode) return 'Corner editing is paused while Mark roads is on. Choose Edit corners under Road edges to reshape the plot.';
+  if (roadMode) return 'Corner editing is paused while Mark roads is on. Choose Edit corners under Edit road to reshape the plot.';
   // S8 C1: at the cap the midpoint handles are gone, so say why.
   if (plot.length >= MAX_CORNERS)
     return `Drag a corner, or right-click one to remove it. The plot has ${MAX_CORNERS} corners, the most the tool takes, so edge midpoints add no more.`;
-  return 'Drag a corner, or an edge midpoint to add a corner. Right-click a corner to remove it.';
+  return 'Drag a corner to reshape the plot.';
 }
 
 const corners = (n: number) => `${n} corner${n === 1 ? '' : 's'}`;
 
-export default function PlotPanel({ plot, error, ready, roadMode, drawing, canUndo, canRedo, draw, onDemo, onUndo, onRedo, onClear }: Props) {
+export default function PlotPanel(props: Props) {
+  const { plot, error, ready, roadMode, drawing, canUndo, canRedo, zone, zoneUnchecked, compact, draw } = props;
+  const more = useSection('more');
   const m2 = plot ? ringAreaM2(plot) : 0;
   /**
    * A click or tap on a drawing button gives the focus back to the map, so Enter then closes the plot instead of
@@ -50,93 +63,126 @@ export default function PlotPanel({ plot, error, ready, roadMode, drawing, canUn
     if (e.detail > 0) draw.focusMap();
   };
 
+  const hintLine = (
+    <p className="hint" data-testid="plot-hint">
+      {hint(plot, roadMode, drawing !== null)}
+    </p>
+  );
+  const clear = (
+    <button type="button" onClick={props.onClear} title="Remove the plot and its road edges (Undo brings them back)">
+      Clear plot
+    </button>
+  );
+  const demos = (
+    <div className="demos" role="group" aria-label="Demo plots">
+      <span className="demos-label">{plot ? 'Open a demo plot' : 'Or open a demo plot'}</span>
+      {DEMO_PLOTS.map((d) => (
+        <button
+          key={d.id}
+          type="button"
+          className="demo"
+          title={d.about}
+          aria-label={`Demo plot: ${d.label}`}
+          data-testid={`demo-${d.id}`}
+          disabled={!ready}
+          onClick={() => props.onDemo(d.id)}
+        >
+          {d.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <section className="plot-panel">
-      <h2>Plot</h2>
-      <div className="plot-actions">
-        <div className="plot-buttons main-buttons">
-          <button type="button" onClick={draw.start} disabled={!ready}>
-            Draw plot
-          </button>
-          {plot && !drawing && (
-            <button type="button" onClick={onClear} title="Remove the plot and its road edges (Undo brings them back)">
-              Clear plot
-            </button>
-          )}
-          {/* While drawing, undo means undo corner: these act on the inputs only. */}
-          <span className="history" role="group" aria-label="Undo and redo">
-            <button type="button" onClick={onUndo} disabled={!canUndo || drawing !== null} title="Undo the last change (Ctrl+Z or ⌘Z)">
-              Undo
-            </button>
-            <button type="button" onClick={onRedo} disabled={!canRedo || drawing !== null} title="Redo (Ctrl+Shift+Z, ⌘⇧Z or Ctrl+Y)">
-              Redo
-            </button>
-          </span>
-        </div>
-        {drawing && (
-          <div className="drawing" role="group" aria-label="New plot" data-testid="drawing">
-            <p className="drawing-count" data-testid="drawing-corners">
-              New plot: {corners(drawing.corners)} placed
-            </p>
-            <div className="plot-buttons">
-              <button type="button" onClick={thenMap(draw.undoCorner)} disabled={drawing.corners === 0} title="Backspace or Ctrl+Z">
-                Undo corner
-              </button>
-              <button
-                type="button"
-                onClick={thenMap(draw.finish)}
-                disabled={drawing.corners < 3}
-                aria-describedby={drawing.corners < 3 ? 'finish-why' : undefined}
-                title="Enter"
-              >
-                Finish plot
-              </button>
-              <button type="button" onClick={thenMap(draw.cancel)} title={plot ? 'Escape: keep the plot from before' : 'Escape'}>
-                Cancel
-              </button>
-            </div>
-            {drawing.corners < 3 && (
-              <p className="muted drawing-why" id="finish-why" data-testid="finish-why">
-                Add at least 3 corners
-              </p>
-            )}
-          </div>
-        )}
-        <div className="demos" role="group" aria-label="Demo plots">
-          <span className="demos-label">Or load a demo plot:</span>
-          {DEMO_PLOTS.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className="demo"
-              title={d.about}
-              aria-label={`Demo plot: ${d.label}`}
-              data-testid={`demo-${d.id}`}
-              disabled={!ready}
-              onClick={() => onDemo(d.id)}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="hint" data-testid="plot-hint">
-        {hint(plot, roadMode, drawing !== null)}
-      </p>
+    <section className="step plot-panel">
+      {plot || drawing ? <StepHeading n={1}>Plot</StepHeading> : <h2 className="question">What can you build on this plot?</h2>}
       {plot && (
-        <dl>
-          <dt>Area</dt>
-          <dd data-testid="area-m2">{area(m2)}</dd>
-          <dt>Thai units</dt>
-          <dd data-testid="area-thai">{formatThaiArea(m2)}</dd>
-          <dt>Corners</dt>
-          <dd data-testid="vertex-count">{plot.length}</dd>
-        </dl>
+        <div className="plot-facts">
+          <p className="plot-stats">
+            <span data-testid="area-m2">{area(m2)}</span> ·{' '}
+            <span>
+              <span data-testid="vertex-count">{plot.length}</span> corners
+            </span>
+          </p>
+          {!compact && <ZoneBanner zone={zone} />}
+        </div>
+      )}
+      {plot && !compact && <Scope zone={zone} zoneUnchecked={zoneUnchecked} />}
+      {!drawing && hintLine}
+      {drawing && (
+        <div className="drawing plot-actions" role="group" aria-label="New plot" data-testid="drawing">
+          <p className="drawing-count" data-testid="drawing-corners">
+            New plot: {corners(drawing.corners)} placed
+          </p>
+          {hintLine}
+          <div className="plot-buttons">
+            <button
+              type="button"
+              className="primary"
+              onClick={thenMap(draw.finish)}
+              disabled={drawing.corners < 3}
+              aria-describedby={drawing.corners < 3 ? 'finish-why' : undefined}
+              title="Enter"
+            >
+              Finish plot
+            </button>
+            <button type="button" onClick={thenMap(draw.undoCorner)} disabled={drawing.corners === 0} title="Backspace or Ctrl+Z">
+              Undo corner
+            </button>
+            <button type="button" onClick={thenMap(draw.cancel)} title={plot ? 'Escape: keep the plot from before' : 'Escape'}>
+              Cancel
+            </button>
+          </div>
+          {drawing.corners < 3 && (
+            <p className="muted drawing-why" id="finish-why" data-testid="finish-why">
+              Add at least 3 corners
+            </p>
+          )}
+        </div>
       )}
       {error && (
         <p className="error" role="alert" data-testid="plot-error">
           {error}
         </p>
+      )}
+      <div className="plot-actions">
+        <div className="plot-buttons main-buttons">
+          <button type="button" className={plot || drawing ? undefined : 'primary'} onClick={draw.start} disabled={!ready}>
+            Draw plot
+          </button>
+          {plot && !drawing && compact && clear}
+          {/* While drawing, undo means undo corner: these act on the inputs only. */}
+          <span className="history" role="group" aria-label="Undo and redo">
+            <button type="button" onClick={props.onUndo} disabled={!canUndo || drawing !== null} title="Undo the last change (Ctrl+Z or ⌘Z)">
+              Undo
+            </button>
+            <button type="button" onClick={props.onRedo} disabled={!canRedo || drawing !== null} title="Redo (Ctrl+Shift+Z, ⌘⇧Z or Ctrl+Y)">
+              Redo
+            </button>
+          </span>
+          {plot && (
+            <DisclosureButton section={more} title="Clear plot, demo plots, Thai units">
+              More
+            </DisclosureButton>
+          )}
+        </div>
+        {!plot && demos}
+      </div>
+      {plot && (
+        <DisclosureRegion section={more} className="more">
+          {!drawing && !compact && <div className="plot-buttons">{clear}</div>}
+          {demos}
+          <dl>
+            <dt>Thai units</dt>
+            <dd data-testid="area-thai">{formatThaiArea(m2)}</dd>
+          </dl>
+          {plot.length < MAX_CORNERS && (
+            <p className="hint">Drag the middle of an edge to add a corner. Right-click a corner to remove it.</p>
+          )}
+        </DisclosureRegion>
+      )}
+      {!plot && !drawing && (
+        <p className="hint scope-note">Covers zone ย.10-7 (Asok / Phrom Phong) only. A concept tool, not a permit check.</p>
       )}
     </section>
   );

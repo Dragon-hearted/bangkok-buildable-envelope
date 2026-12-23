@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type Ring = [number, number][];
 
@@ -15,7 +16,7 @@ const toLonLat = ([x, y]: [number, number]): [number, number] => [
 ];
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
 }
 

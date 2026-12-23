@@ -8,6 +8,7 @@
 // (playwright.config.ts) runs this file alone, after the other specs (S11). On its own: --no-deps (else the other specs
 // run first), and PERF_GPU=1 for the laptop GPU.
 import { expect, test, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 // ponytail: declared here because @types/node is not an approved dependency.
 declare const process: { env: Record<string, string | undefined> };
@@ -81,7 +82,7 @@ async function open(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
   return errors;

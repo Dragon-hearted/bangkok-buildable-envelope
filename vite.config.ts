@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  // Two static pages: the landing page at / and the tool at /app/.
+  build: { rolldownOptions: { input: ['index.html', 'app/index.html'] } },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

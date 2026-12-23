@@ -9,13 +9,13 @@ import { createSiteStore, summarize } from './state/store';
 import type { EnvelopeVisibility } from './ui/EnvelopePanel';
 import HelpCard from './ui/HelpCard';
 import { keyAction, pressable, typingIn, type KeyAction } from './ui/keys';
-import { isCompact } from './ui/layout';
-import Legend from './ui/Legend';
+import { useSection } from './ui/Disclosure';
+import { isCompact, useCompact } from './ui/layout';
 import MapNotice, { PhotorealNotice } from './ui/MapNotice';
-import { GoogleAttribution, photorealShown } from './ui/PhotorealToggle';
+import { GoogleAttribution } from './ui/PhotorealToggle';
 import ResultsCard from './ui/ResultsCard';
 import Sidebar, { type DrawControls } from './ui/Sidebar';
-import ViewControls from './ui/ViewControls';
+import ViewMenu from './ui/ViewMenu';
 import ZoneBanner from './ui/ZoneBanner';
 
 /** Before the map is ready: off, or unconfigured without a key. */
@@ -32,7 +32,8 @@ export default function App() {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const [map, setMap] = useState<MapController | null>(null);
   const [mapProblem, setMapProblem] = useState<MapProblem | null>(null);
-  const [show, setShow] = useState<EnvelopeVisibility>({ ordinary: true, highRise: true });
+  const compact = useCompact();
+  const road = useSection('road');
   const photoreal = usePhotoreal(map?.photoreal);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
@@ -60,10 +61,26 @@ export default function App() {
     if (map) setMapProblem((p) => (p?.kind === 'failed' ? { kind: 'tiles', message: p.message } : p));
   }, [map]);
 
-  useEffect(() => {
-    if (!map) return;
-    for (const kind of ['ordinary', 'highRise'] as const) map.layers.setEnvelopeVisible(kind, show[kind]);
-  }, [map, show]);
+  // The map shows the selected design's envelope only. The View menu can show the other or hide both, until another
+  // design is selected or this one becomes the other kind of building.
+  const selected = state.result?.designs.find((d) => d.id === state.selectedDesign);
+  const kind: EnvelopeKind = selected?.highRise ? 'highRise' : 'ordinary';
+  const shownFor = `${state.selectedDesign} ${kind}`;
+  const [override, setOverride] = useState<{ for: string; show: EnvelopeVisibility } | null>(null);
+  if (override && override.for !== shownFor) setOverride(null);
+  const show = override?.show ?? { ordinary: kind === 'ordinary', highRise: kind === 'highRise' };
+  const showEnvelope = (k: EnvelopeKind) => (on: boolean) => setOverride({ for: shownFor, show: { ...show, [k]: on } });
+  useEffect(() => map?.layers.setEnvelopeVisible('ordinary', show.ordinary), [map, show.ordinary]);
+  useEffect(() => map?.layers.setEnvelopeVisible('highRise', show.highRise), [map, show.highRise]);
+
+  // Quiet until asked for. The edge chips name edges by number, so the numbers show while roads are edited.
+  const [contours, setContours] = useState(false);
+  const [edgeNumbers, setEdgeNumbers] = useState(false);
+  const [places, setPlaces] = useState(false);
+  const numbersShown = edgeNumbers || state.roadMode || road.open;
+  useEffect(() => map?.layers.setContours(contours), [map, contours]);
+  useEffect(() => map?.layers.setEdgeNumbers(numbersShown), [map, numbersShown]);
+  useEffect(() => map?.layers.setPlaces(places), [map, places]);
 
   /**
    * A plot set from outside (a demo, the test hook): through terra-draw, so it is editable, then the camera. It
@@ -97,6 +114,17 @@ export default function App() {
     },
     [placePlot, store],
   );
+
+  // A demo link, /app/?demo=<id>: the same as the demo's button, once, when the map is ready and the site data (the
+  // road widths) has loaded or failed. Taken from the ref first, so Clear, undo or a second effect never reruns it.
+  const demoLink = useRef(new URLSearchParams(window.location.search).get('demo'));
+  const dataSettled = state.data !== null || state.dataError !== null;
+  useEffect(() => {
+    const id = demoLink.current;
+    if (!map || !dataSettled || id === null) return;
+    demoLink.current = null;
+    loadDemo(id as DemoId); // an unknown id is ignored there
+  }, [map, dataSettled, loadDemo]);
 
   const drawControls = useMemo<DrawControls>(
     () => ({
@@ -187,28 +215,28 @@ export default function App() {
     };
   }, [map, store, placePlot, loadDemo]);
 
-  const onShow = useCallback((kind: EnvelopeKind, visible: boolean) => setShow((s) => ({ ...s, [kind]: visible })), []);
-
   return (
     <>
       <MapView store={store} onReady={setMap} onProblem={onProblem} />
-      {/* The zone banner, results and legend: where they always were on a desktop; stacked top left on a phone. */}
-      <div className="map-top">
-        {state.plot && <ZoneBanner zone={state.zone} />}
-        {state.plot && state.result && (
-          <ResultsCard
-            result={state.result}
-            type={state.type}
-            zone={state.zone}
-            zoneUnchecked={state.dataError !== null}
-            missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
-            designsStale={state.designsStale}
-            selected={state.selectedDesign}
-            onSelect={store.selectDesign}
-          />
-        )}
-        <Legend photoreal={photorealShown(photoreal)} />
-      </div>
+      {/* On a phone the zone and the result stack over the map, top left; on a desktop they are in the panel. */}
+      {compact && state.plot && (
+        <div className="map-top">
+          <ZoneBanner zone={state.zone} />
+          {state.result && (
+            <ResultsCard
+              result={state.result}
+              type={state.type}
+              zone={state.zone}
+              zoneUnchecked={state.dataError !== null}
+              missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
+              designsStale={state.designsStale}
+              selected={state.selectedDesign}
+              onSelect={store.selectDesign}
+              onRulesOn={() => store.setDisabledRules([])}
+            />
+          )}
+        </div>
+      )}
       <MapNotice
         ready={map !== null}
         problem={mapProblem?.kind === 'tiles' && tilesDismissed ? null : mapProblem}
@@ -219,27 +247,31 @@ export default function App() {
         <PhotorealNotice reason={photoreal.failure} onDismiss={() => map?.photoreal.set(false)} />
       )}
       {map && (
-        <ViewControls
+        <ViewMenu
           slot={map.viewSlot}
           view={map.view}
           plot={state.plot}
           helpOpen={helpOpen}
           onHelp={() => setHelpOpen((open) => !open)}
           helpRef={helpButton}
+          photoreal={photoreal}
+          onPhotoreal={(on) => map.photoreal.set(on)}
+          switches={[
+            { label: 'Show the ordinary envelope', on: show.ordinary, set: showEnvelope('ordinary') },
+            { label: 'Show the high-rise envelope', on: show.highRise, set: showEnvelope('highRise') },
+            { label: 'Show height contours', on: contours, set: setContours },
+            {
+              label: 'Show edge numbers',
+              on: numbersShown,
+              set: setEdgeNumbers,
+              locked: state.roadMode || road.open ? 'On while Edit road is open' : undefined,
+            },
+            { label: 'Show shops and places', on: places, set: setPlaces },
+          ]}
         />
       )}
       {helpOpen && <HelpCard onClose={closeHelp} />}
-      <Sidebar
-        state={state}
-        store={store}
-        ready={map !== null}
-        draw={drawControls}
-        onDemo={loadDemo}
-        show={show}
-        onShow={onShow}
-        photoreal={photoreal}
-        onPhotoreal={(on) => map?.photoreal.set(on)}
-      />
+      <Sidebar state={state} store={store} ready={map !== null} draw={drawControls} onDemo={loadDemo} road={road} />
     </>
   );
 }
