@@ -1,0 +1,65 @@
+/* Design tokens, shared by the tool and the landing page. The fonts are latin subsets in public/fonts: Thai and ≥ come
+   from the fallbacks at the end of each stack. */
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2');
+}
+
+/* The landing headline only. */
+@font-face {
+  font-family: 'Archivo Black';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/archivo-black-400.woff2') format('woff2');
+}
+
+:root {
+  --canvas: #f4f6f8;
+  --ink: #111318;
+  --rule: #c7ccd6;
+  --surface: #ffffff;
+  --primary: #0b5fff;
+  --muted: #565d6b;
+  --pass: #1b7a36;
+  --fail: #c81e1e;
+  --warn: #8a4b00;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-1: 2px;
+  --radius-2: 6px;
+  --radius-3: 12px;
+
+  --text-1: 12px;
+  --text-2: 14px;
+  --text-3: 16px;
+  --text-4: 20px;
+  --text-5: 28px;
+
+  --font-sans: Inter, 'Noto Sans Thai', 'Leelawadee UI', Thonburi, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, system-ui, sans-serif;
+  --font-display: 'Archivo Black', 'Noto Sans Thai', 'Leelawadee UI', Thonburi, system-ui, sans-serif;
+}

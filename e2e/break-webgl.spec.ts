@@ -1,6 +1,7 @@
 // S8 "try to break it": a browser with WebGL switched off gets a clear message, not a blank page or a crash.
 // (Top-level test.use: launch options need their own browser, so this lives in its own file.)
 import { expect, test } from '@playwright/test';
+import { TOOL } from './helpers';
 
 test.use({ launchOptions: { args: ['--disable-webgl', '--disable-3d-apis'] } });
 
@@ -16,7 +17,7 @@ test('no WebGL: the map says it did not load and why, the sidebar still renders'
     if (m.type() === 'error' && !EXPECTED.test(m.text())) errors.push(`console: ${m.text()}`);
   });
   page.on('pageerror', (e) => errors.push(`page: ${e.message}`));
-  await page.goto('/');
+  await page.goto(TOOL);
   const failed = page.getByTestId('map-failed');
   await expect(failed).toBeVisible({ timeout: 30_000 });
   // Plain words on screen; MapLibre's raw message only in the tooltip (S8 W6).

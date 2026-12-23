@@ -1,0 +1,60 @@
+/* The landing page at /. Minimal: slice 3 rewrites it. */
+@import '../styles/tokens.css';
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 var(--text-3) / 1.5 var(--font-sans);
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+}
+
+h1 {
+  margin: var(--space-4) 0;
+  font: 400 clamp(32px, 7vw, 48px) / 1.1 var(--font-display);
+}
+
+h2 {
+  margin: var(--space-7) 0 var(--space-3);
+  font-size: var(--text-4);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: var(--space-2) 0;
+}
+
+a {
+  color: var(--primary);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.button {
+  display: inline-block;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-2);
+  background: var(--primary);
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.note {
+  color: var(--muted);
+}

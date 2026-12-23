@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type LonLat = [number, number];
 
@@ -122,7 +123,7 @@ const getResult = (page: Page) => hook(page).getResult();
 const toScreen = (page: Page, p: LonLat) => hook(page).toScreen(p);
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
 }
 

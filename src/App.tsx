@@ -98,6 +98,17 @@ export default function App() {
     [placePlot, store],
   );
 
+  // A demo link, /app/?demo=<id>: the same as the demo's button, once, when the map is ready and the site data (the
+  // road widths) has loaded or failed. Taken from the ref first, so Clear, undo or a second effect never reruns it.
+  const demoLink = useRef(new URLSearchParams(window.location.search).get('demo'));
+  const dataSettled = state.data !== null || state.dataError !== null;
+  useEffect(() => {
+    const id = demoLink.current;
+    if (!map || !dataSettled || id === null) return;
+    demoLink.current = null;
+    loadDemo(id as DemoId); // an unknown id is ignored there
+  }, [map, dataSettled, loadDemo]);
+
   const drawControls = useMemo<DrawControls>(
     () => ({
       // Mark roads goes off: map clicks place corners while drawing (S11).

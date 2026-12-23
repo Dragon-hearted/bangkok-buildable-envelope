@@ -3,6 +3,7 @@
 // error (the fixture of e2e/break.spec.ts). The photoreal toggle while drawing is in e2e/photoreal.spec.ts, which
 // runs its own build with a test key.
 import { expect, test as base, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type LonLat = [number, number];
 type XY = [number, number];
@@ -73,7 +74,7 @@ const SPIRAL: XY[] = [[560, 290], [780, 290], [780, 510], [590, 510], [590, 350]
 const CROSSING: XY = [660, 220];
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
   // The first load done (base map tiles, the site data on the map) before a test points at the map: the browser hands

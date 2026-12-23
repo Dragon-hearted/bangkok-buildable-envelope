@@ -4,6 +4,7 @@
 // fails on a console error or an uncaught page error (the fixture of e2e/break.spec.ts). The view buttons with the
 // photoreal view on are in e2e/photoreal.spec.ts, which runs its own build with a test key.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type LonLat = [number, number];
 type XY = [number, number];
@@ -54,7 +55,7 @@ const site = (page: Page) => ({
 });
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
 }

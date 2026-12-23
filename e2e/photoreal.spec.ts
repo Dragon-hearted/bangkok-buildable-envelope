@@ -9,6 +9,7 @@
 import { expect, test as base, type Page, type Route } from '@playwright/test';
 import { build, preview, type PreviewServer } from 'vite';
 import { corruptTile, EXPECTED_ATTRIBUTION, fixtureDracoTile, fixtureTile, fixtureTileset, SESSION, TILES } from './fixtures/photorealTiles';
+import { TOOL } from './helpers';
 
 // ponytail: declared here because @types/node is not an approved dependency.
 declare const process: { env: Record<string, string | undefined> };
@@ -46,7 +47,7 @@ const test = base.extend<{ allowedConsole: RegExp[]; pageErrors: string[] }>({
   ],
 });
 
-const LIVE = process.env.BASE_URL;
+const LIVE = process.env.BASE_URL && new URL(TOOL, process.env.BASE_URL).href;
 const KEY = 'test-key';
 
 interface Served {
@@ -66,7 +67,7 @@ async function serve(key: string, port: number): Promise<Served> {
     else process.env.VITE_GOOGLE_MAP_TILES_KEY = before;
   }
   const server = await preview({ logLevel: 'warn', build: { outDir }, preview: { port, strictPort: true } });
-  return { url: `http://localhost:${port}/`, server };
+  return { url: `http://localhost:${port}${TOOL}`, server };
 }
 
 let keyed: Served | undefined;

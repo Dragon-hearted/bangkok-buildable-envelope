@@ -1,6 +1,7 @@
 // The envelopes' edge rims (footprint and the top of each height step) and design A's massing colour, on the standard
 // map. The photoreal look's own checks are in photoreal.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type Win = {
   __site: {
@@ -30,7 +31,7 @@ async function open(page: Page) {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
   return errors;

@@ -1,4 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type LonLat = [number, number];
 type Id = 'A' | 'B';
@@ -66,7 +67,7 @@ async function expectTableMatchesCard(page: Page, id: Id) {
 test.setTimeout(180_000);
 
 test('design cards, floor stepper, live checklist, floor table and massing', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await page.evaluate((ring) => {
     const w = window as unknown as Win;

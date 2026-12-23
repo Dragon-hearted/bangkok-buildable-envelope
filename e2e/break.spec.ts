@@ -2,6 +2,7 @@
 // type / rule / floor toggling stays consistent, and loading and failure states are shown. Every test fails on a
 // console error or an uncaught page error (the S5 fixture), except the network failures a test provokes on purpose.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { TOOL } from './helpers';
 
 type LonLat = [number, number];
 
@@ -117,7 +118,7 @@ async function click(page: Page, [x, y]: [number, number]) {
 }
 
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto(TOOL);
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
 }
@@ -878,7 +879,7 @@ test.describe('loading and failure states', () => {
       await new Promise((r) => setTimeout(r, 2500));
       await route.continue();
     });
-    await page.goto('/');
+    await page.goto(TOOL);
     await expect(page.getByTestId('data-loading')).toBeVisible();
     await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('data-error')).toHaveCount(0);
@@ -886,7 +887,7 @@ test.describe('loading and failure states', () => {
 
   test('site data fails: an error with what it turns off, and the tool still works with typed widths', async ({ page }) => {
     await page.route('**/data/buildings.geojson', (route) => route.fulfill({ status: 500, body: 'server error' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
     const error = page.getByTestId('data-error');
     await expect(error).toBeVisible();
@@ -906,13 +907,13 @@ test.describe('loading and failure states', () => {
 
   test('site data that is not GeoJSON: the same error, naming the file', async ({ page }) => {
     await page.route('**/data/zone-y10-7.geojson', (route) => route.fulfill({ status: 200, body: '{"not": "geojson"}' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     await expect(page.getByTestId('data-error')).toContainText('zone-y10-7.geojson is not a GeoJSON FeatureCollection');
   });
 
   test('base map tiles fail: a notice says the results are not affected', async ({ page }) => {
     await page.route('**/*.pbf', (route) => route.abort('failed'));
-    await page.goto('/');
+    await page.goto(TOOL);
     await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
     const notice = page.getByTestId('map-tiles');
     await expect(notice).toBeVisible();
@@ -939,7 +940,7 @@ test.describe('loading and failure states', () => {
 
   test('the map style fails: an error with a Reload button, no crash', async ({ page }) => {
     await page.route('**/styles/liberty*', (route) => route.fulfill({ status: 503, body: 'unavailable' }));
-    await page.goto('/');
+    await page.goto(TOOL);
     const failed = page.getByTestId('map-failed');
     await expect(failed).toBeVisible({ timeout: 30_000 });
     // Plain words on screen; the raw error only in the tooltip (S8 W6).

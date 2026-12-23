@@ -81,6 +81,12 @@ export interface SiteLayers {
   massing(): MassingFloor[];
   update(state: SiteState): void;
   setEnvelopeVisible(kind: EnvelopeKind, visible: boolean): void;
+  /** The envelopes' contour rings (off by default). */
+  setContours(on: boolean): void;
+  /** The number on every plot edge (off by default). A road edge always keeps its name label. */
+  setEdgeNumbers(on: boolean): void;
+  /** The base map's places of interest (off by default). Stations stay. */
+  setPlaces(on: boolean): void;
   /** The envelopes' paint for the photoreal view (on), or the standard paint back, exactly (off). */
   setPhotoreal(on: boolean): void;
   /** Move the camera onto the plot, pitched, with room for the side panel and the results card. */
@@ -424,6 +430,18 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
 
     setEnvelopeVisible(kind, visible) {
       for (const id of [ENVELOPE_LAYER[kind], EDGE_LAYER[kind]]) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+    },
+
+    setContours(_on) {
+      // slice 2 fills this in
+    },
+
+    setEdgeNumbers(_on) {
+      // slice 2 fills this in
+    },
+
+    setPlaces(_on) {
+      // slice 2 fills this in
     },
 
     massing: designs.drawn,

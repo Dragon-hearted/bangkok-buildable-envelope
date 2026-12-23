@@ -84,6 +84,8 @@ export interface PlotDraw {
    * shown, and clicks on it go to the map, so a click on an edge midpoint does not add a corner).
    */
   setEditing(on: boolean): void;
+  /** When the corner and midpoint handles show: only when needed ('auto', the default), or always ('on'). */
+  setHandles(mode: 'auto' | 'on'): void;
   /** Check a ring and make it the plot, as if drawn (a demo, the test hook). False, with the message, if refused. */
   setPlot(ring: LonLat[]): boolean;
   /** Show the store's plot, or none, without reporting it back (undo, redo, Clear plot). Ends a drawing. */
@@ -522,6 +524,10 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       editing = on;
       if (drawingNow()) return;
       applyEditing();
+    },
+
+    setHandles(_mode) {
+      // slice 2 fills this in
     },
 
     setPlot(ring) {
