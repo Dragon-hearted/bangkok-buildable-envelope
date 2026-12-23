@@ -2,7 +2,7 @@
 
 A browser tool for a first look at a plot in Asok / Phrom Phong, Bangkok (zone ย.10-7), for developers and architects. You draw the plot, mark the edges that face a road and pick condo, hotel or office. It shows the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around the plot. It is a concept tool, not a permit check.
 
-Live: https://plot-envelope.pages.dev
+Live: https://plot-envelope.pages.dev (landing page), https://plot-envelope.pages.dev/app/ (the tool)
 
 ## Setup
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev -- --port 5183 --strictPort
 ```
 
-Then open http://localhost:5183. Plain `npm run dev` uses Vite's default port, 5173.
+Then open http://localhost:5183/app/ for the tool, or http://localhost:5183 for the landing page. Plain `npm run dev` uses Vite's default port, 5173.
 
 The optional Photoreal 3D toggle needs a Google Map Tiles API browser key: put `VITE_GOOGLE_MAP_TILES_KEY=<your key>` in a `.env.local` file (gitignored) and restart the dev server or rebuild. Without it the toggle is disabled and the rest of the tool works the same.
 
@@ -29,14 +29,15 @@ Test and build:
 ```sh
 npm test                               # unit tests (Vitest)
 npx playwright install chromium        # once
-npx playwright test                    # browser tests; starts a dev server on port 5183 or reuses one
+npx playwright test                    # browser tests; starts a dev server on port 5183 or reuses one;
+                                       # the landing and photoreal tests build and serve the site themselves
 npm run build                          # type check, then build into dist/
 ```
 
-To run the smoke test against a deployed site:
+To run the smoke and landing page tests against a deployed site:
 
 ```sh
-BASE_URL=https://plot-envelope.pages.dev npx playwright test e2e/smoke.spec.ts
+BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing
 ```
 
 The browser tests need internet access for the base map. One WebGL test has failed once in a parallel run against the live site and passed when run alone.
@@ -70,6 +71,16 @@ The build script also rewrites `public/data/README.md`. Overture keeps releases 
 - **How to move the map.** The Help button under the view buttons opens a card with every gesture; Close, a click outside or Escape closes it (Escape then leaves a drawing open). Mouse: drag to pan, scroll to zoom, right-drag or Ctrl+drag to rotate and tilt, double-click to zoom in. Trackpad: pinch or two-finger scroll to zoom; two-finger rotate does nothing, so hold Ctrl and drag. Keyboard, with the map focused: arrows pan, + and − zoom, Shift+← and Shift+→ rotate, Shift+↑ and Shift+↓ tilt. Touch: drag to pan, pinch to zoom, twist two fingers to rotate, drag two fingers up or down to tilt. While drawing, a double-click or double-tap does not zoom: on the last corner it finishes the plot.
 - **On a phone.** Below 761 px wide, or under 501 px tall, the inputs are a bottom sheet (a panel down the left on a phone held sideways). Folded, it shows the title and Draw plot, Clear plot, Undo and Redo (and the demos before there is a plot); Show details opens the rest, up to 70% of the screen, scrolling inside. While drawing it folds to the count, Undo corner, Finish plot and Cancel. The result is one line at the top (Show opens the numbers and designs), and the legend is behind its Legend button. Buttons are at least 44 px. The view buttons show while the sheet is folded; on a screen under 701 px tall, + and − give way to pinch zoom. The map and data attributions stay above the sheet.
 
+## Demo plots
+
+Three plots open with one click, from the landing page or from the tool. Each fills in the plot, its road edges and a building type, and gives a finished result (`src/state/demoPlots.ts`). Road names and widths come from the map data, as for a plot you draw.
+
+| Demo | Type | Plot | Road edges (estimated width) | Max floor area | What it shows |
+|---|---|---|---|---|---|
+| [Sukhumvit Road](https://plot-envelope.pages.dev/app/?demo=sukhumvit) | Office | Irregular, 8 corners, 2,293.3 m² | Sukhumvit Road, 20.5 m | 18,346.6 m² | A plot east of Soi 22, about 430 m from BTS Phrom Phong, where a high-rise is possible |
+| [Narrow soi](https://plot-envelope.pages.dev/app/?demo=soi) | Condo | 5 corners, 1,226.5 m² | Soi Sukhumvit 20, 6 m | 9,812.4 m² | A road too narrow for a high-rise (Reg 33 ข้อ 2): design B fails the access check |
+| [Corner plot](https://plot-envelope.pages.dev/app/?demo=corner) | Hotel | 4 corners, 1,753.5 m² | Sukhumvit Road, 21 m; Soi Sukhumvit 22, 6 m | 14,028.2 m² | Two roads: the 2x plane is measured to the wider one (Reg 55 ข้อ 46) |
+
 ## Method
 
 All of it runs in the browser. There is no server: the site data is static files, and only the base map tiles load from outside. "ข้อ" means clause.
@@ -101,9 +112,13 @@ Design assumptions, not rules: floor-to-floor 2.8 m (condo), 3.2 m (hotel), 3.8 
 
 Details and counts are in [`public/data/README.md`](public/data/README.md).
 
+### Fonts
+
+Inter, IBM Plex Mono and Archivo Black, under the SIL Open Font License 1.1 ([`public/third-party-licenses.txt`](public/third-party-licenses.txt)).
+
 ### Rules
 
-The values come from `src/core/rules/data.ts`. The documents:
+The values come from `src/core/rules/data.ts`. The tool shows the document and clause for each rule. The documents:
 
 - **Plan**: [Bangkok Comprehensive Plan B.E. 2556 (2013)](https://download.asa.or.th/03media/04law/cpa/mr56-bma-full.pdf)
 - **Reg 55**: [Ministerial Regulation No. 55 (B.E. 2543), Building Control Act](https://data.yotathai.org/legacy/uploads/2/8/0/3/28039899/กฎกระทรวงฉบับที่_55_พรบ.ควบคุมอาคาร_update.pdf)
