@@ -34,4 +34,12 @@ describe('keyAction (S11)', () => {
   it('with no drawing, Escape, Enter and Backspace do nothing', () => {
     for (const key of ['Escape', 'Enter', 'Backspace']) expect(keyAction(press(key), false)).toBeNull();
   });
+
+  it('Escape ends Mark roads; while drawing it cancels the drawing', () => {
+    expect(keyAction(press('Escape'), false, true)).toBe('end-marking');
+    expect(keyAction(press('Escape'), true, true)).toBe('cancel');
+    expect(keyAction(press('Escape', { shift: true }), false, true)).toBeNull();
+    for (const key of ['Enter', 'Backspace']) expect(keyAction(press(key), false, true)).toBeNull();
+    expect(keyAction(press('z', { ctrl: true }), false, true)).toBe('undo');
+  });
 });

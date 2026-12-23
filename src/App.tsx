@@ -151,10 +151,11 @@ export default function App() {
       'redo-corner': () => map.draw.redoCorner(),
       finish: () => map.draw.finishDraw(),
       cancel: () => map.draw.cancelDraw(),
+      'end-marking': () => store.setRoadMode(false),
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || typingIn(e.target)) return;
-      const action = keyAction(e, map.draw.isDrawing());
+      const action = keyAction(e, map.draw.isDrawing(), store.getState().roadMode);
       if (!action || (action === 'finish' && pressable(e.target))) return;
       e.preventDefault();
       run[action]();

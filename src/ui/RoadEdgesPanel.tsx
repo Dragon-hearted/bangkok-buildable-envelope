@@ -150,7 +150,7 @@ export default function RoadEdgesPanel({
             key={i}
             type="button"
             className="chip"
-            data-edge={i} // MapView highlights this edge while the button has the focus
+            data-edge={i} // MapView highlights this edge while the number is under the mouse or has the keyboard focus
             aria-pressed={isRoad.has(i)}
             aria-label={`Edge ${i + 1} faces a road`}
             onClick={() => onToggle(i)}

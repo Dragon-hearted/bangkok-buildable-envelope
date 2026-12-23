@@ -1,15 +1,15 @@
 // The keyboard shortcuts (S11). One window handler owns them all: terra-draw's own keys are off, so none fires twice.
 
-export type KeyAction = 'undo' | 'redo' | 'undo-corner' | 'redo-corner' | 'finish' | 'cancel';
+export type KeyAction = 'undo' | 'redo' | 'undo-corner' | 'redo-corner' | 'finish' | 'cancel' | 'end-marking';
 
 type Keys = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
 /**
  * What a key press does. Ctrl and Cmd (Meta) both work. While a plot is drawn, undo and Backspace remove the last
- * corner, Enter closes the plot and Escape cancels; otherwise undo and redo act on the inputs, and Escape,
- * Enter and Backspace do nothing.
+ * corner, Enter closes the plot and Escape cancels; otherwise undo and redo act on the inputs, Escape ends Mark
+ * roads (marking), and Enter and Backspace do nothing.
  */
-export function keyAction(e: Keys, drawing: boolean): KeyAction | null {
+export function keyAction(e: Keys, drawing: boolean, marking = false): KeyAction | null {
   if (e.altKey) return null;
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
@@ -24,6 +24,7 @@ export function keyAction(e: Keys, drawing: boolean): KeyAction | null {
     if (e.key === 'Escape') return 'cancel';
     return null;
   }
+  if (marking && e.key === 'Escape' && !mod && !e.shiftKey) return 'end-marking';
   return undo ? 'undo' : redo ? 'redo' : null;
 }
 

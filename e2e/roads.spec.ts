@@ -16,6 +16,7 @@ interface Site {
   undo(): void;
   getPlot(): LonLat[] | null;
   setRoadEdge(edgeIndex: number): void;
+  clearRoadEdges(): void;
   getResult(): { roadMode: boolean; roadEdges: { edgeIndex: number; roadName: string; widthM: number | null }[] };
   getLayers(): { id: string; visibility: string | null }[];
   getPaint(id: string, properties: string[]): Record<string, unknown>;
@@ -50,6 +51,11 @@ const PLOT: LonLat[] = [
   [100.564325, 13.7336001],
   [100.5640245, 13.7338103],
 ];
+/** 9 x 12 m at the first corner of PLOT, its sides parallel to PLOT's: about 25 px a side on the screen. */
+const SMALL_PLOT: LonLat[] = [[0, 0], [9 / 40, 0], [9 / 40, 12 / 45], [0, 12 / 45]].map(([u, v]) => [
+  PLOT[0][0] + u * (PLOT[1][0] - PLOT[0][0]) + v * (PLOT[3][0] - PLOT[0][0]),
+  PLOT[0][1] + u * (PLOT[1][1] - PLOT[0][1]) + v * (PLOT[3][1] - PLOT[0][1]),
+]);
 /** The panel's --primary: the one filled button. */
 const FILLED = 'rgb(11, 95, 255)';
 
@@ -239,6 +245,58 @@ test.describe('the edge under the pointer', () => {
     }
   });
 
+  for (const [name, ring] of [['40 x 45 m', PLOT], ['9 x 12 m', SMALL_PLOT]] as const) {
+    test(`at the pick limits, in fractions of a pixel, what lights up is still what a click marks (${name})`, async ({ page }) => {
+      await open(page);
+      await site(page).setPlot(ring);
+      await settle(page);
+      await mark(page).click();
+      const px = await site(page).toScreen(ring);
+      const points: XY[] = [];
+      px.forEach(([ax, ay], i) => {
+        const [bx, by] = px[(i + 1) % px.length];
+        const len = Math.hypot(bx - ax, by - ay);
+        // Either side of 10 px from the edge, and of 8 px from the corner.
+        for (const t of [0.43, 0.58])
+          for (const off of [-10.7, -10.3, -9.9, -9.5, 9.5, 9.9, 10.3, 10.7])
+            points.push([ax + (bx - ax) * t - ((by - ay) / len) * off, ay + (by - ay) * t + ((bx - ax) / len) * off]);
+        for (let k = 0; k < 8; k++)
+          for (const d of [7.4, 7.8, 8.2, 8.6]) points.push([ax + d * Math.cos(k * 0.79 + 0.1), ay + d * Math.sin(k * 0.79 + 0.1)]);
+      });
+      const wrong: string[] = [];
+      let hits = 0;
+      for (const [x, y] of points) {
+        await page.mouse.move(x, y);
+        const text = await page.evaluate(() => document.querySelector('[data-testid="edge-tag"] strong')?.textContent ?? null);
+        await page.mouse.down();
+        await page.mouse.up();
+        const marked = await page.evaluate(() => {
+          const { __site } = window as unknown as Win;
+          const roads = __site.getResult().roadEdges.map((e) => `Edge ${e.edgeIndex + 1}`);
+          __site.clearRoadEdges();
+          return roads[0] ?? null;
+        });
+        if (marked) hits++;
+        if (text !== marked) wrong.push(`${x.toFixed(2)}, ${y.toFixed(2)}: lit ${text}, marked ${marked}`);
+      }
+      expect(wrong, `${points.length} points, ${hits} of them on an edge`).toEqual([]);
+      expect(hits).toBeGreaterThan(points.length / 8);
+      expect(hits).toBeLessThan((points.length * 7) / 8);
+    });
+  }
+
+  test('goes away when a demo is loaded', async ({ page }) => {
+    await openPlot(page);
+    await mark(page).click();
+    await page.mouse.move(...(await onEdge(page, 0)));
+    await expect(tag(page)).toHaveCount(1);
+    await page.evaluate(() => (window as unknown as Win).__site.loadDemo('corner'));
+    await gone(page, 'another plot');
+    await settle(page);
+    await gone(page, 'and the camera has moved');
+    expect((await site(page).getResult()).roadMode).toBe(false);
+  });
+
   test('goes away when the pointer leaves, the mode ends, a drawing starts or the plot changes', async ({ page }) => {
     await open(page);
     // Two plots, so that undo changes the plot under a still pointer. The second is 3 m north.
@@ -303,6 +361,54 @@ test.describe('on a touch screen', () => {
   });
 });
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('taps mark two roads, one after the other, with no highlight left, and Done ends the mode', async ({ page }) => {
+    await open(page);
+    await site(page).setPlot(PLOT);
+    await settle(page);
+    if (!(await mark(page).isVisible())) await page.getByTestId('sheet-toggle').tap();
+    await mark(page).tap();
+    await expect(page.getByTestId('road-mode-on')).toBeInViewport();
+    await settle(page);
+    await page.touchscreen.tap(...(await onEdge(page, 0)));
+    await expect.poll(() => site(page).roads()).toEqual([0]);
+    await gone(page, 'after the first tap');
+    await page.waitForTimeout(600); // two quick taps are a zoom
+    await page.touchscreen.tap(...(await onEdge(page, 3)));
+    await expect.poll(() => site(page).roads()).toEqual([0, 3]);
+    await gone(page, 'after the second tap');
+    await page.getByTestId('road-done').tap();
+    await expect(page.getByTestId('road-mode-on')).toBeHidden();
+    expect((await site(page).getResult()).roadMode).toBe(false);
+  });
+});
+
+test('Escape ends the mode, after a card or menu that is open, and not from a text field', async ({ page }) => {
+  await openPlot(page);
+  await mark(page).click();
+  const on = async () => (await site(page).getResult()).roadMode;
+  await page.mouse.click(...(await onEdge(page, 0)));
+  await page.getByLabel('Edge 1 road name').press('Escape');
+  expect(await on(), 'typing in a field').toBe(true);
+  await openSection(page, 'view');
+  await page.getByTestId('open-view').press('Escape');
+  await expect(page.getByTestId('open-view')).toHaveAttribute('aria-expanded', 'false');
+  expect(await on(), 'the View menu took it').toBe(true);
+  await openSection(page, 'view');
+  await page.getByTestId('help-button').click();
+  await expect(page.getByTestId('help-card')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('help-card')).toHaveCount(0);
+  expect(await on(), 'the help card took it').toBe(true);
+  await page.mouse.move(...(await onEdge(page, 0)));
+  await page.getByTestId('road-done').press('Escape');
+  expect(await on()).toBe(false);
+  await gone(page, 'the mode ended');
+  await expect(mark(page), 'the focus stays').toBeFocused();
+  expect(await site(page).roads(), 'the marked road stays').toEqual([0]);
+});
+
 test('the mode stays on for a second road, shows with every section closed, and a quiet Done ends it', async ({ page }) => {
   await openPlot(page);
   await expect(page.getByTestId('road-mode-on')).toBeHidden();
@@ -350,7 +456,60 @@ async function roadBoxes(page: Page) {
   });
 }
 
+/**
+ * How well a label reads: in each 10 px slice of its box, the contrast between the text's colour and the pixels 2 px
+ * from its strokes (1 px is the smoothed edge of the stroke itself), at the darkest quarter (WCAG ratio).
+ * Without a halo the slices over the massing come to 3.9.
+ */
+async function sliceContrasts(page: Page, box: { left: number; top: number; right: number; bottom: number }): Promise<number[]> {
+  const clip = { x: Math.floor(box.left) - 3, y: Math.floor(box.top) - 3, width: Math.ceil(box.right - box.left) + 6, height: Math.ceil(box.bottom - box.top) + 6 };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${src}`;
+    await img.decode();
+    const [w, h] = [img.width, img.height];
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d')!;
+    c.drawImage(img, 0, 0);
+    const d = c.getImageData(0, 0, w, h).data;
+    const colour = JSON.stringify((window as unknown as Win).__site.getPaint('site-edge-labels', ['text-color']));
+    const ink = [1, 3, 5].map((i) => parseInt(/#[0-9a-f]{6}/i.exec(colour)![0].slice(i, i + 2), 16));
+    const lum = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const at = (x: number, y: number) => [0, 1, 2].map((k) => d[(y * w + x) * 4 + k]);
+    // A stroke is thin, so few pixels have its full colour: nearer to it than to white.
+    const text = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && Math.hypot(...at(x, y).map((v, k) => v - ink[k])) < 90;
+    const near = (x: number, y: number, r: number) => {
+      for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (text(x + i, y + j)) return true;
+      return false;
+    };
+    const out: number[] = [];
+    for (let x0 = 0; x0 + 10 <= w; x0 += 10) {
+      const around: number[] = [];
+      for (let x = x0; x < x0 + 10; x++) for (let y = 0; y < h; y++) if (!near(x, y, 1) && near(x, y, 2)) around.push((lum(at(x, y)) + 0.05) / (lum(ink) + 0.05));
+      around.sort((a, b) => a - b);
+      if (around.length > 5) out.push(around[Math.floor(around.length / 4)]);
+    }
+    return out;
+  }, png);
+}
+
 test.describe('the road names on the map', () => {
+  test('a name reads at 4.5 : 1 or more along its whole length, also where it lies over the massing (narrow soi demo)', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => (window as unknown as Win).__site.loadDemo('soi'));
+    await settle(page);
+    await page.waitForTimeout(500); // the label fades in
+    const [box] = await roadBoxes(page);
+    expect(box.text).toMatch(/^Soi Sukhumvit 20 · 6 m$/);
+    const contrasts = await sliceContrasts(page, box);
+    console.log(`soi label, contrast by 10 px slice: ${contrasts.map((v) => v.toFixed(1)).join(' ')}`);
+    expect(contrasts.length, 'slices with text').toBeGreaterThan(9);
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('a marked road has its name label at once', async ({ page }) => {
     await openPlot(page);
     expect(await labels(page)).toEqual([]);
@@ -359,9 +518,6 @@ test.describe('the road names on the map', () => {
     await expect
       .poll(async () => (await labels(page)).find((l) => l.properties.road)?.properties.text, { timeout: 1000 })
       .toMatch(/^1 Sukhumvit Road · [\d.]+ m$/);
-    // Dark on a wide halo, to read over the massing (the narrow soi demo).
-    const paint = await page.evaluate(() => (window as unknown as Win).__site.getPaint('site-edge-labels', ['text-halo-width']));
-    expect(paint['text-halo-width']).toBe(3);
   });
 
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 720], [1440, 900]]) {
@@ -399,7 +555,9 @@ test('the keyboard: the edge of the focused number lights up, Space marks it, an
   await openPlot(page);
   await openSection(page, 'road');
   const chip = (n: number) => page.getByRole('button', { name: `Edge ${n} faces a road` });
-  await chip(1).focus();
+  await page.getByRole('radio', { name: 'Edit corners' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(chip(1)).toBeFocused();
   await expect(tag(page)).toHaveText('Edge 1');
   expect(await lit(page)).toBe(true);
   await page.keyboard.press('Tab');
@@ -410,6 +568,24 @@ test('the keyboard: the edge of the focused number lights up, Space marks it, an
   expect(await site(page).roads()).toEqual([0]);
   await expect(chip(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(tag(page)).toHaveText(/^Edge 1 · Sukhumvit Road · [\d.]+ m$/);
-  await page.getByTestId('open-road').focus();
-  await gone(page, 'the focus left');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Edge 1 road name')).toBeFocused();
+  await gone(page, 'the focus left the numbers');
+});
+
+test('the mouse on an edge number: its edge lights up while the pointer is there, also after a click', async ({ page }) => {
+  await openPlot(page);
+  await openSection(page, 'road');
+  const chip = (n: number) => page.getByRole('button', { name: `Edge ${n} faces a road` });
+  await chip(1).hover();
+  await expect(tag(page)).toHaveText('Edge 1');
+  await chip(3).hover();
+  await expect(tag(page)).toHaveText('Edge 3');
+  await chip(3).click();
+  expect(await site(page).roads()).toEqual([2]);
+  await chip(3).hover(); // the panel got shorter: the alert is gone
+  await expect(tag(page)).toHaveText(/^Edge 3 · /);
+  await page.mouse.move(900, 800);
+  await expect(chip(3)).toBeFocused();
+  await gone(page, 'the pointer left, the focus stays');
 });

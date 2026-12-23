@@ -4,6 +4,7 @@ import { rng, siteInput } from '../core/compute.fixtures';
 import type { XY } from '../core/geo/projection';
 import { multiPolygonAreaM2, ringSignedArea } from '../core/geo/setback';
 import type { Band, MultiPolygonXY, SiteResult } from '../core/types';
+import { DEMO_PLOTS } from '../state/demoPlots';
 import { CONTOUR_M, EDGE_HEIGHT_M, EDGE_OUT_M, EDGE_WIDTH_M, envelopeEdges, MIN_RIM_BAND_M2, MIN_STEP_M } from './envelopeEdges';
 
 const rect = (x0: number, y0: number, x1: number, y1: number): XY[] => [
@@ -145,8 +146,35 @@ describe('envelopeEdges on a slope (the 2x plane)', () => {
     const tip = [base, band(19, 20, [[rect(0, 0, 3, 3)]]), band(20, 21, [[rect(0, 0, 0.5, 0.5)]])];
     expect(envelopeEdges(tip).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 19.1]);
     expect(envelopeEdges([base, band(19, 21, [[rect(0, 0, 4, 4)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 19.1, 21.1]);
-    // The footprint of a plot this small stays.
-    expect(envelopeEdges([band(0, 9, [[rect(0, 0, 3, 3)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6]);
+    // On a small envelope the limit is a tenth of its ground band: a 3 x 3 m roof on 5 x 10 m is real, a 2 x 2 m tip is not.
+    const small = band(0, 9, [[rect(0, 0, 5, 10)]]);
+    expect(envelopeEdges([small, band(9, 23, [[rect(0, 0, 3, 3)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 9.1, 23.1]);
+    expect(envelopeEdges([small, band(9, 23, [[rect(0, 0, 2, 2)]])]).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 9.1]);
+  });
+
+  it('the roofs of small real plots keep their rim: 7 x 15 m and 5 x 20 m condo plots on a 12 m road', () => {
+    for (const [w, d] of [[7, 15], [5, 20]]) {
+      const { bands } = compute(siteInput(rect(0, 0, w, d), [{ edge: 0, widthM: 12 }])).envelope.ordinary;
+      const roof = bands.filter((b) => b.polygon.length).at(-1)!;
+      expect(roof.areaM2, `${w} x ${d}: under the 16 m² limit`).toBeLessThan(MIN_RIM_BAND_M2 + 1);
+      const top = envelopeEdges(bands).at(-1)!;
+      expect(top.topM, `${w} x ${d}: a rim on the ${roof.areaM2.toFixed(1)} m² roof at ${roof.topM} m`).toBeCloseTo(roof.topM + EDGE_OUT_M, 6);
+      expect(top.contourM).toBe(0);
+    }
+  });
+
+  it('the high-rise tips of the Sukhumvit and corner demos stay clean: no rim or ring on a band under 16 m²', () => {
+    const widths = { sukhumvit: [20.5], corner: [21, 6] };
+    for (const id of ['sukhumvit', 'corner'] as const) {
+      const demo = DEMO_PLOTS.find((d) => d.id === id)!;
+      const roadEdges = demo.roadEdges.map((edgeIndex, i) => ({ edgeIndex, roadName: `Road ${i}`, widthM: widths[id][i], widthSource: 'user' as const }));
+      const { bands } = compute({ ...siteInput([], []), plot: demo.plot, roadEdges, type: demo.type }).envelope.highRise;
+      expect(bands.at(-1)!.areaM2, `${id} narrows to a tip`).toBeLessThan(1);
+      const small = bands.filter((b) => b.areaM2 < 16).map((b) => b.topM);
+      const rims = envelopeEdges(bands).map((e) => e.topM - EDGE_OUT_M);
+      expect(rims.length).toBeGreaterThan(5);
+      expect(rims.filter((t) => small.some((s) => Math.abs(s - t) < 1e-6)), id).toEqual([]);
+    }
   });
 
   it('a real step (2 m in on every side) is a step whatever its height', () => {
