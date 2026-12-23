@@ -107,7 +107,7 @@ export interface SiteLayers {
   fitPlot(ring: LonLat[]): void;
   /**
    * Highlight and name one plot edge, or none (null): the one under the pointer in Mark roads mode (action: its tag
-   * says what a click does), or the one whose button has the focus. Does nothing when neither changed.
+   * says what a click does), or the one whose number in Edit road is pointed at or focused. Does nothing when neither changed.
    */
   setHotEdge(edgeIndex: number | null, action?: boolean): void;
   /** Place the edge labels again for the current camera (after a zoom, rotation or pitch). */
