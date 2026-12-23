@@ -9,9 +9,9 @@ import type { MultiPolygonXY } from '../core/types';
 export const MASSING_INSET_M = 0.1;
 
 /** Clipper grid: millimetres. */
-const SCALE = 1000;
+export const SCALE = 1000;
 
-const toPath = (ring: XY[]): Path64 => ring.map(([x, y]) => ({ x: Math.round(x * SCALE), y: Math.round(y * SCALE) }));
+export const toPath = (ring: XY[]): Path64 => ring.map(([x, y]) => ({ x: Math.round(x * SCALE), y: Math.round(y * SCALE) }));
 /** An open ring (as core keeps them), outer rings counter-clockwise and holes clockwise. */
 const toRing = (path: Path64, outer: boolean): XY[] => {
   const ring = path.map((p): XY => [p.x / SCALE, p.y / SCALE]);
@@ -19,7 +19,7 @@ const toRing = (path: Path64, outer: boolean): XY[] => {
 };
 
 /** Outer rings with their holes, and the islands inside those holes, as GeoJSON-style polygons. */
-function polygonsOf(node: PolyPath64, out: XY[][][]) {
+export function polygonsOf(node: PolyPath64, out: XY[][][]) {
   for (let i = 0; i < node.count; i++) {
     const outer = node.child(i);
     if (!outer.polygon) continue;

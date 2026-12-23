@@ -12,8 +12,9 @@ import type { EnvelopeKind, SiteResult } from '../core/types';
 import type { RoadEdgeState } from '../state/roadEdges';
 import type { SiteData } from '../state/siteData';
 import type { SiteState } from '../state/store';
-import { COLOURS, PHOTOREAL_COLOURS } from './colours';
+import { COLOURS, EDGE_COLOURS, PHOTOREAL_COLOURS, PHOTOREAL_EDGE_COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
+import { envelopeEdges } from './envelopeEdges';
 import { buildingsOnPlot } from './hiddenBuildings';
 
 type FC = GeoJSON.FeatureCollection;
@@ -24,15 +25,27 @@ const ENVELOPE_LAYER: Record<EnvelopeKind, string> = {
   highRise: 'site-envelope-highrise',
 };
 
+/** Each envelope's edge rims: its footprint and the top edge of each height step (envelopeEdges.ts). */
+const EDGE_LAYER: Record<EnvelopeKind, string> = {
+  ordinary: 'site-envelope-ordinary-edge',
+  highRise: 'site-envelope-highrise-edge',
+};
+
 /** The Overture context buildings, estimated and real heights (hidden in the photoreal view). */
 export const CONTEXT_BUILDING_LAYERS = ['site-buildings-est', 'site-buildings-real'] as const;
 const [BUILDINGS_EST, BUILDINGS_REAL] = CONTEXT_BUILDING_LAYERS;
 
 interface EnvelopeLook {
   colour: Record<EnvelopeKind, string>;
+  /** The solid edge rims. */
+  edge: Record<EnvelopeKind, string>;
   /** With no design drawn. */
   opacity: Record<EnvelopeKind, number>;
-  /** With a design drawn inside: the envelope it comes from stays readable, the other one steps back. */
+  /**
+   * With a design drawn inside: a faint wash on the envelope it comes from, so the massing seen through its faces
+   * stays true orange (a stronger tint turned it mustard or yellow-green); the edge rims keep the envelope's shape
+   * readable. The other envelope steps back.
+   */
   around: number;
   other: number;
   /** fill-extrusion-vertical-gradient; undefined leaves MapLibre's default (on). */
@@ -42,21 +55,23 @@ interface EnvelopeLook {
 /** Over the standard light map. */
 const STANDARD: EnvelopeLook = {
   colour: { ordinary: COLOURS.ordinary, highRise: COLOURS.highRise },
+  edge: { ...EDGE_COLOURS },
   opacity: { ordinary: 0.45, highRise: 0.35 },
-  around: 0.22,
+  around: 0.1,
   other: 0.08,
 };
 
 /**
  * Over Google's photoreal tiles: busy imagery swallows light, faint faces, so deeper colours, more opacity (the
- * envelope a design is not in included), and flat walls (no darkening toward the ground, where the imagery is
- * busiest). The design massing inside still reads through.
+ * envelope a design is not in included), flat walls (no darkening toward the ground, where the imagery is busiest)
+ * and light edge rims. With a design drawn, the washes drop so the massing reads true orange: the rims carry the shape.
  */
 const PHOTOREAL: EnvelopeLook = {
   colour: { ...PHOTOREAL_COLOURS },
+  edge: { ...PHOTOREAL_EDGE_COLOURS },
   opacity: { ordinary: 0.55, highRise: 0.5 },
-  around: 0.3,
-  other: 0.36,
+  around: 0.12,
+  other: 0.2,
   verticalGradient: false,
 };
 
@@ -73,16 +88,17 @@ export interface SiteLayers {
   placeLabels(): void;
 }
 
-function envelopeFeatures(result: SiteResult | null): FC {
+/** The envelopes' bands, or their edge rims (edges), one feature each, with kind, base and top. */
+function envelopeFeatures(result: SiteResult | null, edges = false): FC {
   if (!result) return EMPTY;
   const features: GeoJSON.Feature[] = [];
   for (const env of [result.envelope.ordinary, result.envelope.highRise]) {
-    for (const band of env.bands) {
-      if (!band.polygon.length) continue;
+    for (const piece of edges ? envelopeEdges(env.bands) : env.bands) {
+      if (!piece.polygon.length) continue;
       features.push({
         type: 'Feature',
-        properties: { kind: env.kind, base: band.baseM, top: band.topM },
-        geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(band.polygon, result.site.origin) },
+        properties: { kind: env.kind, base: piece.baseM, top: piece.topM },
+        geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(piece.polygon, result.site.origin) },
       });
     }
   }
@@ -196,7 +212,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   const groundBefore = td.find((l) => l.type !== 'fill')?.id;
   const topBefore = td.find((l) => l.type === 'circle')?.id;
 
-  for (const id of ['site-buildings', 'site-zone', 'site-platforms', 'site-stations', 'site-envelope', 'site-edges', 'site-edge-labels']) {
+  for (const id of ['site-buildings', 'site-zone', 'site-platforms', 'site-stations', 'site-envelope', 'site-envelope-edges', 'site-edges', 'site-edge-labels']) {
     map.addSource(id, { type: 'geojson', data: EMPTY });
   }
 
@@ -242,6 +258,23 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   });
   // Under the envelopes, so their translucent faces are drawn over the solid floors inside them.
   const designs = createDesignLayer(map, add);
+  // The edge rims are solid and under the envelopes too: a far edge shows through the near faces, and a near edge,
+  // 0.1 m proud of the faces, is in front of them.
+  for (const kind of ['ordinary', 'highRise'] as const) {
+    add({
+      id: EDGE_LAYER[kind],
+      type: 'fill-extrusion',
+      source: 'site-envelope-edges',
+      filter: ['==', ['get', 'kind'], kind],
+      paint: {
+        'fill-extrusion-color': STANDARD.edge[kind],
+        'fill-extrusion-base': ['get', 'base'],
+        'fill-extrusion-height': ['get', 'top'],
+        'fill-extrusion-opacity': 1,
+        'fill-extrusion-vertical-gradient': false,
+      },
+    });
+  }
   for (const kind of ['ordinary', 'highRise'] as const) {
     add({
       id: ENVELOPE_LAYER[kind],
@@ -303,6 +336,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       map.setPaintProperty(id, 'fill-extrusion-color', look.colour[kind]);
       map.setPaintProperty(id, 'fill-extrusion-opacity', around === null ? look.opacity[kind] : around === kind ? look.around : look.other);
       map.setPaintProperty(id, 'fill-extrusion-vertical-gradient', look.verticalGradient);
+      map.setPaintProperty(EDGE_LAYER[kind], 'fill-extrusion-color', look.edge[kind]);
     }
   };
   const project = (p: LonLat): Px => {
@@ -334,7 +368,10 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
           map.setFilter(BUILDINGS_REAL, ['all', real, notHidden(hidden)]);
         }
       }
-      if (state.result !== last.result) source('site-envelope').setData(envelopeFeatures(state.result));
+      if (state.result !== last.result) {
+        source('site-envelope').setData(envelopeFeatures(state.result));
+        source('site-envelope-edges').setData(envelopeFeatures(state.result, true));
+      }
       if (
         state.result !== last.result ||
         state.selectedDesign !== last.selectedDesign ||
@@ -353,7 +390,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     },
 
     setEnvelopeVisible(kind, visible) {
-      map.setLayoutProperty(ENVELOPE_LAYER[kind], 'visibility', visible ? 'visible' : 'none');
+      for (const id of [ENVELOPE_LAYER[kind], EDGE_LAYER[kind]]) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
     },
 
     massing: designs.drawn,

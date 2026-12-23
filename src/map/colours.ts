@@ -21,3 +21,17 @@ export const PHOTOREAL_COLOURS = {
   ordinary: '#00d9a0',
   highRise: '#a63dff',
 } as const;
+
+/**
+ * The envelopes' edge rims (src/map/envelopeEdges.ts), solid, in each envelope's own hue: darker over the light
+ * standard map, lighter over the darker photoreal imagery, so the edge stands out from what is behind it.
+ */
+export const EDGE_COLOURS = {
+  ordinary: '#087f5b',
+  highRise: '#5f3dc4',
+} as const;
+
+export const PHOTOREAL_EDGE_COLOURS = {
+  ordinary: '#63ffd2',
+  highRise: '#d9a6ff',
+} as const;
