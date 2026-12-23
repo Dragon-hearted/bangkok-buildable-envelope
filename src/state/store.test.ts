@@ -498,6 +498,22 @@ describe('site store: undo and redo of the inputs (S11)', () => {
     expect(store.getState().selectedDesign).toBe('B');
   });
 
+  it('a drawing is heard once per change of its corners, area or redo, and starts no compute', () => {
+    const { store } = setup();
+    let heard = 0;
+    store.subscribe(() => heard++);
+    store.setDrawing({ corners: 3, canRedo: false, areaM2: 900 });
+    store.setDrawing({ corners: 3, canRedo: false, areaM2: 900 }); // the pointer moved: nothing new
+    expect(heard).toBe(1);
+    store.setDrawing({ corners: 3, canRedo: false, areaM2: 950 }); // another third corner
+    expect(heard).toBe(2);
+    expect(store.getState().drawing).toEqual({ corners: 3, canRedo: false, areaM2: 950 });
+    store.setDrawing(null);
+    store.setDrawing(null);
+    expect(heard).toBe(3);
+    expect(store.getState().computeCount).toBe(0);
+  });
+
   it('undo waits while a plot is drawn or a drag is on, and does not touch the view', () => {
     const { store } = setup();
     store.setPlot(SUKHUMVIT_PLOT);

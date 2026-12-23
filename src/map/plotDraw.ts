@@ -6,8 +6,8 @@ import {
   type GeoJSONStoreFeatures,
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
-import type { LonLat } from '../core/geo/projection';
-import { openRing } from '../core/geo/validity';
+import { ringAreaM2, type LonLat } from '../core/geo/projection';
+import { openRing, ringError } from '../core/geo/validity';
 import { cornerError, MAX_CORNERS, plotError } from '../state/plotCheck';
 import type { DrawingState } from '../state/store';
 import { COLOURS } from './colours';
@@ -393,10 +393,20 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
     ],
   });
 
-  /** The drawing for the panel: corners placed (one terra-draw history entry per corner), or null. */
+  /** The drawing for the panel: corners placed (one terra-draw history entry per corner) and their area, or null. */
   function reportDrawing() {
     updateHandles(); // a drawing started or ended, or the plot is another one
-    events.onDrawing?.(drawingNow() ? { corners: polygon.undoSize(), canRedo: polygon.redoSize() > 0 } : null);
+    if (!drawingNow()) {
+      events.onDrawing?.(null);
+      return;
+    }
+    const placed = placedCorners();
+    events.onDrawing?.({
+      corners: polygon.undoSize(),
+      canRedo: polygon.redoSize() > 0,
+      // The corners Finish plot would close, measured as the plot is. A ring that crosses itself has no area to show.
+      areaM2: ringError(placed) ? undefined : ringAreaM2(placed),
+    });
   }
   // terra-draw reports a placed corner's change before it records the corner in its history, so the count waits.
   let reportPending = false;

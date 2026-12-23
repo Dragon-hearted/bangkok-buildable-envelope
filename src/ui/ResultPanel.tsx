@@ -5,7 +5,7 @@ import type { SiteState, SiteStore } from '../state/store';
 import DesignPanel from './DesignPanel';
 import { DisclosureButton, DisclosureRegion, useSection } from './Disclosure';
 import EnvelopePanel, { GeometryAlert, ResultWarnings } from './EnvelopePanel';
-import { MaxGfa, Preview } from './ResultsCard';
+import { MaxGfa, OldPlot, Preview } from './ResultsCard';
 import RulesPanel from './RulesPanel';
 import SitePanel from './SitePanel';
 import { StepHeading } from './StepHeading';
@@ -26,6 +26,7 @@ export default function ResultPanel({ state, store, inputWarnings, compact }: Pr
   return (
     <section className="step result-step" aria-label={card ? 'Key results' : 'Result'} data-testid={card ? 'results-card' : undefined}>
       <StepHeading n={3}>Result</StepHeading>
+      {state.drawing && <OldPlot testId="results-old-plot" />}
       {computeError && (
         <p className="error" role="alert">
           The envelope could not be computed: {computeError}. Move a corner, or press Undo.

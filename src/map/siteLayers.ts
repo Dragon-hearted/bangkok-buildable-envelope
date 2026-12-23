@@ -1,10 +1,12 @@
 // Map layers for the site: context buildings, zone, stations, road edges and the stepped envelope.
 import {
   LngLatBounds,
+  Marker,
   type AddLayerObject,
   type ExpressionSpecification,
   type GeoJSONSource,
   type Map as MapLibreMap,
+  type PositionAnchor,
 } from 'maplibre-gl';
 import { toLonLatMultiPolygon } from '../core/envelope';
 import { localProjection, type LonLat } from '../core/geo/projection';
@@ -103,6 +105,11 @@ export interface SiteLayers {
   focus(ring: LonLat[], bearing?: number): void;
   /** Fit the plot in view as focus does, keeping the tilt and bearing, animated (Back to plot, S12). */
   fitPlot(ring: LonLat[]): void;
+  /**
+   * Highlight and name one plot edge, or none (null): the one under the pointer in Mark roads mode (action: its tag
+   * says what a click does), or the one whose number in Edit road is pointed at or focused. Does nothing when neither changed.
+   */
+  setHotEdge(edgeIndex: number | null, action?: boolean): void;
   /** Place the edge labels again for the current camera (after a zoom, rotation or pitch). */
   placeLabels(): void;
 }
@@ -142,27 +149,64 @@ type Px = [number, number];
  * on screen, anchored on the side facing the plot. Measured in pixels, so the label clears the midpoint and corner
  * handles at every zoom (S5 W4).
  */
-export function labelPlacement([dx, dy]: Px): { anchor: string; offset: Px } {
+export function labelPlacement([dx, dy]: Px, ems = 1.3): { anchor: PositionAnchor; offset: Px } {
   const len = Math.hypot(dx, dy);
   const [ux, uy] = len > 1e-9 ? [dx / len, dy / len] : [0, -1];
   const ax = Math.abs(ux) > 0.38 ? (ux > 0 ? 'left' : 'right') : '';
   const ay = Math.abs(uy) > 0.38 ? (uy > 0 ? 'top' : 'bottom') : '';
-  const anchor = ay && ax ? `${ay}-${ax}` : ay || ax || 'center';
-  const ems = 1.3;
+  const anchor = (ay && ax ? `${ay}-${ax}` : ay || ax || 'center') as PositionAnchor;
   return { anchor, offset: [Number((ux * ems).toFixed(2)), Number((uy * ems).toFixed(2))] };
 }
+
+const ROAD_LABEL_PX = 13;
+const NUMBER_LABEL_PX = 12;
+/** text-max-width of the edge labels, in ems: a longer one wraps. */
+const LABEL_MAX_EMS = 24;
+
+type Box = [left: number, top: number, right: number, bottom: number];
+const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** About where a label is on screen: 0.6 em a character, a little over the map font's average. */
+function labelBox([x, y]: Px, text: string, size: number, { anchor, offset }: ReturnType<typeof labelPlacement>): Box {
+  const ems = text.length * 0.6;
+  const w = Math.min(ems, LABEL_MAX_EMS) * size;
+  const h = Math.ceil(ems / LABEL_MAX_EMS) * 1.2 * size;
+  const left = x + offset[0] * size - (anchor.endsWith('left') ? 0 : anchor.endsWith('right') ? w : w / 2);
+  const top = y + offset[1] * size - (anchor.startsWith('top') ? 0 : anchor.startsWith('bottom') ? h : h / 2);
+  return [left, top, left + w, top + h];
+}
+
+/**
+ * The placement of each label, in the order given: the first keeps its place, a later one that would cover an earlier
+ * one goes further out from its edge (two roads at a corner). With no free place it stays by its edge.
+ */
+export function placeEdgeLabels(labels: { at: Px; out: Px; text: string; size: number }[]) {
+  const taken: Box[] = [];
+  return labels.map(({ at, out, text, size }) => {
+    const tries = [1.3, 2.7, 4.1, 5.5, 6.9].map((ems) => {
+      const placement = labelPlacement(out, ems);
+      return { placement, box: labelBox(at, text, size, placement) };
+    });
+    const { placement, box } = tries.find((t) => !taken.some((b) => overlaps(b, t.box))) ?? tries[0];
+    taken.push(box);
+    return placement;
+  });
+}
+
+const roadLabel = (road: RoadEdgeState) =>
+  `${road.roadName || 'road'} · ${road.widthM === null ? 'width missing' : `${road.widthM} m`}`;
 
 function edgeFeatures(
   plot: LonLat[] | null,
   roadEdges: readonly RoadEdgeState[],
   project: (p: LonLat) => Px,
   numbers: boolean,
-): { lines: FC; labels: FC } {
-  if (!plot || plot.length < 3) return { lines: EMPTY, labels: EMPTY };
+): { lines: FC; labels: GeoJSON.FeatureCollection<GeoJSON.Point> } {
+  if (!plot || plot.length < 3) return { lines: EMPTY, labels: { type: 'FeatureCollection', features: [] } };
   const ccw = signedArea(plot) > 0;
   const roads = new Map(roadEdges.map((e) => [e.edgeIndex, e]));
   const lines: GeoJSON.Feature[] = [];
-  const labels: GeoJSON.Feature[] = [];
+  const labels: { edgeIndex: number; road: boolean; mid: LonLat; at: Px; out: Px; text: string; size: number }[] = [];
   plot.forEach((a, i) => {
     const b = plot[(i + 1) % plot.length];
     const road = roads.get(i);
@@ -181,20 +225,30 @@ function edgeFeatures(
     const out: [number, number] = ccw ? [dy / len, -dx / len] : [-dy / len, dx / len];
     const [mx, my] = project(mid);
     const [ox, oy] = project(toLonLat(out));
-    const { anchor, offset } = labelPlacement([ox - mx, oy - my]);
-    const width = road ? (road.widthM === null ? ' · width missing' : ` · ${road.widthM} m`) : '';
     labels.push({
-      type: 'Feature',
-      properties: {
-        road: Boolean(road),
-        text: [numbers ? `${i + 1}` : '', road ? `${road.roadName || 'road'}${width}` : ''].filter(Boolean).join(' '),
-        anchor,
-        offset,
-      },
-      geometry: { type: 'Point', coordinates: mid },
+      edgeIndex: i,
+      road: Boolean(road),
+      mid,
+      at: [mx, my],
+      out: [ox - mx, oy - my],
+      text: [numbers ? `${i + 1}` : '', road ? roadLabel(road) : ''].filter(Boolean).join(' '),
+      size: road ? ROAD_LABEL_PX : NUMBER_LABEL_PX,
     });
   });
-  return { lines: { type: 'FeatureCollection', features: lines }, labels: { type: 'FeatureCollection', features: labels } };
+  // The road names choose their place first, the bare numbers go around them.
+  labels.sort((a, b) => Number(b.road) - Number(a.road));
+  const placements = placeEdgeLabels(labels);
+  return {
+    lines: { type: 'FeatureCollection', features: lines },
+    labels: {
+      type: 'FeatureCollection',
+      features: labels.map(({ edgeIndex, road, text, mid }, k) => ({
+        type: 'Feature',
+        properties: { edgeIndex, road, text, ...placements[k] },
+        geometry: { type: 'Point', coordinates: mid },
+      })),
+    },
+  };
 }
 
 function stationPoints(data: SiteData): FC {
@@ -250,7 +304,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   const groundBefore = td.find((l) => l.type !== 'fill')?.id;
   const topBefore = td.find((l) => l.type === 'circle')?.id;
 
-  for (const id of ['site-buildings', 'site-zone', 'site-platforms', 'site-stations', 'site-envelope', 'site-envelope-edges', 'site-edges', 'site-edge-labels']) {
+  for (const id of ['site-buildings', 'site-zone', 'site-platforms', 'site-stations', 'site-envelope', 'site-envelope-edges', 'site-edges', 'site-edge-hot', 'site-edge-labels']) {
     map.addSource(id, { type: 'geojson', data: EMPTY });
   }
 
@@ -327,6 +381,14 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       },
     });
   }
+  // A band under the road line, so a marked edge under the pointer still shows that it is one.
+  add({
+    id: 'site-edge-hot',
+    type: 'line',
+    source: 'site-edge-hot',
+    layout: { 'line-cap': 'round', visibility: 'none' },
+    paint: { 'line-color': COLOURS.edgeHot, 'line-width': 14 },
+  });
   add({
     id: 'site-road-edges',
     type: 'line',
@@ -341,17 +403,18 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     layout: {
       'text-field': ['get', 'text'],
       'text-font': font,
-      'text-size': ['case', ['get', 'road'], 13, 12],
+      'text-size': ['case', ['get', 'road'], ROAD_LABEL_PX, NUMBER_LABEL_PX],
       'text-anchor': ['get', 'anchor'],
       'text-offset': ['get', 'offset'],
       'text-allow-overlap': true,
       'text-ignore-placement': true,
-      'text-max-width': 24,
+      'text-max-width': LABEL_MAX_EMS,
     },
     paint: {
-      'text-color': ['case', ['get', 'road'], COLOURS.roadEdge, '#495057'],
+      'text-color': ['case', ['get', 'road'], COLOURS.roadLabel, '#495057'],
       'text-halo-color': '#ffffff',
-      'text-halo-width': 2,
+      // As wide as MapLibre draws at these sizes: a label at a rear edge can lie over the massing (narrow soi demo).
+      'text-halo-width': 3,
     },
   });
 
@@ -397,10 +460,34 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     const { x, y } = map.project(p);
     return [x, y];
   };
+  /** The edge highlighted now, and whether its tag says what a click does. */
+  let hot: { edge: number; action: boolean } | null = null;
+  let tag: Marker | null = null;
   const setEdges = (plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]) => {
-    const { lines, labels } = edgeFeatures(plot, roadEdges, project, edgeNumbers);
+    // The tag of the highlighted edge lies over its label, so every edge needs a place then.
+    const { lines, labels } = edgeFeatures(plot, roadEdges, project, edgeNumbers || hot !== null);
     source('site-edges').setData(lines);
     source('site-edge-labels').setData(labels);
+    tag?.remove();
+    tag = null;
+    const label = hot && labels.features.find((f) => f.properties!.edgeIndex === hot!.edge);
+    if (!hot || !label || !plot) return;
+    const { edge, action } = hot;
+    source('site-edge-hot').setData({ type: 'LineString', coordinates: [plot[edge], plot[(edge + 1) % plot.length]] });
+    const road = roadEdges.find((e) => e.edgeIndex === edge);
+    const element = document.createElement('div');
+    element.className = 'edge-tag';
+    element.dataset.testid = 'edge-tag';
+    element.setAttribute('aria-hidden', 'true'); // the edge's button and fields in Edit road say the same
+    const name = document.createElement('strong');
+    name.textContent = `Edge ${edge + 1}${road ? ` · ${roadLabel(road)}` : ''}`;
+    element.append(name);
+    if (action) element.append(road ? 'Click to unmark this road' : 'Click to mark as a road');
+    const { anchor, offset } = label.properties as { anchor: PositionAnchor; offset: Px };
+    const size = road ? ROAD_LABEL_PX : NUMBER_LABEL_PX;
+    tag = new Marker({ element, anchor, offset: [offset[0] * size, offset[1] * size] })
+      .setLngLat(label.geometry.coordinates as LonLat)
+      .addTo(map);
   };
 
   /** The camera that fits the plot, with room above it for a tall envelope and clear of the panels. */
@@ -481,6 +568,13 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     setPlaces(on) {
       places = on;
       showPlaces();
+    },
+
+    setHotEdge(edge, action = false) {
+      if (edge === (hot?.edge ?? null) && (edge === null || action === hot!.action)) return;
+      if ((edge === null) !== (hot === null)) map.setLayoutProperty('site-edge-hot', 'visibility', edge === null ? 'none' : 'visible');
+      hot = edge === null ? null : { edge, action };
+      setEdges(last.plot, last.roadEdges);
     },
 
     massing: designs.drawn,

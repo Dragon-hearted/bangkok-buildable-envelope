@@ -76,7 +76,7 @@ export default function Sidebar({ state, store, ready, draw, onDemo, road }: Pro
   // The attribution, the legend and the camera fit sit above it.
   usePublishHeight(sheet, '--sheet-h', compact);
   const warnings = inputWarnings(state);
-  const classes = ['panel', expanded ? 'expanded' : 'collapsed', drawing && 'is-drawing', plot && 'has-plot'].filter(Boolean).join(' ');
+  const classes = ['panel', expanded ? 'expanded' : 'collapsed', drawing && 'is-drawing', state.roadMode && 'is-marking', plot && 'has-plot'].filter(Boolean).join(' ');
   return (
     <aside className={classes} aria-label="Inputs and details" ref={sheet}>
       <button
@@ -93,6 +93,7 @@ export default function Sidebar({ state, store, ready, draw, onDemo, road }: Pro
       <header>
         <h1>
           <a href="/" title="About this tool">
+            <img src="/logo.svg" width="24" height="24" alt="" />
             Bangkok buildable envelope
           </a>
         </h1>
@@ -121,7 +122,7 @@ export default function Sidebar({ state, store, ready, draw, onDemo, road }: Pro
       />
       {plot && (
         <>
-          <RoadStep plot={plot} state={state} store={store} section={road} compact={compact} />
+          <RoadStep plot={plot} state={state} store={store} section={road} compact={compact} onMarking={() => setExpanded(false)} />
           <ResultPanel state={state} store={store} inputWarnings={warnings} compact={compact} />
           <p className="hint scope-note">Concept tool, not a permit check.</p>
         </>

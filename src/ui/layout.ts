@@ -28,6 +28,14 @@ export function useCompact(): boolean {
 }
 
 /**
+ * Fold the sheet, if it is open, so the map can be tapped.
+ * ponytail: the sheet keeps its own open state, so this presses its button; lift the state to the app if more needs it.
+ */
+export function foldSheet() {
+  document.querySelector<HTMLElement>('.sheet-toggle[aria-expanded="true"]')?.click();
+}
+
+/**
  * Publish an element's height (CSS px) as a custom property on the root, so other overlays can sit clear of it
  * (as --google-line does for Google's attribution line). Removed when the element goes or `on` turns false.
  */

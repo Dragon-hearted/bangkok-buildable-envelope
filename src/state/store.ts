@@ -68,7 +68,15 @@ export interface SiteState {
 export interface DrawingState {
   corners: number;
   canRedo: boolean;
+  /**
+   * Area inside the corners placed, m², as Finish plot would close them. Left out while there is none: under 3
+   * corners, or when the closing side would cross the plot.
+   */
+  areaM2?: number;
 }
+
+const sameDrawing = (a: DrawingState | null, b: DrawingState | null) =>
+  a === b || (a !== null && b !== null && a.corners === b.corners && a.canRedo === b.canRedo && a.areaM2 === b.areaM2);
 
 /**
  * What undo and redo bring back: the user's inputs. Not the view (the selected design, Mark roads, the camera,
@@ -417,8 +425,7 @@ export function createSiteStore(deps: StoreDeps): SiteStore {
     flush,
 
     setDrawing(drawing) {
-      const was = state.drawing;
-      if (was === drawing || (was && drawing && was.corners === drawing.corners && was.canRedo === drawing.canRedo)) return;
+      if (sameDrawing(state.drawing, drawing)) return;
       state = { ...state, drawing };
       notify();
     },

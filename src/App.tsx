@@ -151,10 +151,11 @@ export default function App() {
       'redo-corner': () => map.draw.redoCorner(),
       finish: () => map.draw.finishDraw(),
       cancel: () => map.draw.cancelDraw(),
+      'end-marking': () => store.setRoadMode(false),
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || typingIn(e.target)) return;
-      const action = keyAction(e, map.draw.isDrawing());
+      const action = keyAction(e, map.draw.isDrawing(), store.getState().roadMode);
       if (!action || (action === 'finish' && pressable(e.target))) return;
       e.preventDefault();
       run[action]();
@@ -230,9 +231,11 @@ export default function App() {
               zoneUnchecked={state.dataError !== null}
               missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
               designsStale={state.designsStale}
+              oldPlot={state.drawing !== null}
               selected={state.selectedDesign}
               onSelect={store.selectDesign}
               onRulesOn={() => store.setDisabledRules([])}
+              onMarkRoads={state.roadMode || state.drawing ? undefined : () => store.setRoadMode(true)}
             />
           )}
         </div>

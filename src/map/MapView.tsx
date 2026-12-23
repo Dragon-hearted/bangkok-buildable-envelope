@@ -96,6 +96,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
     let draw: PlotDraw | undefined;
     let photoreal: Photoreal | undefined;
     let unsubscribe: (() => void) | undefined;
+    let leavePage: (() => void) | undefined;
     map.once('load', () => {
       loaded = true;
       draw = createPlotDraw(map, {
@@ -111,8 +112,37 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
       let roadMode = false;
       let drawing = false;
+      let plot = store.getState().plot;
+      /** The mouse (or a hovering pen) over the map, in CSS px from its corner, and the edge under it in Mark roads mode. */
+      let pointer: { x: number; y: number } | null = null;
+      let hoverEdge: number | null = null;
+      /** The edge whose number in Edit road is under the mouse. */
+      let numberEdge: number | null = null;
+      const edgeOfNumber = (target: EventTarget | null) => {
+        const number = target instanceof Element ? target.closest<HTMLElement>('[data-edge]') : null;
+        return number && Number(number.dataset.edge);
+      };
+      /**
+       * Highlight the edge under the pointer, or the one whose number is under the pointer or has the keyboard focus. A
+       * mouse click leaves the focus on the number too, but then the highlight goes when the pointer does.
+       */
+      const highlight = () => {
+        const { plot: ring, drawing: placing } = store.getState();
+        const focused = edgeOfNumber(document.activeElement);
+        const edge = hoverEdge ?? numberEdge ?? (focused !== null && document.activeElement!.matches(':focus-visible') ? focused : null);
+        layers.setHotEdge(edge !== null && ring && edge < ring.length && !placing ? edge : null, hoverEdge !== null);
+      };
+      const hover = (edge: number | null) => {
+        if (edge === hoverEdge) return;
+        hoverEdge = edge;
+        map.getCanvas().style.cursor = edge === null ? '' : 'pointer';
+        highlight();
+      };
       const sync = () => {
         const state = store.getState();
+        // Until the next mouse move: after a plot change, the edge under the pointer is another one, or none.
+        if (!state.roadMode || state.drawing !== null || state.plot !== plot) hover(null);
+        plot = state.plot;
         // A double-click on the last corner finishes the plot; it must not zoom in as well (S12).
         if ((state.drawing !== null) !== drawing) {
           drawing = state.drawing !== null;
@@ -125,6 +155,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
         // undo, redo or Clear plot (S11): terra-draw shows it, editable, without reporting it back.
         if (draw && state.plot !== draw.shown()) draw.showPlot(state.plot);
         layers.update(state);
+        highlight();
         if (state.roadMode !== roadMode) {
           roadMode = state.roadMode;
           draw?.setEditing(!roadMode);
@@ -137,22 +168,50 @@ export default function MapView({ store, onReady, onProblem }: Props) {
 
       /** The plot edge under a map point, in Mark roads mode only (a click within 8 px of a corner is ambiguous). */
       const edgeAt = (point: { x: number; y: number }) => {
+        // A pointer moves in fractions of a pixel, but a click comes in whole ones: the same rounding for both, or
+        // the edge that lights up would not always be the one a click marks.
+        const at: [number, number] = [Math.floor(point.x), Math.floor(point.y)];
         const { plot, roadMode: on } = store.getState();
         if (!on || !plot || !draw || draw.isDrawing()) return null;
         const corners = plot.map((p): [number, number] => {
           const { x, y } = map.project(p);
           return [x, y];
         });
-        return pickEdge(corners, [point.x, point.y], EDGE_PX, 8);
+        return pickEdge(corners, at, EDGE_PX, 8);
       };
 
       map.on('click', (e) => {
         const edge = edgeAt(e.point);
         if (edge !== null) store.toggleRoadEdge(edge);
       });
-      map.on('mousemove', (e) => {
-        if (store.getState().roadMode) map.getCanvas().style.cursor = edgeAt(e.point) === null ? '' : 'pointer';
+      // Pointer events, not the map's mousemove: a tap sends a mousemove too, and a finger does not hover.
+      const canvas = map.getCanvas();
+      const pointed = (e: PointerEvent) => {
+        pointer = e.pointerType === 'touch' ? null : { x: e.offsetX, y: e.offsetY };
+        hover(pointer && edgeAt(pointer));
+      };
+      canvas.addEventListener('pointermove', pointed);
+      canvas.addEventListener('pointerdown', pointed);
+      canvas.addEventListener('pointerleave', () => {
+        pointer = null;
+        hover(null);
       });
+      // The camera moved under a still pointer (a zoom, Back to plot).
+      map.on('moveend', () => hover(pointer && edgeAt(pointer)));
+      // Onto a number, off it, or off the page (relatedTarget is then null). A finger does not hover.
+      const overNumber = (e: PointerEvent) => {
+        const edge = e.pointerType === 'touch' ? null : edgeOfNumber(e.type === 'pointerout' ? e.relatedTarget : e.target);
+        if (edge === numberEdge) return;
+        numberEdge = edge;
+        highlight();
+      };
+      const onPage = new AbortController();
+      const { signal } = onPage;
+      document.addEventListener('focusin', highlight, { signal });
+      document.addEventListener('focusout', highlight, { signal });
+      document.addEventListener('pointerover', overNumber, { signal });
+      document.addEventListener('pointerout', overNumber, { signal });
+      leavePage = () => onPage.abort();
 
       onReady({
         draw,
@@ -186,6 +245,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       attributionHeight?.disconnect();
       document.documentElement.style.removeProperty('--attrib-h');
       unsubscribe?.();
+      leavePage?.();
       photoreal?.destroy();
       draw?.destroy();
       map.remove();

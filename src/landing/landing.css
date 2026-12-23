@@ -80,6 +80,9 @@ header {
 }
 
 .name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-weight: 600;
 }
 

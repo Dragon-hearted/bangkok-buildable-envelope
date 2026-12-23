@@ -1,4 +1,5 @@
 // Step 2: the road the plot faces, in one line, and the building type. Marking and editing roads opens in place.
+import type { MouseEvent } from 'react';
 import type { LonLat } from '../core/geo/projection';
 import type { RoadEdgeState } from '../state/roadEdges';
 import type { SiteState, SiteStore } from '../state/store';
@@ -57,15 +58,26 @@ interface Props {
   store: SiteStore;
   section: Section;
   compact: boolean;
+  /** Marking starts from the button here: a phone folds its sheet, so the map can be tapped. */
+  onMarking(): void;
 }
 
-export default function RoadStep({ plot, state, store, section, compact }: Props) {
-  const { roadEdges, result } = state;
+export default function RoadStep({ plot, state, store, section, compact, onMarking }: Props) {
+  const { roadEdges, result, roadMode } = state;
   const drawing = state.drawing !== null;
   const missing = roadEdges.filter((e) => e.widthM === null).length;
   // On a phone the strip over the map says that no road counts.
   const noRoad = result !== null && !result.site.roadGroups.length;
   const alert = noRoad ? !compact && <NoRoad result={result} missingWidths={missing} /> : missing > 0 && <MissingWidth edges={roadEdges} />;
+  // One button that starts and ends the mode, so it keeps the focus. Only the first click of a double-click counts.
+  const flipMode = (e: MouseEvent) => {
+    if (e.detail > 1) return;
+    store.setRoadMode(!roadMode);
+    if (roadMode) return;
+    // The edge numbers help on a desktop. On a phone the map does, and the folded sheet keeps the mode line and Done.
+    if (!compact) section.setOpen(true);
+    onMarking();
+  };
   return (
     <section className="step road-step">
       <StepHeading n={2}>Road and building type</StepHeading>
@@ -75,20 +87,32 @@ export default function RoadStep({ plot, state, store, section, compact }: Props
           {alert}
         </div>
       )}
+      <p className="road-mode" role="status" data-testid="road-mode-on">
+        {roadMode && (
+          <>
+            <strong>Marking roads.</strong> {compact ? 'Tap' : 'Click'} each plot edge on the map that faces a public road, then press Done.
+          </>
+        )}
+      </p>
       <div className="plot-buttons">
         <button
           type="button"
-          data-testid="mark-roads"
+          // The next step after a plot is drawn, until a road is marked. While marking, the next step is on the map.
+          className={roadMode || roadEdges.length ? undefined : 'primary'}
+          data-testid={roadMode ? 'road-done' : 'mark-roads'}
           disabled={drawing}
-          title={drawing ? 'Finish or cancel the new plot first' : 'Then click each plot edge on the map that faces a public road'}
-          onClick={() => {
-            store.setRoadMode(true);
-            section.setOpen(true);
-          }}
+          title={
+            drawing
+              ? 'Finish or cancel the new plot first'
+              : roadMode
+                ? 'Stop marking roads: drag corners again'
+                : 'Then click each plot edge on the map that faces a public road'
+          }
+          onClick={flipMode}
         >
-          Mark roads
+          {roadMode ? 'Done' : 'Mark roads'}
         </button>
-        <DisclosureButton section={section} title="Road names, widths and edge numbers">
+        <DisclosureButton section={section} className="edit-road" title="Road names, widths and edge numbers">
           Edit road
         </DisclosureButton>
       </div>

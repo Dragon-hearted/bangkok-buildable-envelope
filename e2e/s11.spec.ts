@@ -267,6 +267,7 @@ test.describe('while drawing (criteria 2, 3, 9, 10)', () => {
     await expect(page.getByTestId('plot-hint')).toHaveText(
       'Click each corner on the map (tap on a touch screen). To close the plot, press Enter or Finish plot, or click the first corner. Backspace undoes a corner; Escape cancels.',
     );
+    await openSection(page, 'more');
     await expect(button(page, 'Undo')).toBeDisabled(); // while drawing, undo means undo corner
     await page.keyboard.press('Control+z');
     await expect(placed(page)).toHaveText(placedText(3));
@@ -348,6 +349,7 @@ test.describe('while drawing (criteria 2, 3, 9, 10)', () => {
     await expect(page.getByTestId('vertex-count')).toHaveText('4');
 
     await drawCorners(page, SQUARE.slice(0, 3));
+    await openSection(page, 'more');
     await button(page, 'Draw plot').click();
     await expect(placed(page)).toHaveText(placedText(0));
     await click(page, SQUARE[0]);

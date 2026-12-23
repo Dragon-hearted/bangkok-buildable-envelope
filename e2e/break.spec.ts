@@ -580,6 +580,7 @@ test.describe('bad plots drawn with the mouse', () => {
     expect(await site(page).getPlot()).toBeNull();
     await expect(page.getByTestId('results-card')).toHaveCount(0);
     // A good plot drawn next clears the message.
+    await openSection(page, 'more'); // while drawing, starting over is under More
     await page.getByRole('button', { name: 'Draw plot' }).click();
     for (const p of [[560, 300], [780, 300], [780, 480], [560, 480], [560, 300]] as [number, number][]) await click(page, p);
     await expect(page.getByTestId('vertex-count')).toHaveText('4');
