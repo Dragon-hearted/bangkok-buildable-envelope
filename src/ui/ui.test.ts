@@ -40,22 +40,20 @@ const panel = (result: SiteResult) =>
   renderToStaticMarkup(
     createElement(EnvelopePanel, {
       result,
-      computeError: null,
       inputWarnings: [],
-      show: { ordinary: true, highRise: true },
-      onShow: () => {},
     }),
   );
 
 describe('geometry-check-failed is shown plainly', () => {
-  it('as one ARIA alert in the results card and a red line in the envelope panel, not among the warnings', () => {
+  it('as one ARIA alert in the result, not among the warnings', () => {
     const r = base();
     const bad = { ...r, warnings: [...r.warnings, GEOMETRY] };
     const html = card(bad);
     expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).toContain('data-testid="geometry-alert"');
     expect(html).toContain('Geometry check failed.');
     const p = panel(bad);
-    expect(p).toContain('data-testid="geometry-alert"');
+    expect(p).not.toContain('geometry-alert'); // shown once
     expect(p).not.toContain('role="alert"');
     expect(p).not.toMatch(/<li>The ordinary envelope failed/);
   });

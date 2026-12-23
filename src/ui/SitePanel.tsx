@@ -25,7 +25,7 @@ export function stationText(s: StationDistance): string {
 export default function SitePanel({ zone, station, dataLoaded }: Props) {
   return (
     <section>
-      <h2>Site</h2>
+      <h3>Site</h3>
       <dl>
         <dt>Zone</dt>
         <dd data-testid="zone-status" data-status={zone ?? 'unknown'} className={`zone-${zone ?? 'unknown'}`}>

@@ -128,8 +128,7 @@ export default function RoadEdgesPanel({
 }: Props) {
   const isRoad = new Set(roadEdges.map((e) => e.edgeIndex));
   return (
-    <section>
-      <h2>Road edges</h2>
+    <>
       <div className="segmented" role="radiogroup" aria-label="Map clicks">
         <label className={roadMode ? undefined : 'on'}>
           <input type="radio" name="map-clicks" checked={!roadMode} onChange={() => onRoadMode(false)} />
@@ -159,7 +158,7 @@ export default function RoadEdgesPanel({
           </button>
         ))}
       </div>
-      {roadEdges.length > 0 ? (
+      {roadEdges.length > 0 && (
         <ul className="road-edges">
           {roadEdges.map((e) => (
             <RoadEdgeFields
@@ -173,9 +172,7 @@ export default function RoadEdgesPanel({
             />
           ))}
         </ul>
-      ) : (
-        <p className="hint">No road edge yet: road setbacks and the 2x plane are off, and a high-rise has no access.</p>
       )}
-    </section>
+    </>
   );
 }

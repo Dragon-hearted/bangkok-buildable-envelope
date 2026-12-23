@@ -1,5 +1,5 @@
-// How to move the map (S12): only gestures MapLibre really handles here, grouped by device. Opened by the Help
-// button under the map controls; closed by its close button, a click or tap outside it, or Escape.
+// How to move the map (S12): only gestures MapLibre really handles here, grouped by device. Opened by its
+// button in the View menu; closed by its close button, a click or tap outside it, or Escape.
 import { useEffect, useRef } from 'react';
 import { ROTATE_STEP, TILT_STEP } from '../map/camera';
 import { useCompact } from './layout';
@@ -59,7 +59,7 @@ export default function HelpCard({ onClose }: Props) {
       </header>
 
       {compact && touch}
-      <h3>The buttons on the right</h3>
+      <h3>The buttons in View</h3>
       <ul className="help-buttons">
         <li>
           <span className="help-icon">{VIEW_ICONS.tiltUp}</span>
@@ -97,7 +97,7 @@ export default function HelpCard({ onClose }: Props) {
             </svg>
           </span>
           <span>
-            <strong>Compass</strong> (under + and −, where the screen has room for them): click it to face north and
+            <strong>Compass</strong> (at the top right, under + and −): click it to face north and
             look straight down; drag it to rotate and tilt.
           </span>
         </li>
