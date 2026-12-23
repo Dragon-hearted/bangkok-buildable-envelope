@@ -1,6 +1,6 @@
 /*
  * The phone layout (src/ui/layout.ts, COMPACT_QUERY): the panel is a bottom sheet; the zone and the result stack at the
- * top left; every target is 44 px, and every overlay keeps clear of the notch and the home bar (safe-area insets).
+ * top left; every target is 44 px (touch.css), and every overlay keeps clear of the notch and the home bar (safe-area insets).
  * The attributions sit just above the sheet, so it never covers them.
  */
 @media (max-width: 760px), (max-height: 500px) {
@@ -67,12 +67,6 @@
     font-size: var(--text-3);
   }
 
-  .panel h1 a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
   /* Collapsed: the title, the plot buttons (or the drawing's own while drawing), the demos before there is a plot,
      and any message about the plot, the site data or a result that could not be computed. */
   .panel.collapsed > :not(.sheet-toggle, header, .plot-panel, .data-status, .result-step:has(> .error)),
@@ -105,49 +99,8 @@
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
   }
 
-  /* Finger-sized targets. */
-  .panel button,
-  .panel .chip,
-  .panel .stepper button,
-  .panel .alert-button,
-  .data-status button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .panel .plot-panel button {
     padding: 4px 10px;
-  }
-
-  .segmented label,
-  .segmented input {
-    box-sizing: border-box;
-    min-height: 44px;
-  }
-
-  .segmented label {
-    padding: 12px 0;
-  }
-
-  .photoreal-toggle label,
-  .switch {
-    min-height: 44px;
-  }
-
-  .photoreal-toggle input,
-  .switch input {
-    width: 20px;
-    height: 20px;
-  }
-
-  .floor-table summary {
-    line-height: 44px;
-  }
-
-  /* 16 px text in fields, so a phone browser does not zoom in on focus. */
-  .road-edge-fields input {
-    min-height: 44px;
-    font-size: var(--text-3);
   }
 
   /* Under the sheet's sticky handle. */
@@ -214,7 +167,20 @@
   }
 
   .results.open {
-    padding: 2px var(--space-2) var(--space-2);
+    padding: 2px var(--space-2) 0;
+  }
+
+  /* A strip too tall for its place fades out at the foot, so a line it cuts reads as more to scroll to. At the end of
+     the scroll, and in a strip that fits, this is the space under the last line. */
+  .results.open::after {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: block;
+    height: var(--space-4);
+    content: '';
+    background: linear-gradient(rgb(255 255 255 / 0%), var(--surface));
+    pointer-events: none;
   }
 
   .results header {
@@ -316,6 +282,21 @@
     display: none;
   }
 
+  /* The View menu leaves an open strip little room: its header, which stays while the rest scrolls, then says the max
+     floor area as the folded strip does, in place of the type and the plot area. */
+  #root:has(.view-open[aria-expanded='true']) .results.open :is(h2, .results-meta, .results-selected, dt:first-of-type, dd:first-of-type) {
+    display: none;
+  }
+
+  #root:has(.view-open[aria-expanded='true']) .results.open .results-summary {
+    display: block;
+  }
+
+  #root:has(.view-open[aria-expanded='true']) .results.open header {
+    position: sticky;
+    flex-wrap: nowrap;
+  }
+
   .results-body {
     display: flex;
     flex-direction: column;
@@ -367,7 +348,7 @@
     font-size: var(--text-1);
   }
 
-  /* The map controls: 44 px. */
+  /* The map controls. */
   .map .maplibregl-ctrl-top-right {
     top: env(safe-area-inset-top);
     right: env(safe-area-inset-right);
@@ -377,28 +358,10 @@
     margin: 8px 8px 0 0;
   }
 
-  .map .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
-  }
-
-  .view-open,
-  .view-button {
-    min-height: 44px;
-  }
-
   .view-open {
     min-width: 44px;
     padding: 4px 6px;
     gap: 2px;
-  }
-
-  .view-buttons {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
-  .view-button.help-button {
-    grid-column: auto;
   }
 
   /* From under the View button, or under the zone line and the strip (--top-h) where they reach further down, to above
@@ -442,10 +405,6 @@
     max-width: calc(100% - 24px);
   }
 
-  .map-notice button {
-    min-height: 44px;
-  }
-
   .map-notice.bottom {
     right: 12px;
     bottom: calc(var(--sheet-h, 0px) + var(--attrib-h, 0px) + var(--google-line, 0px) + 8px);
@@ -465,11 +424,6 @@
     width: auto;
     max-width: none;
     max-height: calc(100% - var(--sheet-h, 0px) - 16px);
-  }
-
-  .help-close {
-    width: 44px;
-    height: 44px;
   }
 }
 
@@ -602,6 +556,10 @@
 
   .results {
     overflow-wrap: break-word;
+  }
+
+  .results-gfa {
+    font-size: var(--text-1);
   }
 
   /* Too tall here to stay in place over what scrolls. */

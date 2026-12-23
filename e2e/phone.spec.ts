@@ -239,14 +239,34 @@ for (const [width, height] of [[390, 844], [844, 390], [320, 568], [568, 320]]) 
             }
             await openSection(page, 'view');
             await expect.poll(() => layout(page), { message: `${state}, View open` }).toEqual([]);
-            // The numbers stay in sight beside the menu, the menu has room for a row of buttons, and it is usable.
-            await inSight(result ? page.getByTestId('results-toggle') : page.locator('.results-gfa'), `${state}, View open`);
+            // The max floor area stays in sight beside the menu, also when the open strip is scrolled to its end; the
+            // menu has room for a row of buttons, and it is usable.
+            for (const end of result ? [false, true] : [false]) {
+              await strip(page).evaluate((el, down) => el.scrollTo(0, down ? el.scrollHeight : 0), end);
+              await inSight(page.locator('.results-gfa'), `${state}, View open${end ? ', scrolled' : ''}`);
+              await inSight(stripToggle(page), `${state}, View open${end ? ', scrolled' : ''}: its button`);
+            }
+            await strip(page).evaluate((el) => el.scrollTo(0, 0));
             await expect.poll(async () => (await page.locator('.view-menu').boundingBox())!.height, { message: state }).toBeGreaterThanOrEqual(80);
             await inSight(page.getByTestId('view-tilt-up'), `${state}: tilt up`);
             if (!sheet) await capture(page, `${width}-${alert ? 'alert-' : ''}view-strip-${result ? 'open' : 'folded'}`);
             await closeSection(page, 'view');
           }
         }
+      }
+      // Marking roads: the sheet folds to the mode line and Done.
+      await set(stripToggle(page), false);
+      await set(sheetToggle(page), true);
+      await page.getByTestId('mark-roads').tap();
+      await inSight(page.getByTestId('road-done'), 'Done');
+      for (const result of [false, true]) {
+        await set(stripToggle(page), result);
+        const state = `marking roads, strip ${result ? 'open' : 'folded'}`;
+        await expect.poll(() => layout(page), { message: state }).toEqual([]);
+        await openSection(page, 'view');
+        await expect.poll(() => layout(page), { message: `${state}, View open` }).toEqual([]);
+        await inSight(page.locator('.results-gfa'), `${state}, View open`);
+        await closeSection(page, 'view');
       }
     });
 
@@ -444,17 +464,63 @@ test.describe('alerts from a failure', () => {
   });
 });
 
-test.describe('tablet 768 x 1024', () => {
-  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+for (const [width, height] of [[768, 1024], [1024, 768]]) {
+  test.describe(`tablet ${width} x ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true });
 
-  test('nothing overlaps: the panel with its sections closed and open, and the View menu', async ({ page }) => {
-    await openDemo(page, 'sukhumvit');
-    await expect.poll(() => layout(page), { message: 'closed' }).toEqual([]);
-    await capture(page, '768');
-    await openSection(page, 'view');
-    await expect.poll(() => layout(page), { message: 'View open' }).toEqual([]);
-    await capture(page, '768-view');
-    for (const id of SECTIONS) await openSection(page, id);
-    await expect.poll(() => layout(page), { message: 'every section open' }).toEqual([]);
+    test('the desktop layout: nothing overlaps and every target is at least 44 x 44 px, in each state', async ({ page }) => {
+      await open(page);
+      const check = async (state: string) => {
+        await expect.poll(() => layout(page), { message: state }).toEqual([]);
+        expect(await smallTargets(page), state).toEqual([]);
+      };
+      // The View menu ends above the attribution, and scrolls inside itself to the last line of the legend.
+      const withView = async (state: string) => {
+        await openSection(page, 'view');
+        await check(`${state}, View open`);
+        const last = page.locator('.map-legend > :last-child');
+        await last.scrollIntoViewIfNeeded();
+        await inSight(last, `${state}: the end of the View menu`);
+        await capture(page, `${width}-${state.replaceAll(' ', '-')}-view`);
+        await closeSection(page, 'view');
+      };
+      await expect(sheetToggle(page)).toBeHidden();
+      await check('empty');
+      await page.getByRole('button', { name: 'Draw plot' }).tap();
+      await check('drawing');
+      await withView('drawing');
+      await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      await site(page).loadDemo('sukhumvit');
+      await expect(strip(page)).toBeVisible();
+      await check('result');
+      await capture(page, `${width}`);
+      await withView('result');
+      await openSection(page, 'view');
+      await page.getByTestId('help-button').tap();
+      await expect(page.getByTestId('help-card')).toBeVisible();
+      expect(await smallTargets(page), 'help').toEqual([]);
+      await page.getByTestId('help-card').getByRole('button', { name: 'Close' }).tap();
+      await closeSection(page, 'view');
+      await page.getByTestId('mark-roads').tap();
+      await expect(page.getByTestId('road-done')).toBeVisible();
+      await check('marking roads');
+      await capture(page, `${width}-marking`);
+      await withView('marking roads');
+      await page.getByTestId('road-done').tap();
+      await site(page).setDisabledRules(['reg33-setback']);
+      for (const id of SECTIONS) await openSection(page, id);
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await check('every section open, a rule off');
+    });
   });
+}
+
+test('with a mouse the desktop layout keeps its own sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openDemo(page, 'sukhumvit');
+  const size = async (target: Locator) => (await target.boundingBox())!.height;
+  expect(await size(page.getByRole('button', { name: 'Draw plot' }))).toBe(32);
+  expect(await size(page.getByTestId('open-view'))).toBe(32);
+  expect(await size(page.locator('.maplibregl-ctrl-compass'))).toBe(29);
+  expect(await size(page.locator('.panel h1 a'))).toBeLessThan(30);
 });
