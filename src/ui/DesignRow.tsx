@@ -16,6 +16,11 @@ export function verdict(d: Design): { text: string; kind: 'pass' | 'fail' | 'non
   return failing ? { text: checksFail(failing), kind: 'fail' } : { text: 'all checks pass', kind: 'pass' };
 }
 
+/** "8 floors · 22.8 m" */
+export function size(d: Design): string {
+  return `${d.floorCount} floor${d.floorCount === 1 ? '' : 's'} · ${oneDecimal(d.heightM)} m`;
+}
+
 interface Props {
   design: Design;
   on: boolean;
@@ -26,7 +31,7 @@ interface Props {
 
 export default function DesignRow({ design: d, on, onSelect, children }: Props) {
   const v = verdict(d);
-  const floors = `${d.floorCount} floor${d.floorCount === 1 ? '' : 's'} · ${oneDecimal(d.heightM)} m`;
+  const floors = size(d);
   return (
     <div className={`result-design${on ? ' on' : ''}`} data-testid={`results-design-${d.id}`}>
       <button
