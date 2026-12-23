@@ -1,5 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 
@@ -165,6 +165,7 @@ test('mark a road edge on the map, then a corner drag, type, width and a rule pr
   expect(start.highRise.bandCount).toBe(0);
 
   // Mark roads mode, then a click on the middle of edge 0, where Edit corners mode has its add-a-corner handle.
+  await openSection(page, 'road');
   await page.getByRole('radio', { name: 'Mark roads' }).check();
   await expect(page.getByTestId('road-mode-hint')).toContainText('Click anywhere along a plot edge');
   await page.waitForTimeout(300);
@@ -278,6 +279,7 @@ test('mark a road edge on the map, then a corner drag, type, width and a rule pr
 
   // Preview without the 6 m high-rise setback: the high-rise envelope gets wider at the ground.
   const highNarrow = await page.getByTestId('highrise-height').innerText();
+  await openSection(page, 'rules');
   const setbackSwitch = page.getByRole('checkbox', { name: 'Preview without: High-rise setback' });
   await setbackSwitch.check();
   await expect(page.getByTestId('rule-reg33-setback')).toContainText('Off in preview');
@@ -329,6 +331,7 @@ test('no road within 30 m: the width is missing until the user enters it', async
   await open(page);
   await setPlot(page, BLOCK_PLOT);
 
+  await openSection(page, 'road');
   await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
   const source = page.getByTestId('road-source-0');
   await expect(source).toContainText('Missing: no road within 30 m');
@@ -369,6 +372,7 @@ test('the test hook drives road edges, type and rule previews', async ({ page })
   expect((await getResult(page)).rules['plan-hotel-rooms'].applies).toBe('yes');
 
   const withPlane = await getResult(page);
+  await openSection(page, 'rules');
   await site.setDisabledRules(['reg55-height-plane']);
   const noPlane = await getResult(page);
   expect(noPlane.rules['reg55-height-plane'].disabled).toBe(true);
@@ -385,6 +389,7 @@ test('the test hook drives road edges, type and rule previews', async ({ page })
 test('in Edit corners mode a map click on an edge marks no road (S5 W9)', async ({ page }) => {
   await open(page);
   await setPlot(page, SUKHUMVIT_PLOT);
+  await openSection(page, 'road');
   await expect(page.getByRole('radio', { name: 'Edit corners' })).toBeChecked();
   await page.waitForTimeout(300);
 
