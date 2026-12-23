@@ -1,5 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 
@@ -131,6 +131,7 @@ async function open(page: Page) {
 async function setPlot(page: Page, ring: LonLat[]) {
   await hook(page).setPlot(ring);
   await expect(page.getByTestId('zone-banner')).toBeVisible();
+  await openSection(page, 'rules');
   await expect(page.getByTestId('ordinary-height')).toBeVisible();
 }
 
@@ -165,6 +166,7 @@ test('mark a road edge on the map, then a corner drag, type, width and a rule pr
   expect(start.highRise.bandCount).toBe(0);
 
   // Mark roads mode, then a click on the middle of edge 0, where Edit corners mode has its add-a-corner handle.
+  await openSection(page, 'road');
   await page.getByRole('radio', { name: 'Mark roads' }).check();
   await expect(page.getByTestId('road-mode-hint')).toContainText('Click anywhere along a plot edge');
   await page.waitForTimeout(300);
@@ -329,6 +331,7 @@ test('no road within 30 m: the width is missing until the user enters it', async
   await open(page);
   await setPlot(page, BLOCK_PLOT);
 
+  await openSection(page, 'road');
   await page.getByRole('button', { name: 'Edge 1 faces a road' }).click();
   const source = page.getByTestId('road-source-0');
   await expect(source).toContainText('Missing: no road within 30 m');
@@ -385,6 +388,7 @@ test('the test hook drives road edges, type and rule previews', async ({ page })
 test('in Edit corners mode a map click on an edge marks no road (S5 W9)', async ({ page }) => {
   await open(page);
   await setPlot(page, SUKHUMVIT_PLOT);
+  await openSection(page, 'road');
   await expect(page.getByRole('radio', { name: 'Edit corners' })).toBeChecked();
   await page.waitForTimeout(300);
 

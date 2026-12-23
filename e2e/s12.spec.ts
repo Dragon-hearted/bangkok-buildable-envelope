@@ -4,7 +4,7 @@
 // fails on a console error or an uncaught page error (the fixture of e2e/break.spec.ts). The view buttons with the
 // photoreal view on are in e2e/photoreal.spec.ts, which runs its own build with a test key.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { closeSection, openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
 type XY = [number, number];
@@ -161,9 +161,11 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       await attributionsShow(page);
 
       for (const name of ['Draw plot', 'Undo', 'Redo', 'Zoom in', 'Zoom out']) await fingerSized(button(page, name), name);
+      await openSection(page, 'view');
       for (const id of ['demo-sukhumvit', 'demo-soi', 'demo-corner', 'sheet-toggle', ...VIEW_BUTTONS]) await fingerSized(page.getByTestId(id), id);
+      await closeSection(page, 'view');
       await fingerSized(page.locator('.maplibregl-ctrl-compass'), 'compass');
-      await fingerSized(page.getByTestId('legend').locator('summary'), 'legend button');
+      await fingerSized(page.getByTestId('open-view'), 'legend button'); // the legend is in the View menu
 
       // A demo by tap: the plot, the result as a one-line strip, the legend still folded.
       await page.getByTestId('demo-sukhumvit').tap();
@@ -199,10 +201,11 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       await page.getByTestId('results-toggle').tap();
       await expect(page.getByTestId('results-max-gfa')).toBeHidden();
 
-      // The legend opens and folds.
-      await page.getByTestId('legend').locator('summary').tap();
+      // The legend opens and folds, and the photoreal switch beside it is finger-sized.
+      await openSection(page, 'view');
       await expect(page.getByTestId('legend-ordinary')).toBeVisible();
-      await page.getByTestId('legend').locator('summary').tap();
+      await fingerSized(page.locator('.photoreal-toggle label'), 'photoreal toggle');
+      await closeSection(page, 'view');
       await expect(page.getByTestId('legend-ordinary')).toBeHidden();
 
       // Expanded: at most 70% of the height, scrolling inside; every input reachable; finger-sized steppers.
@@ -216,7 +219,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       const scroll = await panel.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
       expect(scroll.overflowY).toBe('auto');
       expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight);
-      await fingerSized(page.locator('.photoreal-toggle label'), 'photoreal toggle');
+      await openSection(page, 'design-A');
       for (const name of ['Design A: one floor less', 'Design A: one floor more']) {
         await page.getByRole('button', { name }).scrollIntoViewIfNeeded();
         await expect(page.getByRole('button', { name })).toBeInViewport();
@@ -279,6 +282,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     test('the view buttons and the help card work by tap', async ({ page }) => {
       await open(page);
       const before = await site(page).camera();
+      await openSection(page, 'view');
       await page.getByTestId('view-rotate-right').tap();
       await expect.poll(async () => angle((await site(page).camera()).bearing, before.bearing)).toBeCloseTo(30, 1);
       await page.getByTestId('view-tilt-down').tap();
@@ -298,6 +302,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       await card.getByRole('button', { name: 'Close' }).tap();
       await expect(card).toHaveCount(0);
       // A tap outside closes it too.
+      await openSection(page, 'view');
       await page.getByTestId('help-button').tap();
       await expect(card).toBeVisible();
       await page.touchscreen.tap(Math.round(width / 2), Math.round(height * 0.8));
@@ -317,10 +322,13 @@ test.describe('phone 844 x 390 (landscape) and tablet 768 x 1024', () => {
       expect(panel.x).toBe(0);
       expect(panel.width).toBeLessThanOrEqual(844 * 0.46 + 1);
       await fingerSized(button(page, 'Draw plot'), 'Draw plot');
+      await openSection(page, 'view');
+      await page.getByTestId('help-button').scrollIntoViewIfNeeded();
       const help = (await page.getByTestId('help-button').boundingBox())!;
       const attribution = (await page.locator('.maplibregl-ctrl-attrib').boundingBox())!;
       expect(help.y + help.height, 'the view buttons end above the attribution').toBeLessThanOrEqual(attribution.y);
       expect(help.x).toBeGreaterThan(panel.x + panel.width);
+      await closeSection(page, 'view');
       await attributionsShow(page);
       expect(await mapShare(page)).toBeGreaterThanOrEqual(0.4);
       await page.getByTestId('demo-corner').tap();
@@ -350,11 +358,11 @@ test.describe('phone 844 x 390 (landscape) and tablet 768 x 1024', () => {
       await page.getByTestId('demo-sukhumvit').tap();
       await expect(page.getByTestId('results-max-gfa')).toBeVisible();
       await noSidewaysScroll(page, 768);
-      const card = (await page.getByTestId('results-card').boundingBox())!;
-      const view = (await page.locator('.view-controls').boundingBox())!;
-      const panel = (await page.locator('.panel').boundingBox())!;
-      expect(card.x + card.width, 'results card left of the map controls').toBeLessThanOrEqual(view.x);
-      expect(panel.x + panel.width, 'sidebar left of the results card').toBeLessThanOrEqual(card.x);
+      // Approval A4: the panel holds the result, and overlaps no map control.
+      await expect(page.locator('.panel').getByTestId('results-card')).toBeVisible();
+      const { shown, bad } = await controlsClear(page);
+      expect(shown, 'the map controls that show').toEqual(expect.arrayContaining(['maplibregl-ctrl-zoom-in', 'maplibregl-ctrl-compass']));
+      expect(bad).toEqual([]);
     });
   });
 });
@@ -366,7 +374,11 @@ test.describe('desktop 1280 x 720', () => {
     await expect(page.getByTestId('results-max-gfa')).toBeVisible();
     await expect(sheetToggle(page)).toBeHidden();
     await expect(page.getByTestId('results-toggle')).toBeHidden();
-    await expect(page.getByTestId('legend-ordinary')).toBeVisible(); // the legend stays open on a desktop
+    // Approval A4: one click on View shows all 10 legend entries.
+    await page.getByTestId('open-view').click();
+    for (const key of ['ordinary', 'highrise', 'massing', 'beyond', 'real', 'estimated', 'plot', 'road', 'zone', 'stations']) {
+      await expect(page.getByTestId(`legend-${key}`)).toBeVisible();
+    }
     const view = (await page.locator('.view-controls').boundingBox())!;
     const zoom = (await button(page, 'Zoom in').boundingBox())!;
     expect(Math.abs(view.x + view.width - (zoom.x + zoom.width))).toBeLessThan(1);
@@ -393,7 +405,11 @@ test.describe('desktop 1280 x 720', () => {
     const camera = () => site(page).camera();
     const start = await camera();
     expect(start).toMatchObject({ pitch: 60, bearing: -15, maxPitch: 60, minPitch: 0 });
-    const press = (id: string) => page.getByTestId(id).click();
+    const press = async (id: string) => {
+      await openSection(page, 'view');
+      await page.getByTestId(id).click();
+    };
+    await openSection(page, 'view');
     const pitchIs = (p: number) => expect.poll(async () => (await camera()).pitch, { message: `pitch ${p}` }).toBeCloseTo(p, 1);
     const bearingIs = (b: number) => expect.poll(async () => angle((await camera()).bearing, b), { message: `bearing ${b}` }).toBeCloseTo(0, 1);
 
@@ -459,6 +475,7 @@ test.describe('desktop 1280 x 720', () => {
   test('with reduced motion the camera jumps: no animation', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
+    await openSection(page, 'view');
     await page.getByTestId('view-tilt-down').click();
     // Read in the same task as nothing else: the jump is done when the click returns.
     expect(await page.evaluate(() => (window as unknown as Win).__site.getCamera().pitch)).toBeCloseTo(45, 5);
@@ -566,6 +583,7 @@ test.describe('desktop 1280 x 720', () => {
 
   test('the help card: opened by its labelled button, closed by Close, a click outside and Escape; Escape leaves a drawing open', async ({ page }) => {
     await open(page);
+    await openSection(page, 'view');
     const help = page.getByTestId('help-button');
     await expect(help).toHaveText('Help');
     await expect(help).toHaveAttribute('aria-expanded', 'false');
@@ -587,6 +605,7 @@ test.describe('desktop 1280 x 720', () => {
     await card.getByRole('button', { name: 'Close' }).click();
     await expect(card).toHaveCount(0);
     await expect(help).toBeFocused();
+    await openSection(page, 'view');
     await help.click();
     await expect(card).toBeVisible();
     await help.click(); // the button toggles
@@ -594,6 +613,7 @@ test.describe('desktop 1280 x 720', () => {
     await help.click();
     await page.mouse.click(1000, 600); // outside
     await expect(card).toHaveCount(0);
+    await openSection(page, 'view');
     await help.click();
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
@@ -607,6 +627,7 @@ test.describe('desktop 1280 x 720', () => {
       await page.waitForTimeout(300);
     }
     await expect(page.getByTestId('drawing-corners')).toHaveText('New plot: 2 corners placed');
+    await openSection(page, 'view');
     await help.click();
     await expect(card).toBeVisible();
     await page.keyboard.press('Escape');
@@ -636,6 +657,10 @@ function controlsClear(page: Page) {
       if (r.width === 0 || r.height === 0) continue;
       const name = el.dataset.testid ?? [...el.classList].find((c) => c.startsWith('maplibregl-ctrl-')) ?? el.title;
       shown.push(name);
+      // The View menu scrolls inside itself on a small phone: what counts is the part of the button that shows.
+      const menu = el.closest('[id^="section-"]')?.getBoundingClientRect();
+      if (menu && (r.top >= menu.bottom || r.bottom <= menu.top)) continue;
+      if (menu) [r.y, r.height] = [Math.max(r.top, menu.top), Math.min(r.bottom, menu.bottom) - Math.max(r.top, menu.top)];
       if (meets(r, attribution)) bad.push(`${name} meets the attribution`);
       if (meets(r, sheet)) bad.push(`${name} meets the sheet`);
       if (r.top < -0.5 || r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${name} is off screen`);
@@ -652,6 +677,8 @@ for (const [width, height] of [[390, 844], [360, 740], [375, 667], [320, 568]]) 
       await open(page);
       const short = height <= 700;
       const check = async (state: string, viewButtons: boolean) => {
+        // The view buttons are in the View menu: open with the sheet folded, closed with the sheet open.
+        if (viewButtons) await openSection(page, 'view');
         await expect.poll(async () => (await controlsClear(page)).bad, { message: state }).toEqual([]);
         const { shown } = await controlsClear(page);
         // The compass always; + and - where the phone is taller than 700 px; the view buttons with the sheet folded.
@@ -659,6 +686,7 @@ for (const [width, height] of [[390, 844], [360, 740], [375, 667], [320, 568]]) 
         expect(shown.includes('maplibregl-ctrl-zoom-in'), `${state}: ${shown}`).toBe(!short);
         expect(shown.includes('help-button'), `${state}: ${shown}`).toBe(viewButtons);
         expect(shown.includes('view-tilt-down'), `${state}: ${shown}`).toBe(viewButtons);
+        if (viewButtons) await closeSection(page, 'view');
       };
       await check('folded, no plot', true);
       await sheetToggle(page).tap();
@@ -670,6 +698,7 @@ for (const [width, height] of [[390, 844], [360, 740], [375, 667], [320, 568]]) 
       await check('folded, a plot', true);
       await sheetToggle(page).tap();
       await check('open, a plot', false);
+      await openSection(page, 'road');
       // The road name and width fields are finger-sized too.
       const fields = page.locator('.road-edge-fields input');
       expect(await fields.count()).toBeGreaterThan(0);
@@ -680,6 +709,7 @@ for (const [width, height] of [[390, 844], [360, 740], [375, 667], [320, 568]]) 
       await check('folded, drawing', true);
       await button(page, 'Cancel').tap();
       // The help card on a phone opens on the touch gestures.
+      await openSection(page, 'view');
       await page.getByTestId('help-button').tap();
       await expect(page.getByTestId('help-card').locator('h3').first()).toHaveText('Touch');
       await expect(page.getByTestId('help-card').getByText('Twist two fingers to rotate')).toBeInViewport();
@@ -695,8 +725,8 @@ test.describe('568 x 320, a small phone on its side', () => {
     await page.getByTestId('demo-sukhumvit').tap();
     await expect(page.getByTestId('results-card')).toBeVisible();
     await page.getByTestId('results-toggle').tap();
-    await page.locator('.map-legend summary').tap();
-    await expect(page.locator('.map-legend')).toHaveAttribute('open', '');
+    await openSection(page, 'view');
+    await expect(page.locator('.map-legend')).toBeVisible();
     const fit = await page.evaluate((meetsSource) => {
       const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
       const card = document.querySelector<HTMLElement>('[data-testid="results-card"]')!;
@@ -716,41 +746,49 @@ for (const [width, height] of [[768, 1024], [1024, 768]]) {
   test.describe(`tablet ${width} x ${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true });
 
-    test('the zone banner shows in full, clear of the sidebar and the results card (S12 W2)', async ({ page }) => {
+    // Approval A4: was "clear of the sidebar and the results card"; the zone line is in the panel now.
+    test('the zone line shows in full, in the panel, with every section closed (S12 W2)', async ({ page }) => {
       await open(page);
       await page.getByTestId('demo-sukhumvit').click();
       const banner = page.getByTestId('zone-banner');
       await expect(banner).toBeVisible();
       await expect.poll(() =>
-        banner.evaluate((el, meetsSource) => {
-          const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
+        banner.evaluate((el) => {
           const r = el.getBoundingClientRect();
           const hit = document.elementFromPoint(r.left + 4, r.top + r.height / 2);
           const hitRight = document.elementFromPoint(r.right - 4, r.top + r.height / 2);
+          const panel = document.querySelector('.panel')!.getBoundingClientRect();
           return {
             onTop: Boolean(hit && el.contains(hit) && hitRight && el.contains(hitRight)),
-            onSidebar: meets(r, document.querySelector('.panel')!.getBoundingClientRect()),
-            onResults: meets(r, document.querySelector('[data-testid="results-card"]')!.getBoundingClientRect()),
+            inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top && r.bottom <= Math.min(panel.bottom, innerHeight),
+            openSections: document.querySelectorAll('[data-testid^="open-"][aria-expanded="true"]').length,
           };
-        }, MEETS),
-      ).toEqual({ onTop: true, onSidebar: false, onResults: false });
+        }),
+      ).toEqual({ onTop: true, inPanel: true, openSections: 0 });
     });
   });
 }
 
 test.describe('desktop, short window and corner drags', () => {
-  test('1280 x 501: the open legend covers no map control (S12 W4)', async ({ page }) => {
+  // Approval A4: was "the open legend covers no map control"; the legend is in the View menu now.
+  test('1280 x 501: the open View menu covers no zoom or compass button (S12 W4)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 501 });
     await open(page);
     await page.getByTestId('demo-sukhumvit').click();
-    await expect(page.locator('.map-legend')).toHaveAttribute('open', '');
-    const hits = await page.evaluate((meetsSource) => {
+    const openView = page.getByTestId('open-view');
+    await openView.click();
+    await expect(openView).toHaveAttribute('aria-expanded', 'true');
+    const menu = await openView.getAttribute('aria-controls');
+    const { buttons, hits } = await page.evaluate(([id, meetsSource]) => {
       const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
-      const legend = document.querySelector('.map-legend')!.getBoundingClientRect();
-      return [...document.querySelectorAll<HTMLElement>('.maplibregl-ctrl-top-right button')]
-        .filter((b) => meets(b.getBoundingClientRect(), legend))
-        .map((b) => b.getAttribute('aria-label'));
-    }, MEETS);
+      const view = document.getElementById(id)!.getBoundingClientRect();
+      const all = [...document.querySelectorAll<HTMLElement>('.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass')];
+      return {
+        buttons: all.filter((b) => b.getBoundingClientRect().height > 0).length,
+        hits: all.filter((b) => meets(b.getBoundingClientRect(), view)).map((b) => b.getAttribute('aria-label')),
+      };
+    }, [menu!, MEETS] as const);
+    expect(buttons).toBe(3);
     expect(hits).toEqual([]);
   });
 

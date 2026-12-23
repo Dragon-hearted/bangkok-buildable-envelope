@@ -1,6 +1,6 @@
 // Demo links, /app/?demo=<id>: the same result as the demo's button, once, however late the road data arrives.
 import { expect, test, type Page } from '@playwright/test';
-import { TOOL } from './helpers';
+import { openSection, TOOL } from './helpers';
 
 interface Site {
   undo(): void;
@@ -34,6 +34,7 @@ test('a demo link gives the same result as the demo button, and runs once', asyn
   await expectSukhumvit(page);
   expect(await plot(page)).toEqual(linked);
 
+  await openSection(page, 'more');
   await page.getByRole('button', { name: 'Clear plot' }).click();
   await page.waitForTimeout(1000);
   expect(await plot(page)).toBeNull();
