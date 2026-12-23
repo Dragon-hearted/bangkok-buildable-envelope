@@ -19,6 +19,8 @@ interface Props {
   missingWidths: number;
   /** The designs are from before a drag on a slow plot; they update when it ends (S8 C1). */
   designsStale?: boolean;
+  /** A new plot is being drawn: the numbers are still those of the plot from before. */
+  oldPlot?: boolean;
   selected: DesignId;
   onSelect(id: DesignId): void;
   /** Turn every rule switched off in preview back on. */
@@ -91,9 +93,10 @@ export function NoRoad({ result, missingWidths }: { result: SiteResult; missingW
  * The alerts in a few words each, for the folded strip: opened, it has them in full. A plot outside or partly outside
  * the zone is not here, as the zone line above the strip says it.
  */
-function shortAlerts(result: SiteResult, zoneUnchecked: boolean, missingWidths: number): { text: string; kind: 'fail' | 'warn' }[] {
+function shortAlerts(result: SiteResult, zoneUnchecked: boolean, missingWidths: number, oldPlot: boolean): { text: string; kind: 'fail' | 'warn' }[] {
   const off = result.rules.filter((r) => r.disabled).length;
   return [
+    oldPlot && { text: 'Result of the old plot', kind: 'warn' as const },
     result.warnings.some((w) => w.code === 'geometry-check-failed') && { text: 'Geometry check failed', kind: 'fail' as const },
     off > 0 && { text: `Preview: ${off} rule${off === 1 ? '' : 's'} off`, kind: 'warn' as const },
     zoneUnchecked && { text: 'Zone not checked', kind: 'warn' as const },
@@ -110,6 +113,7 @@ export default function ResultsCard({
   zoneUnchecked,
   missingWidths,
   designsStale = false,
+  oldPlot = false,
   selected,
   onSelect,
   onRulesOn,
@@ -119,7 +123,7 @@ export default function ResultsCard({
   // The View menu opens below the zone line and the strip, however tall they are.
   const stack = useRef<HTMLElement | null>(null);
   usePublishHeight(stack, '--top-h');
-  const alerts = shortAlerts(result, zoneUnchecked, missingWidths);
+  const alerts = shortAlerts(result, zoneUnchecked, missingWidths, oldPlot);
   const design = result.designs.find((d) => d.id === selected);
   const { text, kind } = design ? verdict(design) : { text: '', kind: 'none' };
   return (

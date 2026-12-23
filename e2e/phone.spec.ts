@@ -213,6 +213,17 @@ test.describe('the folded strip', () => {
     expect(await lines(page.getByTestId('results-summary'))).toBe(2);
   });
 
+  test('while a new plot is drawn, the strip says that its numbers are those of the old plot', async ({ page }) => {
+    await openDemo(page, 'sukhumvit');
+    const old = page.getByTestId('results-alerts').getByText('Result of the old plot');
+    await expect(old).toHaveCount(0);
+    await page.getByRole('button', { name: 'Draw plot' }).tap();
+    await inSight(old, 'the old plot');
+    await expect.poll(() => layout(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Cancel' }).tap();
+    await expect(old).toHaveCount(0);
+  });
+
   test('the folded sheet is at most 12 px taller than before, and the attribution sits on it', async ({ page }) => {
     await open(page);
     const height = async () => (await page.locator('.panel').boundingBox())!.height;

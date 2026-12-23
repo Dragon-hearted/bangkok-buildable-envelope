@@ -231,6 +231,7 @@ export default function App() {
               zoneUnchecked={state.dataError !== null}
               missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
               designsStale={state.designsStale}
+              oldPlot={state.drawing !== null}
               selected={state.selectedDesign}
               onSelect={store.selectDesign}
               onRulesOn={() => store.setDisabledRules([])}
