@@ -64,12 +64,13 @@
   font-weight: 600;
 }
 
-.view-open:hover {
+/* The doubled class outweighs MapLibre's own see-through button hover, which left the text straight on the map. */
+.maplibregl-ctrl .view-open.view-open:hover {
   background: var(--canvas);
 }
 
-.view-open:active,
-.view-open[aria-expanded='true'] {
+.maplibregl-ctrl .view-open.view-open:active,
+.maplibregl-ctrl .view-open.view-open[aria-expanded='true'] {
   color: var(--primary);
   background: var(--tint-primary);
 }
