@@ -632,6 +632,13 @@
     order: 1;
   }
 
+  /* Two lines of zone warning and the View menu leave about 24 px under the max floor area: no line fits, so none is
+     cut. The rest of the strip is back when the menu closes. */
+  #root:has(.view-open[aria-expanded='true']) .map-top:has(.zone-banner:is(.outside, .partial)) .results.open .results-body,
+  #root:has(.view-open[aria-expanded='true']) .map-top:has(.zone-banner:is(.outside, .partial)) .results.open::after {
+    display: none;
+  }
+
   .results dl {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0;

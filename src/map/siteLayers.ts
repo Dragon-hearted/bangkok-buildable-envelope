@@ -105,6 +105,8 @@ export interface SiteLayers {
   focus(ring: LonLat[], bearing?: number): void;
   /** Fit the plot in view as focus does, keeping the tilt and bearing, animated (Back to plot, S12). */
   fitPlot(ring: LonLat[]): void;
+  /** On a phone: when the strip, the sheet or the attribution covers a corner, move the plot clear of them, at once. */
+  uncoverPlot(ring: LonLat[]): void;
   /**
    * Highlight and name one plot edge, or none (null): the one under the pointer in Mark roads mode (action: its tag
    * says what a click does), or the one whose number in Edit road is pointed at or focused. Does nothing when neither changed.
@@ -268,6 +270,9 @@ function stationPlatforms(data: SiteData): FC {
     features: data.stations.filter((s) => s.geometry.type !== 'Point') as GeoJSON.Feature[],
   };
 }
+
+/** Room around a plot corner that a finger must reach (CSS px). */
+const CORNER_PX = 12;
 
 /**
  * Room around the plot in the phone layout (S12), from where the panels are on screen: the sheet at the foot (or
@@ -586,6 +591,39 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     focus(ring, bearing = map.getBearing()) {
       const camera = plotCamera(ring, bearing);
       if (camera) map.jumpTo({ ...camera, pitch: 50 });
+    },
+
+    uncoverPlot(ring) {
+      const canvas = map.getContainer().getBoundingClientRect();
+      const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+      const side = window.matchMedia(SIDE_QUERY).matches;
+      const sheet = box('.panel');
+      const free = {
+        top: (box('.map-top')?.bottom ?? canvas.top) + CORNER_PX,
+        bottom: Math.min(box('.maplibregl-ctrl-attrib')?.top ?? canvas.bottom, side ? canvas.bottom : (sheet?.top ?? canvas.bottom)) - CORNER_PX,
+        left: (side ? (sheet?.right ?? canvas.left) : canvas.left) + CORNER_PX,
+        right: canvas.right - CORNER_PX,
+      };
+      const spread = () => {
+        const px = ring.map(project);
+        const xs = px.map(([x]) => x + canvas.left);
+        const ys = px.map(([, y]) => y + canvas.top);
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+      };
+      const shift = (lo: number, hi: number, min: number, max: number) => (lo < min ? lo - min : hi > max ? hi - max : 0);
+      // The least move that clears it. A tilted plot changes shape a little as it moves, so look again after each.
+      for (let i = 0; i < 4; i++) {
+        let now = spread();
+        // Too big for the free part: zoom out first. Tilt and bearing stay.
+        const fit = Math.min((free.right - free.left) / (now.right - now.left), (free.bottom - free.top) / (now.bottom - now.top));
+        if (fit > 0 && fit < 1) {
+          map.jumpTo({ zoom: map.getZoom() + Math.log2(fit * 0.95) });
+          now = spread();
+        }
+        const by: Px = [shift(now.left, now.right, free.left, free.right), shift(now.top, now.bottom, free.top, free.bottom)];
+        if (Math.hypot(...by) < 0.5) return;
+        map.panBy(by, { duration: 0 });
+      }
     },
 
     fitPlot(ring) {
