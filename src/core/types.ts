@@ -205,7 +205,7 @@ export interface CheckItem {
   measured: number | null;
   limit: number | null;
   unit: string;
-  /** A pass needs measured op limit ('≤' at most, '≥' at least). Class items (info) give the relation that holds. */
+  /** A pass needs measured op limit ('≤' at most, '≥' at least). Class items (info) give the relation that holds. Null: none to give. */
   op: '≤' | '≥' | '<' | null;
   status: CheckStatus;
   /** True when a design over the limit passes because an exception in the clause applies (the note says which). */
