@@ -590,7 +590,8 @@ test.describe('keyboard and motion (section 10)', () => {
 test.describe('no overlap and no sideways scroll (section 10)', () => {
   /** What lies over the map (panel, results strip, zone line, map controls, attribution) and which of it meets, plus controls that meet. */
   const layout = (page: Page) =>
-    page.evaluate(() => {
+    // The width asked for, not innerWidth: a phone's innerWidth grows with a page that is too wide.
+    page.evaluate((width) => {
       const box = (e: Element) => e.getBoundingClientRect();
       const shows = (e: Element) => box(e).width > 0 && box(e).height > 0;
       const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
@@ -611,14 +612,14 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
         list.forEach((a, i) => {
           for (const b of list.slice(i + 1)) if (!a.contains(b) && !b.contains(a) && meets(box(a), box(b))) overlaps.push(`${name(a)} meets ${name(b)}`);
         });
-      const off = parts.filter((e) => box(e).left < -0.5 || box(e).right > innerWidth + 0.5 || box(e).top < -0.5 || box(e).bottom > innerHeight + 0.5).map(name);
+      const off = parts.filter((e) => box(e).left < -0.5 || box(e).right > width + 0.5 || box(e).top < -0.5 || box(e).bottom > innerHeight + 0.5).map(name);
       return {
         overlaps,
         off,
-        sideways: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
+        sideways: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - width,
         panelSideways: panel.scrollWidth - panel.clientWidth,
       };
-    });
+    }, page.viewportSize()!.width);
   const CLEAR = { overlaps: [], off: [], sideways: 0, panelSideways: 0 };
 
   for (const [width, height] of [[390, 844], [768, 1024], [1280, 720], [1440, 900]]) {
@@ -641,7 +642,7 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
         await expect
           .poll(
             () =>
-              page.evaluate((id) => {
+              page.evaluate(([id, across]) => {
                 const r = document.getElementById(id)!.getBoundingClientRect();
                 const covered = [...document.querySelectorAll('.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass, .panel')].filter((e) => {
                   const b = e.getBoundingClientRect();
@@ -649,10 +650,10 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
                 });
                 return {
                   covered: covered.map((e) => e.className),
-                  onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5,
-                  sideways: document.documentElement.scrollWidth - innerWidth,
+                  onScreen: r.left >= 0 && r.top >= 0 && r.right <= across + 0.5 && r.bottom <= innerHeight + 0.5,
+                  sideways: document.documentElement.scrollWidth - across,
                 };
-              }, menu!),
+              }, [menu!, width] as const),
             { message: 'the View menu' },
           )
           .toEqual({ covered: [], onScreen: true, sideways: 0 });
