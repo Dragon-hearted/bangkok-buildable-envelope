@@ -149,28 +149,94 @@ function busyParts(side: 'a' | 'b'): Part[] {
   return [asphalt, ...parts];
 }
 
-/** A binary glTF 2.0 file of the parts, one primitive and material each, with asset.copyright set. */
-function glb(parts: Part[], copyright: string): Uint8Array {
+/** draco3d's Emscripten encoder module, as far as the fixture uses it. */
+interface DracoEncoderModule {
+  Encoder: new () => { SetAttributeQuantization(type: number, bits: number): void; EncodeMeshToDracoBuffer(mesh: object, out: object): number };
+  MeshBuilder: new () => {
+    AddFacesToMesh(mesh: object, faces: number, indices: Uint32Array): boolean;
+    AddFloatAttribute(mesh: object, type: number, count: number, size: number, values: Float32Array): number;
+  };
+  Mesh: new () => object;
+  DracoInt8Array: new () => { GetValue(i: number): number };
+  POSITION: number;
+  NORMAL: number;
+  destroy(o: object): void;
+}
+
+let encoder: Promise<DracoEncoderModule> | undefined;
+/** draco3d's encoder, loaded once. draco3d is already installed (@loaders.gl/draco depends on it); untyped, so imported by name. */
+function dracoEncoder(): Promise<DracoEncoderModule> {
+  const name: string = 'draco3d';
+  encoder ??= import(name).then((m: { default?: unknown }) =>
+    ((m.default ?? m) as { createEncoderModule(o: object): Promise<DracoEncoderModule> }).createEncoderModule({}),
+  );
+  return encoder;
+}
+
+/**
+ * One part as a Draco mesh (KHR_draco_mesh_compression): positions quantized to 16 bits (about 1 cm over the tile),
+ * normals to 12. Returns the bytes and each attribute's Draco id.
+ */
+function dracoPart(draco: DracoEncoderModule, p: Part): { bytes: Uint8Array; ids: { POSITION: number; NORMAL: number } } {
+  const enc = new draco.Encoder();
+  const builder = new draco.MeshBuilder();
+  const mesh = new draco.Mesh();
+  const out = new draco.DracoInt8Array();
+  try {
+    builder.AddFacesToMesh(mesh, p.indices.length / 3, new Uint32Array(p.indices));
+    const count = p.positions.length / 3;
+    const ids = {
+      POSITION: builder.AddFloatAttribute(mesh, draco.POSITION, count, 3, new Float32Array(p.positions)),
+      NORMAL: builder.AddFloatAttribute(mesh, draco.NORMAL, count, 3, new Float32Array(p.normals)),
+    };
+    enc.SetAttributeQuantization(draco.POSITION, 16);
+    enc.SetAttributeQuantization(draco.NORMAL, 12);
+    const length = enc.EncodeMeshToDracoBuffer(mesh, out);
+    if (length <= 0) throw new Error('Draco encoding failed');
+    const bytes = new Uint8Array(length);
+    for (let i = 0; i < length; i++) bytes[i] = out.GetValue(i) & 0xff;
+    return { bytes, ids };
+  } finally {
+    for (const o of [out, mesh, builder, enc]) draco.destroy(o);
+  }
+}
+
+/**
+ * A binary glTF 2.0 file of the parts, one primitive and material each, with asset.copyright set. With a Draco
+ * encoder, every primitive is Draco-compressed (KHR_draco_mesh_compression, required), as Google's tiles are.
+ */
+function glb(parts: Part[], copyright: string, draco?: DracoEncoderModule): Uint8Array {
   const chunks: Uint8Array[] = [];
   let offset = 0;
   const bufferViews: object[] = [];
   const accessors: object[] = [];
-  const view = (bytes: Uint8Array, target: number) => {
+  const view = (bytes: Uint8Array, target?: number) => {
     const padded = new Uint8Array(Math.ceil(bytes.byteLength / 4) * 4);
     padded.set(bytes);
     chunks.push(padded);
-    bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.byteLength, target });
+    bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.byteLength, ...(target ? { target } : {}) });
     offset += padded.byteLength;
     return bufferViews.length - 1;
   };
-  const vec3 = (values: number[]) => {
+  /** A VEC3 float accessor; with stored false it has no data of its own (a Draco mesh holds it). */
+  const vec3 = (values: number[], stored = true) => {
     const min = [0, 1, 2].map((k) => Math.min(...values.filter((_, i) => i % 3 === k)));
     const max = [0, 1, 2].map((k) => Math.max(...values.filter((_, i) => i % 3 === k)));
-    const bufferView = view(new Uint8Array(new Float32Array(values).buffer), 34962);
-    accessors.push({ bufferView, componentType: 5126, count: values.length / 3, type: 'VEC3', min, max });
+    const data = stored ? { bufferView: view(new Uint8Array(new Float32Array(values).buffer), 34962) } : {};
+    accessors.push({ ...data, componentType: 5126, count: values.length / 3, type: 'VEC3', min, max });
     return accessors.length - 1;
   };
   const primitives = parts.map((p, material) => {
+    if (draco) {
+      // The accessors say what the decoded mesh holds; the only buffer data is the Draco bytes.
+      const { bytes, ids } = dracoPart(draco, p);
+      const POSITION = vec3(p.positions, false);
+      const NORMAL = vec3(p.normals, false);
+      accessors.push({ componentType: 5125, count: p.indices.length, type: 'SCALAR' });
+      const indices = accessors.length - 1;
+      const extensions = { KHR_draco_mesh_compression: { bufferView: view(bytes), attributes: ids } };
+      return { attributes: { POSITION, NORMAL }, indices, material, extensions };
+    }
     const POSITION = vec3(p.positions);
     const NORMAL = vec3(p.normals);
     const bufferView = view(new Uint8Array(new Uint16Array(p.indices).buffer), 34963);
@@ -179,6 +245,7 @@ function glb(parts: Part[], copyright: string): Uint8Array {
   });
   const json = {
     asset: { version: '2.0', copyright, generator: 'e2e/fixtures/photorealTiles.ts' },
+    ...(draco ? { extensionsUsed: ['KHR_draco_mesh_compression'], extensionsRequired: ['KHR_draco_mesh_compression'] } : {}),
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ mesh: 0 }],
@@ -218,6 +285,11 @@ function glb(parts: Part[], copyright: string): Uint8Array {
 /** The glb for tile a or b, as a Buffer for route.fulfill; copyright replaces the tile's own (TILES); busy draws a dense city. */
 export function fixtureTile(side: 'a' | 'b', copyright: string = TILES[side].copyright, { busy = false } = {}): Uint8Array {
   return Buffer.from(glb(busy ? busyParts(side) : tileParts(side), copyright));
+}
+
+/** The same tile as fixtureTile, every mesh Draco-compressed (as Google's are), encoded with draco3d. */
+export async function fixtureDracoTile(side: 'a' | 'b', copyright: string = TILES[side].copyright, { busy = false } = {}): Promise<Uint8Array> {
+  return Buffer.from(glb(busy ? busyParts(side) : tileParts(side), copyright, await dracoEncoder()));
 }
 
 /** A tile that is not a usable glb: cut short after its header (truncated), or not a glb at all (garbage). */

@@ -8,7 +8,7 @@
 // PHOTOREAL_LIVE=1 and BASE_URL.
 import { expect, test as base, type Page, type Route } from '@playwright/test';
 import { build, preview, type PreviewServer } from 'vite';
-import { corruptTile, EXPECTED_ATTRIBUTION, fixtureTile, fixtureTileset, SESSION, TILES } from './fixtures/photorealTiles';
+import { corruptTile, EXPECTED_ATTRIBUTION, fixtureDracoTile, fixtureTile, fixtureTileset, SESSION, TILES } from './fixtures/photorealTiles';
 
 // ponytail: declared here because @types/node is not an approved dependency.
 declare const process: { env: Record<string, string | undefined> };
@@ -134,12 +134,12 @@ interface Seen {
 type Answer = 'ok' | { status: number } | 'abort' | { json: unknown } | { body: Uint8Array };
 
 /**
- * Answer every tile.googleapis.com request from the fixture; root and tiles can be made to fail or wait, and the
- * tiles' copyrights replaced.
+ * Answer every tile.googleapis.com request from the fixture; root and tiles can be made to fail or wait, the tiles'
+ * copyrights replaced, and the tiles Draco-compressed. opts is read on each request, so a test can change it.
  */
 async function routeGoogle(
   page: Page,
-  opts: { root?: Answer; tiles?: Answer; tileDelayMs?: number; copyrights?: { a: string; b: string }; busy?: boolean } = {},
+  opts: { root?: Answer; tiles?: Answer; tileDelayMs?: number; copyrights?: { a: string; b: string }; busy?: boolean; draco?: boolean } = {},
 ) {
   const seen: Seen[] = [];
   await page.route('**/tile.googleapis.com/**', async (route: Route) => {
@@ -155,7 +155,8 @@ async function routeGoogle(
     if (isRoot) return route.fulfill({ json: fixtureTileset() });
     const side = url.pathname.endsWith(TILES.a.file) ? 'a' : url.pathname.endsWith(TILES.b.file) ? 'b' : null;
     if (!side) return route.fulfill({ status: 404, body: 'not in the fixture' });
-    const body = fixtureTile(side, opts.copyrights?.[side], { busy: opts.busy });
+    const [copyright, tile] = [opts.copyrights?.[side], { busy: opts.busy }];
+    const body = opts.draco ? await fixtureDracoTile(side, copyright, tile) : fixtureTile(side, copyright, tile);
     return route.fulfill({ body: body as never, contentType: 'model/gltf-binary' });
   });
   return seen;
@@ -250,6 +251,26 @@ function pixelsDiffering(page: Page, a: Uint8Array, b: Uint8Array) {
     }
     return differ / (x.length / 4);
   }, [base64(a), base64(b)] as const);
+}
+
+/** The sky behind the tiles while photoreal is on (src/index.css). */
+const SKY = [0xdf, 0xe6, 0xee];
+
+/** The share of pixels of a PNG screenshot that differ from the sky by more than 24 in any channel: the tiles drawn. */
+function shareDrawn(page: Page, png: Uint8Array) {
+  const base64 = (png as unknown as { toString(encoding: string): string }).toString('base64');
+  return page.evaluate(
+    async ([data, sky]) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+      ctx.drawImage(image, 0, 0);
+      const x = ctx.getImageData(0, 0, image.width, image.height).data;
+      let drawn = 0;
+      for (let i = 0; i < x.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(x[i + k] - sky[k]) > 24)) drawn++;
+      return drawn / (x.length / 4);
+    },
+    [base64, SKY] as const,
+  );
 }
 
 /** The deployed or local build has a key when its toggle is enabled. */
@@ -421,6 +442,71 @@ test.describe('with a key, Google answered by the fixture', () => {
       for (const lift of tiles) expect(lift).toBeCloseTo(31.242, 3);
     }
     for (const d of differing) expect(d).toBeLessThan(0.01);
+  });
+
+  test('Draco tiles decode with the decoder served from the site, and no request goes anywhere but the site and Google', async ({ page }) => {
+    test.skip(Boolean(LIVE), 'fixture tiles only');
+    const tiles = { draco: false };
+    await routeGoogle(page, tiles);
+    await settle(page);
+    const on = async () => {
+      await site(page).setPhotoreal(true);
+      await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+      await expect.poll(async () => (await site(page).summary()).photorealAttribution, { timeout: 30_000 }).toBe(EXPECTED_ATTRIBUTION);
+      await settle(page);
+      return page.screenshot({ clip: MAP_CLIP });
+    };
+    // The same tiles uncompressed first, to compare the Draco ones with.
+    const plain = await on();
+    await site(page).setPhotoreal(false);
+    await settle(page);
+
+    // From here on, every request to a host other than the site's own and Google's tile host is refused and recorded
+    // (routes see the workers' requests too). Before the fix: loaders.gl's Draco worker from unpkg.com, and the
+    // decoder from www.gstatic.com, in each of its three workers.
+    const origin = new URL(page.url()).origin;
+    const foreign: string[] = [];
+    const elsewhere = (url: URL) => url.origin !== origin && url.hostname !== 'tile.googleapis.com';
+    await page.route(elsewhere, (route) => {
+      foreign.push(route.request().url());
+      return route.abort('blockedbyclient');
+    });
+    const ownDraco: string[] = [];
+    const isOwnDraco = (url: URL) => url.origin === origin && /draco/i.test(url.pathname);
+    await page.route(isOwnDraco, (route) => {
+      ownDraco.push(new URL(route.request().url()).pathname);
+      return route.continue();
+    });
+
+    tiles.draco = true;
+    const draco = await on();
+    const drawn = await shareDrawn(page, draco);
+    const differing = await pixelsDiffering(page, plain, draco);
+    console.log(
+      `Draco tiles: ${(drawn * 100).toFixed(1)}% of the map drawn; ${(differing * 100).toFixed(2)}% of pixels differ from the same tiles uncompressed; decoder files from the site: ${JSON.stringify([...new Set(ownDraco)])}`,
+    );
+    expect(foreign).toEqual([]);
+    // The worker, the decoder's wrapper and the decoder itself, all from the site.
+    for (const file of [/\/draco-worker-[\w-]+\.js$/, /\/draco_wasm_wrapper-[\w-]+\.js$/, /\/draco_decoder-[\w-]+\.wasm$/]) {
+      expect(ownDraco.some((p) => file.test(p)), String(file)).toBe(true);
+    }
+    expect(drawn).toBeGreaterThan(0.3);
+    expect(differing).toBeLessThan(0.01);
+
+    // Still nothing elsewhere with our layers and labels drawn over the tiles, and after the camera moves.
+    await site(page).loadDemo('sukhumvit');
+    await settle(page);
+    const corner: [number, number] = [100.5672, 13.7322];
+    const toScreen = () => page.evaluate((p) => (window as unknown as Win).__site.toScreen(p), corner);
+    const beforeZoom = await toScreen();
+    await page.mouse.move(MAP_CLIP.x + MAP_CLIP.width / 2, MAP_CLIP.y + MAP_CLIP.height / 2);
+    await page.mouse.wheel(0, -400);
+    await settle(page);
+    const afterZoom = await toScreen();
+    expect(Math.hypot(afterZoom[0] - beforeZoom[0], afterZoom[1] - beforeZoom[1]), 'the wheel moved the camera').toBeGreaterThan(20);
+    expect(await status(page)).toBe('on');
+    expect(foreign).toEqual([]);
+    await page.unroute(elsewhere);
   });
 
   test('over a busy city: the envelopes take their photoreal paint and the legend follows; off: the standard paint, exactly', async ({ page }) => {
