@@ -297,6 +297,12 @@
     flex-wrap: nowrap;
   }
 
+  /* Always cut here: the last line fades out whole. */
+  #root:has(.view-open[aria-expanded='true']) .results.open::after {
+    height: var(--space-5);
+    background: linear-gradient(rgb(255 255 255 / 0%), var(--surface) 70%);
+  }
+
   .results-body {
     display: flex;
     flex-direction: column;
