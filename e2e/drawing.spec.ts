@@ -58,6 +58,9 @@ async function open(page: Page) {
   await page.evaluate(() =>
     Promise.race([(window as unknown as Win).__site.whenIdle(), new Promise((r) => setTimeout(r, 20_000))]),
   );
+  // The number font loads when the first number shows. On a slow connection that changed a height by 1 px between two
+  // measurements, so all fonts are here before the first one.
+  await page.evaluate(() => Promise.all([...document.fonts].map((f) => f.load())).then(() => undefined));
 }
 
 /** A click with a pause, so two corners are never read as a double-click (as in e2e/s11.spec.ts). */
