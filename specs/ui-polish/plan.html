@@ -10,7 +10,7 @@
 <main>
 <header><h1>Plan: UI polish and landing page</h1>
 <p class="note">One left panel in a clear order, a quiet map, and a landing page that opens a finished result in one click. Live by 19:00 IST on 2026-12-23.</p>
-<p><strong>Progress:</strong> 0/9 slices complete · <strong>Status:</strong> ready to build · <strong>Part:</strong> single</p>
+<p><strong>Progress:</strong> 9/9 slices complete · <strong>Status:</strong> live · <strong>Part:</strong> single</p>
 <p class="note"><strong>Status markers:</strong> [] idle · [wip] in progress · [x] complete · [f] failed.</p>
 <p class="note"><strong>Build this plan:</strong> <code>/build-plan specs/ui-polish/plan.md</code>, after the approvals in section 8.</p>
 <nav aria-label="Sections"><a href="#purpose">TL;DR</a><a href="#problem">1. The 5 worst UX problems</a><a href="#solution">2. Wireframes</a><a href="#controls">3. Every panel and control</a><a href="#phases">4. Slices</a><a href="#schedule">5. Schedule (IST, 2026-12-23)</a><a href="#rollback">6. Rollback</a><a href="#notes">7. Rules for the builders</a><a href="#approvals">8. Approvals</a><a href="#questionables">9. Risks and decisions</a><a href="#validation">10. Final acceptance</a><a href="#amendments">Amendments</a></nav></header>
@@ -147,7 +147,7 @@ Sources and licences · Source code</pre>
 </section>
 <section id="phases"><h2>4. Slices</h2>
 <p>Each slice has one builder agent and one separate validator agent. A box is a ceiling, not an estimate: the next slice starts as soon as the one before it passes. One full browser run takes 3 minutes, so most of a box is room for fixes.</p>
-<div class="tw"><table><thead><tr><th>#</th><th>Tier</th><th>Slice</th><th>Box</th><th>Blocked by</th><th>Status</th></tr></thead><tbody><tr><td>0</td><td>Must</td><td>Foundation: two entries, demo links, tokens, fonts, rollback copy</td><td>10 min</td><td>none</td><td>[]</td></tr><tr><td>1</td><td>Must</td><td>One left panel: plot, road and type, result</td><td>40 min</td><td>0</td><td>[]</td></tr><tr><td>2</td><td>Must</td><td>Quiet map</td><td>30 min</td><td>0</td><td>[]</td></tr><tr><td>3</td><td>Must</td><td>Landing page</td><td>35 min</td><td>0</td><td>[]</td></tr><tr><td>4</td><td>Must</td><td>Test migration and acceptance spec</td><td>40 min</td><td>0</td><td>[]</td></tr><tr><td>5</td><td>Must</td><td>Merge, real captures, first deploy</td><td>45 min</td><td>1, 2, 3, 4</td><td>[]</td></tr><tr><td>6</td><td>Should</td><td>Drawing state polish</td><td>30 min</td><td>5</td><td>[]</td></tr><tr><td>7</td><td>Should</td><td>Phone and tablet polish</td><td>30 min</td><td>5</td><td>[]</td></tr><tr><td>8</td><td>Should</td><td>Marking a road: hover, labels, next step</td><td>30 min</td><td>5</td><td>[]</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>#</th><th>Tier</th><th>Slice</th><th>Box</th><th>Blocked by</th><th>Status</th></tr></thead><tbody><tr><td>0</td><td>Must</td><td>Foundation: two entries, demo links, tokens, fonts, rollback copy</td><td>10 min</td><td>none</td><td>[x]</td></tr><tr><td>1</td><td>Must</td><td>One left panel: plot, road and type, result</td><td>40 min</td><td>0</td><td>[x]</td></tr><tr><td>2</td><td>Must</td><td>Quiet map</td><td>30 min</td><td>0</td><td>[x]</td></tr><tr><td>3</td><td>Must</td><td>Landing page</td><td>35 min</td><td>0</td><td>[x]</td></tr><tr><td>4</td><td>Must</td><td>Test migration and acceptance spec</td><td>40 min</td><td>0</td><td>[x]</td></tr><tr><td>5</td><td>Must</td><td>Merge, real captures, first deploy</td><td>45 min</td><td>1, 2, 3, 4</td><td>[x]</td></tr><tr><td>6</td><td>Should</td><td>Drawing state polish</td><td>30 min</td><td>5</td><td>[x]</td></tr><tr><td>7</td><td>Should</td><td>Phone and tablet polish</td><td>30 min</td><td>5</td><td>[x]</td></tr><tr><td>8</td><td>Should</td><td>Marking a road: hover, labels, next step</td><td>30 min</td><td>5</td><td>[x]</td></tr></tbody></table></div>
 <p><strong>Parallel groups:</strong> 1, 2, 3 and 4 run together. 6, 7 and 8 run together. The file lists below do not overlap within a group.</p>
 <ol class="flow"><li>0 Foundation</li><li>1 Panel, 2 Quiet map, 3 Landing, 4 Tests <small>in parallel</small></li><li>5 Merge and deploy 1</li><li>6 Drawing, 7 Phone, 8 Roads <small>in parallel</small></li><li>Deploy 2</li></ol>
 <h3>Slice 0: foundation (10 min)</h3>
@@ -171,11 +171,11 @@ Copy <code>inter-400</code>, <code>inter-600</code> and <code>ibm-plex-mono-500<
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> <code>npm run build</code> writes <code>dist/index.html</code> and <code>dist/app/index.html</code>, and the landing HTML references no script
+<strong>Done.</strong> <code>npm run build</code> writes <code>dist/index.html</code> and <code>dist/app/index.html</code>, and the landing HTML references no script
 </li><li>
-<span class="box" aria-label="not done"></span> <code>/app/?demo=sukhumvit</code> reaches the same numbers as the demo button (18,346.6 m² max floor area)
+<strong>Done.</strong> <code>/app/?demo=sukhumvit</code> reaches the same numbers as the demo button (18,346.6 m² max floor area)
 </li><li>
-<span class="box" aria-label="not done"></span> The full suite passes on <code>/app/</code> before any UI change
+<strong>Done.</strong> The full suite passes on <code>/app/</code> before any UI change
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>npm run build &amp;&amp; npx playwright test</code>
@@ -192,15 +192,15 @@ Copy <code>inter-400</code>, <code>inter-600</code> and <code>ibm-plex-mono-500<
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> Each of the 3 demos at 1440x900, nothing opened: at most 20 controls in view and at most 120 sidebar words
+<strong>Done.</strong> Each of the 3 demos at 1440x900, nothing opened: at most 20 controls in view and at most 120 sidebar words
 </li><li>
-<span class="box" aria-label="not done"></span> Each of the 3 demos at 1280x720: the panel does not scroll
+<strong>Done.</strong> Each of the 3 demos at 1280x720: the panel does not scroll
 </li><li>
-<span class="box" aria-label="not done"></span> One click opens each of: rules, design A's checklist, design B's checklist
+<strong>Done.</strong> One click opens each of: rules, design A's checklist, design B's checklist
 </li><li>
-<span class="box" aria-label="not done"></span> Out of zone, partly out, missing width, rules off, geometry and data-load alerts show with every section closed
+<strong>Done.</strong> Out of zone, partly out, missing width, rules off, geometry and data-load alerts show with every section closed
 </li><li>
-<span class="box" aria-label="not done"></span> At most 5 font sizes, none under 12 px, every text pair at least 4.5:1
+<strong>Done.</strong> At most 5 font sizes, none under 12 px, every text pair at least 4.5:1
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; node specs/ui-polish/measure.mjs specs/ui-polish/shots/after</code>
@@ -223,13 +223,13 @@ Corners stay draggable even while their handles are hidden, so editing has no ne
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> Design A selected: only the ordinary envelope shows. Design B selected: only its own envelope shows
+<strong>Done.</strong> Design A selected: only the ordinary envelope shows. Design B selected: only its own envelope shows
 </li><li>
-<span class="box" aria-label="not done"></span> Design B's envelope still reads as a volume with contours off. If it does not, draw one ring every 40 m for the selected envelope only
+<strong>Done.</strong> Design B's envelope still reads as a volume with contours off. If it does not, draw one ring every 40 m for the selected envelope only
 </li><li>
-<span class="box" aria-label="not done"></span> Handles appear within 24 px of the plot and on tap, and a corner drag gives the same plot as before
+<strong>Done.</strong> Handles appear within 24 px of the plot and on tap, and a corner drag gives the same plot as before
 </li><li>
-<span class="box" aria-label="not done"></span> The massing hue assertions pass unchanged
+<strong>Done.</strong> The massing hue assertions pass unchanged
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>npm test &amp;&amp; npx playwright test envelope-edges s1</code>
@@ -242,15 +242,15 @@ Corners stay draggable even while their handles are hidden, so editing has no ne
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> One click on a demo card ends at a finished result
+<strong>Done.</strong> One click on a demo card ends at a finished result
 </li><li>
-<span class="box" aria-label="not done"></span> Under 500 KB transferred. Budget: fonts 100 KB, hero 160 KB, each card 45 KB
+<strong>Done.</strong> Under 500 KB transferred. Budget: fonts 100 KB, hero 160 KB, each card 45 KB
 </li><li>
-<span class="box" aria-label="not done"></span> No script, no request to any other host, no MapLibre or deck.gl file
+<strong>Done.</strong> No script, no request to any other host, no MapLibre or deck.gl file
 </li><li>
-<span class="box" aria-label="not done"></span> No sideways scroll or overlap at 390, 768, 1280 and 1440 px. Every link has visible focus
+<strong>Done.</strong> No sideways scroll or overlap at 390, 768, 1280 and 1440 px. Every link has visible focus
 </li><li>
-<span class="box" aria-label="not done"></span> Each sentence is listed next to its README line in the slice report
+<strong>Done.</strong> Each sentence is listed next to its README line in the slice report
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>npm run build &amp;&amp; npx vite preview --port 4173</code>, then <code>BASE_URL=http://localhost:4173 npx playwright test landing</code>
@@ -265,9 +265,9 @@ Corners stay draggable even while their handles are hidden, so editing has no ne
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> The diff of <code>expect(</code> lines holds only the A4 changes and added lines
+<strong>Done.</strong> The diff of <code>expect(</code> lines holds only the A4 changes and added lines, plus three more replacements (see Amendments, 19:01)
 </li><li>
-<span class="box" aria-label="not done"></span> Reduced motion, keyboard focus and contrast each have a test
+<strong>Done.</strong> Reduced motion, keyboard focus and contrast each have a test
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>npx playwright test</code> after the merge in slice 5
@@ -280,19 +280,19 @@ Corners stay draggable even while their handles are hidden, so editing has no ne
 </li><li>
 <strong>Accept:</strong>
 <ul><li>
-<span class="box" aria-label="not done"></span> Unit tests, build and the full browser suite pass locally
+<strong>Done.</strong> Unit tests, build and the full browser suite pass locally
 </li><li>
-<span class="box" aria-label="not done"></span> <code>git check-ignore .secrets/access-key</code> passes, and the key is in no commit and not in <code>dist/</code>
+<strong>Done.</strong> <code>git check-ignore .secrets/access-key</code> passes, and the key is in no commit and not in <code>dist/</code>
 </li><li>
-<span class="box" aria-label="not done"></span> The live URL passes smoke, landing and ui-polish by 17:45, then the rest of the live suite
+<strong>Done.</strong> The live URL passes smoke, landing and ui-polish by 17:45, then the rest of the live suite
 </li><li>
-<span class="box" aria-label="not done"></span> Before and after captures exist for the same demo at the same size
+<strong>Done.</strong> Before and after captures exist for the same demo at the same size
 </li></ul>
 </li><li>
 <strong>Check:</strong> <code>BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-polish</code>
 </li></ul>
 <h3>Slices 6 to 8: should ship (30 min each)</h3>
-<div class="tw"><table><thead><tr><th>Slice</th><th>Files</th><th>Accept</th></tr></thead><tbody><tr><td>6 Drawing</td><td><code>src/ui/PlotPanel.tsx</code>, <code>src/map/plotDraw.ts</code>, <code>src/styles/map.css</code></td><td><span class="box" aria-label="not done"></span> While drawing, the panel holds only the count, one hint, the refusal reason and 3 buttons. <span class="box" aria-label="not done"></span> Live area shows from the third corner. <span class="box" aria-label="not done"></span> All s11 tests pass.</td></tr><tr><td>7 Phone</td><td><code>src/ui/layout.ts</code>, <code>src/ui/ResultsCard.tsx</code>, <code>src/styles/phone.css</code></td><td><span class="box" aria-label="not done"></span> The strip shows floors, height and pass or fail. <span class="box" aria-label="not done"></span> Targets at least 44 px. <span class="box" aria-label="not done"></span> No overlap at 390, 768 and 844x390.</td></tr><tr><td>8 Roads</td><td><code>src/ui/RoadEdgesPanel.tsx</code>, <code>src/map/MapView.tsx</code>, <code>src/map/siteLayers.ts</code></td><td><span class="box" aria-label="not done"></span> After a hand-drawn plot, "Mark roads" is the primary button. <span class="box" aria-label="not done"></span> The edge under the pointer highlights. <span class="box" aria-label="not done"></span> Marking one road leaves the mode on for a second.</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Slice</th><th>Files</th><th>Accept</th></tr></thead><tbody><tr><td>6 Drawing</td><td><code>src/ui/PlotPanel.tsx</code>, <code>src/map/plotDraw.ts</code>, <code>src/styles/map.css</code></td><td><strong>Done.</strong> While drawing, the panel holds only the count, one hint, the refusal reason and 3 buttons. <strong>Done.</strong> Live area shows from the third corner. <strong>Done.</strong> All s11 tests pass.</td></tr><tr><td>7 Phone</td><td><code>src/ui/layout.ts</code>, <code>src/ui/ResultsCard.tsx</code>, <code>src/styles/phone.css</code></td><td><strong>Done.</strong> The strip shows floors, height and pass or fail. <strong>Done.</strong> Targets at least 44 px. <strong>Done.</strong> No overlap at 390, 768 and 844x390.</td></tr><tr><td>8 Roads</td><td><code>src/ui/RoadEdgesPanel.tsx</code>, <code>src/map/MapView.tsx</code>, <code>src/map/siteLayers.ts</code></td><td><strong>Done.</strong> After a hand-drawn plot, "Mark roads" is the primary button. <strong>Done.</strong> The edge under the pointer highlights. <strong>Done.</strong> Marking one road leaves the mode on for a second.</td></tr></tbody></table></div>
 <h3>Stretch, ranked by value to a developer</h3>
 <p>None starts before slices 6 to 8 are done. At today's schedule none is expected to ship.</p>
 <div class="tw"><table><thead><tr><th>Rank</th><th>Idea</th><th>Why this rank</th></tr></thead><tbody><tr><td>P1</td><td>Share link: plot, roads and type in the address</td><td>A client can open the same result. The tool has no saving today.</td></tr><tr><td>P2</td><td>One-page print view of a result</td><td>The thing a developer sends to an architect</td></tr><tr><td>P3</td><td>A and B side by side</td><td>Makes the choice between the designs direct</td></tr><tr><td>P4</td><td>A short camera move when a result appears, off with reduced motion</td><td>Polish only</td></tr><tr><td>P5</td><td>Thai interface labels</td><td>Wider audience, but needs a reviewer who reads Thai</td></tr><tr><td>P6</td><td>Address search</td><td>Needs an outside geocoding service</td></tr></tbody></table></div>
@@ -364,23 +364,23 @@ Confirm with <code>curl -s https://plot-envelope.pages.dev/ | grep index-B50fqi5
 </section>
 <section id="validation"><h2>10. Final acceptance</h2>
 <ul><li>
-<span class="box" aria-label="not done"></span> Demo loaded, nothing opened, 1440x900: at most 20 controls in view (attribution links left out) and at most 120 sidebar words. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
+<strong>Done.</strong> Demo loaded, nothing opened, 1440x900: at most 20 controls in view (attribution links left out) and at most 120 sidebar words. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
 </li><li>
-<span class="box" aria-label="not done"></span> The default panel does not scroll at 1280x720. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
+<strong>Done.</strong> The default panel does not scroll at 1280x720. <em><code>ui-polish.spec.ts</code>, 3 demos</em>
 </li><li>
-<span class="box" aria-label="not done"></span> At most 5 font sizes in the tool, none under 12 px. <em><code>ui-polish.spec.ts</code>, every section open</em>
+<strong>Done.</strong> At most 5 font sizes in the tool, none under 12 px. <em><code>ui-polish.spec.ts</code>, every section open</em>
 </li><li>
-<span class="box" aria-label="not done"></span> Landing page to a finished result in one click on a demo card. <em><code>landing.spec.ts</code></em>
+<strong>Done.</strong> Landing page to a finished result in one click on a demo card. <em><code>landing.spec.ts</code></em>
 </li><li>
-<span class="box" aria-label="not done"></span> The landing page transfers under 500 KB and loads no MapLibre or deck.gl code. <em><code>landing.spec.ts</code> on the built site and on the live URL</em>
+<strong>Done.</strong> The landing page transfers under 500 KB and loads no MapLibre or deck.gl code. <em><code>landing.spec.ts</code> on the built site and on the live URL</em>
 </li><li>
-<span class="box" aria-label="not done"></span> Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected. <em>Both specs</em>
+<strong>Done.</strong> Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected. <em>Both specs</em>
 </li><li>
-<span class="box" aria-label="not done"></span> No overlap or sideways scroll at 390, 768, 1280 and 1440 px. <em>Both specs</em>
+<strong>Done.</strong> No overlap or sideways scroll at 390, 768, 1280 and 1440 px. <em>Both specs</em>
 </li><li>
-<span class="box" aria-label="not done"></span> Unit tests, build and the full browser suite pass locally, then the browser suite passes on the live URL. <em>Photoreal tests keep their local fixture, so no real Google tile is requested</em>
+<strong>Done.</strong> Unit tests, build and the full browser suite pass locally, then the browser suite passes on the live URL. <em>Photoreal tests keep their local fixture, so no real Google tile is requested</em>
 </li><li>
-<span class="box" aria-label="not done"></span> Before and after captures of the same demo at the same size. <em><code>measure.mjs</code>, <code>shots/before</code> and <code>shots/after</code></em>
+<strong>Done.</strong> Before and after captures of the same demo at the same size. <em><code>measure.mjs</code>, <code>shots/before</code> and <code>shots/after</code></em>
 </li></ul>
 <pre>npm test
 npm run build
@@ -388,7 +388,7 @@ npx playwright test
 BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-polish s1 s5 s6 s11 s12 break envelope-edges</pre>
 </section>
 <section id="amendments"><h2>Amendments</h2>
-<p>None yet.</p>
+<ul><li><strong>2026-12-23 18:28 IST, schedule.</strong> The build session was cut off from about 15:57 to 18:25, with only slice 0 built. The candidate approved a new limit: push and deploy the must-ship tier by 20:15 when all tests pass, with the section 6 rollback. The times in section 5 no longer apply. Slices 6, 7 and 8 are cut by the cut order.</li><li><strong>2026-12-23 20:46 IST, schedule and scope.</strong> The computer was idle from about 19:09 to 20:45. The candidate removed the 20:15 limit and asked for the full scope, so slices 6, 7 and 8 are back, and run while slice 5 ships the must-ship tier.</li><li><strong>2026-12-23 19:01 IST, tests.</strong> Three layout assertions beyond A4 got replacements of the same intent (<code>DECISIONS.md</code>, 19:01 entry).</li><li><strong>2026-12-23 22:04 IST, final.</strong> All 9 slices are live. Deploy 1 (21:09, main 51f0f92) holds slices 0 to 5. Deploy 2 (21:55, main 9cfd798, Cloudflare fe7412f1) adds slices 6 to 8, and a logo and a favicon that the candidate asked for at 21:17. Changes against the plan: while drawing there is a fourth, quiet button, More; the Help button keeps its name; the plot stays left of the centre of the map; one contour ring every 40 m stays on the selected envelope (the fallback of risk R2).</li></ul>
 <details>
 <summary>Plan metadata</summary>
 <ul><li>

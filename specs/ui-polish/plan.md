@@ -2,7 +2,7 @@
 
 > One left panel in a clear order, a quiet map, and a landing page that opens a finished result in one click. Live by 19:00 IST on 2026-12-23.
 
-**Progress:** 6/9 slices complete · **Status:** building · **Part:** single
+**Progress:** 9/9 slices complete · **Status:** live · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 
@@ -220,9 +220,9 @@ Each slice has one builder agent and one separate validator agent. A box is a ce
 | 3 | Must | Landing page | 35 min | 0 | [x] |
 | 4 | Must | Test migration and acceptance spec | 40 min | 0 | [x] |
 | 5 | Must | Merge, real captures, first deploy | 45 min | 1, 2, 3, 4 | [x] |
-| 6 | Should | Drawing state polish | 30 min | 5 | [wip] |
-| 7 | Should | Phone and tablet polish | 30 min | 5 | [wip] |
-| 8 | Should | Marking a road: hover, labels, next step | 30 min | 5 | [wip] |
+| 6 | Should | Drawing state polish | 30 min | 5 | [x] |
+| 7 | Should | Phone and tablet polish | 30 min | 5 | [x] |
+| 8 | Should | Marking a road: hover, labels, next step | 30 min | 5 | [x] |
 
 **Parallel groups:** 1, 2, 3 and 4 run together. 6, 7 and 8 run together. The file lists below do not overlap within a group.
 
@@ -245,9 +245,9 @@ flowchart LR
   5. Copy `inter-400`, `inter-600` and `ibm-plex-mono-500` from `~/Dragon-hearted/public/fonts/`. Download the Archivo Black latin file from Google Fonts. Add the four OFL notices.
   6. `e2e/helpers.ts` exports `TOOL = '/app/'` and `openSection(page, id)`.
 - **Accept:**
-  - [ ] `npm run build` writes `dist/index.html` and `dist/app/index.html`, and the landing HTML references no script
-  - [ ] `/app/?demo=sukhumvit` reaches the same numbers as the demo button (18,346.6 m² max floor area)
-  - [ ] The full suite passes on `/app/` before any UI change
+  - [x] `npm run build` writes `dist/index.html` and `dist/app/index.html`, and the landing HTML references no script
+  - [x] `/app/?demo=sukhumvit` reaches the same numbers as the demo button (18,346.6 m² max floor area)
+  - [x] The full suite passes on `/app/` before any UI change
 - **Check:** `npm run build && npx playwright test`
 
 ### Slice 1: one left panel (40 min)
@@ -257,11 +257,11 @@ flowchart LR
 - **Keep:** every existing `data-testid`, accessible name and result string. `window.__site`, shortcuts and undo steps stay as they are.
 - **Section ids for tests:** `open-more`, `open-road`, `open-design-A`, `open-design-B`, `open-rules`, `open-view`.
 - **Accept:**
-  - [ ] Each of the 3 demos at 1440x900, nothing opened: at most 20 controls in view and at most 120 sidebar words
-  - [ ] Each of the 3 demos at 1280x720: the panel does not scroll
-  - [ ] One click opens each of: rules, design A's checklist, design B's checklist
-  - [ ] Out of zone, partly out, missing width, rules off, geometry and data-load alerts show with every section closed
-  - [ ] At most 5 font sizes, none under 12 px, every text pair at least 4.5:1
+  - [x] Each of the 3 demos at 1440x900, nothing opened: at most 20 controls in view and at most 120 sidebar words
+  - [x] Each of the 3 demos at 1280x720: the panel does not scroll
+  - [x] One click opens each of: rules, design A's checklist, design B's checklist
+  - [x] Out of zone, partly out, missing width, rules off, geometry and data-load alerts show with every section closed
+  - [x] At most 5 font sizes, none under 12 px, every text pair at least 4.5:1
 - **Check:** `npm run typecheck && npm test && node specs/ui-polish/measure.mjs specs/ui-polish/shots/after`
 
 ### Slice 2: quiet map (30 min)
@@ -281,10 +281,10 @@ setHandles(mode: 'auto' | 'on'): void // 'auto' shows td-point and td-point-mark
 
 - Corners stay draggable even while their handles are hidden, so editing has no new mode and the drag tests keep their steps.
 - **Accept:**
-  - [ ] Design A selected: only the ordinary envelope shows. Design B selected: only its own envelope shows
-  - [ ] Design B's envelope still reads as a volume with contours off. If it does not, draw one ring every 40 m for the selected envelope only
-  - [ ] Handles appear within 24 px of the plot and on tap, and a corner drag gives the same plot as before
-  - [ ] The massing hue assertions pass unchanged
+  - [x] Design A selected: only the ordinary envelope shows. Design B selected: only its own envelope shows
+  - [x] Design B's envelope still reads as a volume with contours off. If it does not, draw one ring every 40 m for the selected envelope only
+  - [x] Handles appear within 24 px of the plot and on tap, and a corner drag gives the same plot as before
+  - [x] The massing hue assertions pass unchanged
 - **Check:** `npm test && npx playwright test envelope-edges s1`
 
 ### Slice 3: landing page (35 min)
@@ -292,11 +292,11 @@ setHandles(mode: 'auto' | 'on'): void // 'auto' shows td-point and td-point-mark
 - **Files:** `index.html`, `src/landing/landing.css` (new), `public/landing/` (new), `e2e/landing.spec.ts` (new), `README.md`.
 - **Build:** the landing wireframe as static HTML and CSS, no script. It uses placeholder captures until slice 5. Add a "Demo plots" section to `README.md` from `src/state/demoPlots.ts`, so that every line on the page traces to the README. Update the README links to `/app/`.
 - **Accept:**
-  - [ ] One click on a demo card ends at a finished result
-  - [ ] Under 500 KB transferred. Budget: fonts 100 KB, hero 160 KB, each card 45 KB
-  - [ ] No script, no request to any other host, no MapLibre or deck.gl file
-  - [ ] No sideways scroll or overlap at 390, 768, 1280 and 1440 px. Every link has visible focus
-  - [ ] Each sentence is listed next to its README line in the slice report
+  - [x] One click on a demo card ends at a finished result
+  - [x] Under 500 KB transferred. Budget: fonts 100 KB, hero 160 KB, each card 45 KB
+  - [x] No script, no request to any other host, no MapLibre or deck.gl file
+  - [x] No sideways scroll or overlap at 390, 768, 1280 and 1440 px. Every link has visible focus
+  - [x] Each sentence is listed next to its README line in the slice report
 - **Check:** `npm run build && npx vite preview --port 4173`, then `BASE_URL=http://localhost:4173 npx playwright test landing`
 
 ### Slice 4: test migration and acceptance spec (40 min)
@@ -305,8 +305,8 @@ setHandles(mode: 'auto' | 'on'): void // 'auto' shows td-point and td-point-mark
 - **Build:** add `openSection` calls where a control moved. Write `ui-polish.spec.ts` from the acceptance lists of slices 1 and 2, with the counting code of `measure.mjs`. It is written against the ids above, so it starts before slice 1 is done.
 - **Rule:** no assertion about a number or a behaviour is weakened or deleted. The 5 layout assertions in approval A4 get the listed replacements. The slice report lists every changed assertion, before and after.
 - **Accept:**
-  - [ ] The diff of `expect(` lines holds only the A4 changes and added lines
-  - [ ] Reduced motion, keyboard focus and contrast each have a test
+  - [x] The diff of `expect(` lines holds only the A4 changes and added lines, plus three more replacements (see Amendments, 19:01)
+  - [x] Reduced motion, keyboard focus and contrast each have a test
 - **Check:** `npx playwright test` after the merge in slice 5
 
 ### Slice 5: merge, captures, first deploy (45 min)
@@ -314,19 +314,19 @@ setHandles(mode: 'auto' | 'on'): void // 'auto' shows td-point and td-point-mark
 - **Files:** `public/landing/*.webp`, `DECISIONS.md`, `specs/ui-polish/shots/after/`.
 - **Build:** merge 2, 4, 3, then 1. Run everything. Capture the 3 demos from the finished tool on the standard map with the attribution in the frame, and convert them with the installed `cwebp`. Scan for the access key, push, deploy, test live.
 - **Accept:**
-  - [ ] Unit tests, build and the full browser suite pass locally
-  - [ ] `git check-ignore .secrets/access-key` passes, and the key is in no commit and not in `dist/`
-  - [ ] The live URL passes smoke, landing and ui-polish by 17:45, then the rest of the live suite
-  - [ ] Before and after captures exist for the same demo at the same size
+  - [x] Unit tests, build and the full browser suite pass locally
+  - [x] `git check-ignore .secrets/access-key` passes, and the key is in no commit and not in `dist/`
+  - [x] The live URL passes smoke, landing and ui-polish by 17:45, then the rest of the live suite
+  - [x] Before and after captures exist for the same demo at the same size
 - **Check:** `BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-polish`
 
 ### Slices 6 to 8: should ship (30 min each)
 
 | Slice | Files | Accept |
 |---|---|---|
-| 6 Drawing | `src/ui/PlotPanel.tsx`, `src/map/plotDraw.ts`, `src/styles/map.css` | [ ] While drawing, the panel holds only the count, one hint, the refusal reason and 3 buttons. [ ] Live area shows from the third corner. [ ] All s11 tests pass. |
-| 7 Phone | `src/ui/layout.ts`, `src/ui/ResultsCard.tsx`, `src/styles/phone.css` | [ ] The strip shows floors, height and pass or fail. [ ] Targets at least 44 px. [ ] No overlap at 390, 768 and 844x390. |
-| 8 Roads | `src/ui/RoadEdgesPanel.tsx`, `src/map/MapView.tsx`, `src/map/siteLayers.ts` | [ ] After a hand-drawn plot, "Mark roads" is the primary button. [ ] The edge under the pointer highlights. [ ] Marking one road leaves the mode on for a second. |
+| 6 Drawing | `src/ui/PlotPanel.tsx`, `src/map/plotDraw.ts`, `src/styles/map.css` | [x] While drawing, the panel holds only the count, one hint, the refusal reason and 3 buttons. [x] Live area shows from the third corner. [x] All s11 tests pass. |
+| 7 Phone | `src/ui/layout.ts`, `src/ui/ResultsCard.tsx`, `src/styles/phone.css` | [x] The strip shows floors, height and pass or fail. [x] Targets at least 44 px. [x] No overlap at 390, 768 and 844x390. |
+| 8 Roads | `src/ui/RoadEdgesPanel.tsx`, `src/map/MapView.tsx`, `src/map/siteLayers.ts` | [x] After a hand-drawn plot, "Mark roads" is the primary button. [x] The edge under the pointer highlights. [x] Marking one road leaves the mode on for a second. |
 
 ### Stretch, ranked by value to a developer
 
@@ -445,15 +445,15 @@ Builders in a worktree do not have the design skills. These are the rules that m
 
 ## 10. Final acceptance
 
-- [ ] Demo loaded, nothing opened, 1440x900: at most 20 controls in view (attribution links left out) and at most 120 sidebar words. *`ui-polish.spec.ts`, 3 demos*
-- [ ] The default panel does not scroll at 1280x720. *`ui-polish.spec.ts`, 3 demos*
-- [ ] At most 5 font sizes in the tool, none under 12 px. *`ui-polish.spec.ts`, every section open*
-- [ ] Landing page to a finished result in one click on a demo card. *`landing.spec.ts`*
-- [ ] The landing page transfers under 500 KB and loads no MapLibre or deck.gl code. *`landing.spec.ts` on the built site and on the live URL*
-- [ ] Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected. *Both specs*
-- [ ] No overlap or sideways scroll at 390, 768, 1280 and 1440 px. *Both specs*
-- [ ] Unit tests, build and the full browser suite pass locally, then the browser suite passes on the live URL. *Photoreal tests keep their local fixture, so no real Google tile is requested*
-- [ ] Before and after captures of the same demo at the same size. *`measure.mjs`, `shots/before` and `shots/after`*
+- [x] Demo loaded, nothing opened, 1440x900: at most 20 controls in view (attribution links left out) and at most 120 sidebar words. *`ui-polish.spec.ts`, 3 demos*
+- [x] The default panel does not scroll at 1280x720. *`ui-polish.spec.ts`, 3 demos*
+- [x] At most 5 font sizes in the tool, none under 12 px. *`ui-polish.spec.ts`, every section open*
+- [x] Landing page to a finished result in one click on a demo card. *`landing.spec.ts`*
+- [x] The landing page transfers under 500 KB and loads no MapLibre or deck.gl code. *`landing.spec.ts` on the built site and on the live URL*
+- [x] Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected. *Both specs*
+- [x] No overlap or sideways scroll at 390, 768, 1280 and 1440 px. *Both specs*
+- [x] Unit tests, build and the full browser suite pass locally, then the browser suite passes on the live URL. *Photoreal tests keep their local fixture, so no real Google tile is requested*
+- [x] Before and after captures of the same demo at the same size. *`measure.mjs`, `shots/before` and `shots/after`*
 
 ```
 npm test
@@ -467,6 +467,7 @@ BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing ui-po
 - **2026-12-23 18:28 IST, schedule.** The build session was cut off from about 15:57 to 18:25, with only slice 0 built. The candidate approved a new limit: push and deploy the must-ship tier by 20:15 when all tests pass, with the section 6 rollback. The times in section 5 no longer apply. Slices 6, 7 and 8 are cut by the cut order.
 - **2026-12-23 20:46 IST, schedule and scope.** The computer was idle from about 19:09 to 20:45. The candidate removed the 20:15 limit and asked for the full scope, so slices 6, 7 and 8 are back, and run while slice 5 ships the must-ship tier.
 - **2026-12-23 19:01 IST, tests.** Three layout assertions beyond A4 got replacements of the same intent (`DECISIONS.md`, 19:01 entry).
+- **2026-12-23 22:04 IST, final.** All 9 slices are live. Deploy 1 (21:09, main 51f0f92) holds slices 0 to 5. Deploy 2 (21:55, main 9cfd798, Cloudflare fe7412f1) adds slices 6 to 8, and a logo and a favicon that the candidate asked for at 21:17. Changes against the plan: while drawing there is a fourth, quiet button, More; the Help button keeps its name; the plot stays left of the centre of the map; one contour ring every 40 m stays on the selected envelope (the fallback of risk R2).
 
 <details>
 <summary>Plan metadata</summary>
