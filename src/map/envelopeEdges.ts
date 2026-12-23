@@ -38,6 +38,8 @@ export interface EdgePiece {
   baseM: number;
   topM: number;
   polygon: MultiPolygonXY;
+  /** A height contour on a slope, not a real edge (footprint, step or roof): hidden unless contours are on. */
+  contour: boolean;
 }
 
 const paths = (mp: MultiPolygonXY): Paths64 => mp.flatMap((polygon) => polygon.map(toPath));
@@ -95,13 +97,13 @@ export function envelopeEdges(bands: readonly Band[]): EdgePiece[] {
     const height = Math.min(EDGE_HEIGHT_M, band.topM - band.baseM);
     if (i === 0) {
       const ring = minus(outer, inner);
-      if (ring.length) out.push({ baseM: band.baseM, topM: band.baseM + height, polygon: ring });
+      if (ring.length) out.push({ baseM: band.baseM, topM: band.baseM + height, polygon: ring, contour: false });
     }
     if (!step && !contour) return;
     const cut = above ? offset(paths(above.polygon), EDGE_OUT_M + CUT_SLACK_M) : [];
     // A contour is a closed ring, a floor outline on every side; a step loses the part the band above stands on.
     const edge = minus(outer, step ? [...inner, ...cut] : inner);
-    if (edge.length) out.push({ baseM: band.topM - height, topM: band.topM + EDGE_OUT_M, polygon: edge });
+    if (edge.length) out.push({ baseM: band.topM - height, topM: band.topM + EDGE_OUT_M, polygon: edge, contour });
   });
   return out;
 }

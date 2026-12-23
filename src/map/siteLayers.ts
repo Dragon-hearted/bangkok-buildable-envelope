@@ -32,6 +32,13 @@ const EDGE_LAYER: Record<EnvelopeKind, string> = {
   highRise: 'site-envelope-highrise-edge',
 };
 
+/** An envelope's edge pieces: all of them, or without the contour rings. */
+const edgeFilter = (kind: EnvelopeKind, contours: boolean): ExpressionSpecification =>
+  contours ? ['==', ['get', 'kind'], kind] : ['all', ['==', ['get', 'kind'], kind], ['!', ['get', 'contour']]];
+
+/** The base style's places of interest: shops, restaurants, offices. Its stations (poi_transit) are not among them. */
+const PLACE_LAYERS = ['poi_r1', 'poi_r7', 'poi_r20'] as const;
+
 /** The Overture context buildings, estimated and real heights (hidden in the photoreal view). */
 export const CONTEXT_BUILDING_LAYERS = ['site-buildings-est', 'site-buildings-real'] as const;
 const [BUILDINGS_EST, BUILDINGS_REAL] = CONTEXT_BUILDING_LAYERS;
@@ -106,7 +113,7 @@ function envelopeFeatures(result: SiteResult | null, edges = false): FC {
       if (!piece.polygon.length) continue;
       features.push({
         type: 'Feature',
-        properties: { kind: env.kind, base: piece.baseM, top: piece.topM },
+        properties: { kind: env.kind, base: piece.baseM, top: piece.topM, contour: 'contour' in piece && piece.contour },
         geometry: { type: 'MultiPolygon', coordinates: toLonLatMultiPolygon(piece.polygon, result.site.origin) },
       });
     }
@@ -146,6 +153,7 @@ function edgeFeatures(
   plot: LonLat[] | null,
   roadEdges: readonly RoadEdgeState[],
   project: (p: LonLat) => Px,
+  numbers: boolean,
 ): { lines: FC; labels: FC } {
   if (!plot || plot.length < 3) return { lines: EMPTY, labels: EMPTY };
   const ccw = signedArea(plot) > 0;
@@ -162,6 +170,7 @@ function edgeFeatures(
         geometry: { type: 'LineString', coordinates: [a, b] },
       });
     }
+    if (!road && !numbers) return;
     const mid: LonLat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const { toXY, toLonLat } = localProjection(mid);
     const [dx, dy] = toXY(b);
@@ -175,7 +184,7 @@ function edgeFeatures(
       type: 'Feature',
       properties: {
         road: Boolean(road),
-        text: road ? `${i + 1} ${road.roadName || 'road'}${width}` : `${i + 1}`,
+        text: [numbers ? `${i + 1}` : '', road ? `${road.roadName || 'road'}${width}` : ''].filter(Boolean).join(' '),
         anchor,
         offset,
       },
@@ -291,7 +300,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
       id: EDGE_LAYER[kind],
       type: 'fill-extrusion',
       source: 'site-envelope-edges',
-      filter: ['==', ['get', 'kind'], kind],
+      filter: edgeFilter(kind, false),
       paint: {
         'fill-extrusion-color': STANDARD.edge[kind],
         'fill-extrusion-base': ['get', 'base'],
@@ -354,6 +363,15 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
   };
   let hiddenKey = '';
   let look = STANDARD;
+  let edgeNumbers = false;
+  let places = false;
+  const showPlaces = () => {
+    // The photoreal view hides the whole base map, places included (photoreal.ts).
+    const visibility = places && look !== PHOTOREAL ? 'visible' : 'none';
+    // A layer can be missing: the base map comes from another server.
+    for (const id of PLACE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
+  };
+  showPlaces();
   /** The envelope the drawn design comes from, or null with no design drawn. */
   let around: EnvelopeKind | null = null;
   const paintEnvelopes = () => {
@@ -370,7 +388,7 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     return [x, y];
   };
   const setEdges = (plot: LonLat[] | null, roadEdges: readonly RoadEdgeState[]) => {
-    const { lines, labels } = edgeFeatures(plot, roadEdges, project);
+    const { lines, labels } = edgeFeatures(plot, roadEdges, project, edgeNumbers);
     source('site-edges').setData(lines);
     source('site-edge-labels').setData(labels);
   };
@@ -426,22 +444,26 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     setPhotoreal(on) {
       look = on ? PHOTOREAL : STANDARD;
       paintEnvelopes();
+      showPlaces();
     },
 
     setEnvelopeVisible(kind, visible) {
       for (const id of [ENVELOPE_LAYER[kind], EDGE_LAYER[kind]]) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
     },
 
-    setContours(_on) {
-      // slice 2 fills this in
+    setContours(on) {
+      for (const kind of ['ordinary', 'highRise'] as const) map.setFilter(EDGE_LAYER[kind], edgeFilter(kind, on));
     },
 
-    setEdgeNumbers(_on) {
-      // slice 2 fills this in
+    setEdgeNumbers(on) {
+      if (on === edgeNumbers) return;
+      edgeNumbers = on;
+      setEdges(last.plot, last.roadEdges);
     },
 
-    setPlaces(_on) {
-      // slice 2 fills this in
+    setPlaces(on) {
+      places = on;
+      showPlaces();
     },
 
     massing: designs.drawn,

@@ -11,6 +11,7 @@ import { openRing } from '../core/geo/validity';
 import { cornerError, MAX_CORNERS, plotError } from '../state/plotCheck';
 import type { DrawingState } from '../state/store';
 import { COLOURS } from './colours';
+import { nearPlot } from './pickEdge';
 
 /**
  * The app owns double-click zoom (MapView: off while drawing, on otherwise, S12). terra-draw turns it off whenever a
@@ -41,6 +42,10 @@ export const CLOSE_PX = 10;
  * check (drawValidation).
  */
 export const TOUCH_CLOSE_PX = 22;
+/** A press let go within this distance (CSS px) of where it began is a tap or a click, not a pan. */
+const TAP_PX = 10;
+/** terra-draw's layers with the corner and midpoint handles. It finds a handle by its position, shown or not. */
+const HANDLE_LAYERS = ['td-point', 'td-point-marker'] as const;
 /** A click this near (CSS px) the last corner is the same corner (a slip, a double-click): no edge, no message. */
 const SAME_SPOT_PX = 4;
 
@@ -179,6 +184,53 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
    */
   const canvas = map.getCanvas();
   let gesture = false;
+
+  let handleMode: 'auto' | 'on' = 'auto';
+  let handlesShown = true;
+  /** The mouse (or a hovering pen) over the map, in CSS px from its corner; null when it is elsewhere. */
+  let hover: [number, number] | null = null;
+  /** It is on the plot or close to it. */
+  let near = false;
+  /** The last tap was on the plot or close to it: a finger does not hover, so the handles stay until a tap elsewhere. */
+  let tapped = false;
+  /** Where a press away from the plot began, until it moves or a second finger joins it (then it is no tap). */
+  let pressedAway: [number, number] | null = null;
+  /** The plot's corners on screen, kept until the camera or the plot changes. */
+  let projected: { ring: LonLat[]; corners: [number, number][] } | null = null;
+  const isNear = (point: [number, number], was: boolean) => {
+    if (!lastRing) return false;
+    if (projected?.ring !== lastRing) {
+      const corners = lastRing.map(([lng, lat]): [number, number] => {
+        const { x, y } = map.project([lng, lat]);
+        return [x, y];
+      });
+      projected = { ring: lastRing, corners };
+    }
+    return nearPlot(projected.corners, point, was);
+  };
+  /** Show or hide the handles, touching the map only when that changes. */
+  const applyHandles = () => {
+    // Mark roads (not editing) has no handles to hide.
+    const show = handleMode === 'on' || !editing || dragging || near || tapped || drawingNow();
+    if (show === handlesShown) return;
+    handlesShown = show;
+    for (const id of HANDLE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show ? 'visible' : 'none');
+  };
+  /** Measure again where the mouse is: it moved, or the camera or the plot did. Not in a press: a drag keeps them as they are. */
+  const updateHandles = () => {
+    if (gesture) return;
+    near = hover !== null && isNear(hover, near);
+    applyHandles();
+  };
+  const hovered = (e: PointerEvent) => {
+    if (pressedAway && Math.hypot(e.offsetX - pressedAway[0], e.offsetY - pressedAway[1]) > TAP_PX) pressedAway = null;
+    if (e.pointerType === 'touch') return;
+    hover = [e.offsetX, e.offsetY];
+    updateHandles();
+  };
+  const cameraMoving = () => {
+    projected = null;
+  };
   /** The last press on the map was a finger or a pen, which aim less finely than a mouse (TOUCH_CLOSE_PX). */
   let coarse = false;
   /** The press is MapLibre's rotate and tilt (a right button, or Ctrl): it never moves a corner (S12 W5). */
@@ -201,6 +253,14 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
     } catch {
       // A pointer that is no longer down (a synthetic event): there is nothing to capture.
     }
+    if (!drawingNow()) {
+      const at: [number, number] = [e.offsetX, e.offsetY];
+      const on = isNear(at, near);
+      if (coarse) tapped ||= on;
+      else near = on;
+      pressedAway = on || !e.isPrimary ? null : at;
+      applyHandles();
+    }
     if (!gesture) {
       gesture = true;
       events.onGesture?.(true);
@@ -214,14 +274,22 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       gesture = false;
       events.onGesture?.(false);
     }
+    if (pressedAway) tapped = false;
+    pressedAway = null;
+    updateHandles();
   };
   canvas.addEventListener('pointerdown', pressed);
+  canvas.addEventListener('pointermove', hovered);
+  map.on('move', cameraMoving);
+  map.on('moveend', updateHandles);
   window.addEventListener('pointerup', released);
   window.addEventListener('pointercancel', released);
 
   const validation = (feature: GeoJSONStoreFeatures, { updateType }: { updateType: unknown }) => {
     if (`${updateType}` === 'provisional' && !dragging) {
       dragging = true;
+      if (coarse) tapped = true;
+      applyHandles(); // terra-draw takes a corner from up to 40 px away, further than the handles show
       events.onDrag?.(true);
     }
     const error = plotError(ringOf(feature));
@@ -327,6 +395,7 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
 
   /** The drawing for the panel: corners placed (one terra-draw history entry per corner), or null. */
   function reportDrawing() {
+    updateHandles(); // a drawing started or ended, or the plot is another one
     events.onDrawing?.(drawingNow() ? { corners: polygon.undoSize(), canRedo: polygon.redoSize() > 0 } : null);
   }
   // terra-draw reports a placed corner's change before it records the corner in its history, so the count waits.
@@ -419,11 +488,14 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
     events.onError(error);
     if (error) return;
     const id = replace(corners);
-    if (id !== null) edit(id, true);
+    if (id === null) return;
+    tapped = coarse; // the taps that drew it were on it
+    edit(id, true);
   }
 
   draw.start();
   draw.setMode('select');
+  applyHandles();
 
   draw.on('finish', (id, { action }) => {
     if (action !== 'draw') {
@@ -437,6 +509,7 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       const old = plotId;
       if (old !== null && old !== id) draw.removeFeatures([old]);
       events.onError(null);
+      tapped = coarse; // the taps that drew it were on it
       edit(id, true);
     });
   });
@@ -462,6 +535,8 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
    * pointer left (S11 candidate review). Mouse only: a finger has no hover, and lifts off after every tap.
    */
   const unstick = (e: PointerEvent) => {
+    hover = null;
+    updateHandles();
     if (e.pointerType !== 'mouse' || !drawingNow()) return;
     const last = placedCorners().at(-1);
     if (!last) return;
@@ -522,12 +597,14 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
 
     setEditing(on) {
       editing = on;
+      applyHandles();
       if (drawingNow()) return;
       applyEditing();
     },
 
-    setHandles(_mode) {
-      // slice 2 fills this in
+    setHandles(mode) {
+      handleMode = mode;
+      applyHandles();
     },
 
     setPlot(ring) {
@@ -536,6 +613,7 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       if (error) return false; // the current plot, or the drawing, stays
       const id = replace(ring);
       if (id === null) return false;
+      tapped = false;
       edit(id, true);
       return true;
     },
@@ -544,6 +622,7 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       const old = plotId;
       plotId = null;
       lastRing = ring;
+      if (!ring) tapped = false;
       draw.setMode('static');
       if (old !== null) draw.removeFeatures([old]);
       if (ring) {
@@ -569,6 +648,9 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
       window.removeEventListener('pointerup', released);
       window.removeEventListener('pointercancel', released);
       canvas.removeEventListener('pointerdown', pressed);
+      canvas.removeEventListener('pointermove', hovered);
+      map.off('move', cameraMoving);
+      map.off('moveend', updateHandles);
       canvas.removeEventListener('pointerleave', unstick);
       released();
       destroyed = true;

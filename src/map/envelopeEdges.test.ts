@@ -123,6 +123,8 @@ describe('envelopeEdges on a slope (the 2x plane)', () => {
     for (let k = 0; k < 20; k++) bands.push(band(13 + k, 14 + k, [[rect(0, 0.5 * (k + 1), 40, 20)]]));
     const edges = envelopeEdges(bands);
     expect(edges.map((e) => +e.topM.toFixed(6))).toEqual([0.6, 20.1, 30.1, 33.1]);
+    // Only the rings at 20 and 30 m carry the contour flag (they are hidden by default); the footprint and roof do not.
+    expect(edges.map((e) => e.contour)).toEqual([false, true, true, false]);
     // The contour at 20 m: the whole outline of the terrace 19-20 m (3.5 m in, 40 x 16.5 m), on every side, not only
     // the ledge on the south side (S13 C1), with its hole.
     const contour = edges[1].polygon;
@@ -139,5 +141,9 @@ describe('envelopeEdges on a slope (the 2x plane)', () => {
   it('a real step (2 m in on every side) is a step whatever its height', () => {
     const stepped = [band(0, 7, [[rect(0, 0, 40, 20)]]), band(7, 9, [[rect(2, 2, 38, 18)]])];
     expect(envelopeEdges(stepped).map((e) => +e.topM.toFixed(6))).toEqual([0.6, 7.1, 9.1]);
+    expect(envelopeEdges(stepped).map((e) => e.contour)).toEqual([false, false, false]);
+    // A step on a 10 m mark is still a step, not a contour.
+    const at10 = [band(0, 10, [[rect(0, 0, 40, 20)]]), band(10, 15, [[rect(2, 2, 38, 18)]])];
+    expect(envelopeEdges(at10).map((e) => e.contour)).toEqual([false, false, false]);
   });
 });
