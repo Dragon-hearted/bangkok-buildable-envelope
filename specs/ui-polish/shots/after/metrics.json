@@ -1,21 +1,104 @@
 {
- "empty-390": {
-  "controlsInView": 19,
-  "controlsTotal": 19,
+ "drawing-1440": {
+  "controlsInView": 9,
+  "controlsTotal": 9,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "LEGEND",
+   "View",
+   "Bangkok buildable envelope",
+   "Finish plot",
+   "Undo corner",
+   "Cancel",
+   "More"
+  ],
+  "sidebarWords": 62,
+  "scrollH": 217,
+  "clientH": 217,
+  "pageWords": 80,
+  "sizes": {
+   "14.00": 8,
+   "12.00": 7,
+   "20.00": 1,
+   "16.00": 3
+  },
+  "lowContrast": {},
+  "boxes": [
+   {
+    "q": ".panel",
+    "x": 12,
+    "y": 12,
+    "w": 360,
+    "h": 217
+   },
+   {
+    "q": ".view-controls",
+    "x": 1358,
+    "y": 107,
+    "w": 72,
+    "h": 32
+   }
+  ],
+  "panelsShareOfScreen": 0.06,
+  "hScroll": false
+ },
+ "empty-1440": {
+  "controlsInView": 11,
+  "controlsTotal": 11,
+  "names": [
+   "Zoom in",
+   "Zoom out",
+   "Drag to rotate map, click to reset",
+   "View",
+   "Bangkok buildable envelope",
+   "Draw plot",
+   "Undo",
+   "Redo",
+   "Demo plot: Sukhumvit Road",
+   "Demo plot: Narrow soi",
+   "Demo plot: Corner plot"
+  ],
+  "sidebarWords": 50,
+  "scrollH": 278,
+  "clientH": 278,
+  "pageWords": 68,
+  "sizes": {
+   "14.00": 8,
+   "12.00": 8,
+   "20.00": 1,
+   "16.00": 1
+  },
+  "lowContrast": {},
+  "boxes": [
+   {
+    "q": ".panel",
+    "x": 12,
+    "y": 12,
+    "w": 360,
+    "h": 278
+   },
+   {
+    "q": ".view-controls",
+    "x": 1358,
+    "y": 107,
+    "w": 72,
+    "h": 32
+   }
+  ],
+  "panelsShareOfScreen": 0.08,
+  "hScroll": false
+ },
+ "empty-390": {
+  "controlsInView": 12,
+  "controlsTotal": 12,
+  "names": [
+   "Zoom in",
+   "Zoom out",
+   "Drag to rotate map, click to reset",
+   "View",
    "Show details",
+   "Bangkok buildable envelope",
    "Draw plot",
    "Undo",
    "Redo",
@@ -24,83 +107,68 @@
    "Demo plot: Corner plot"
   ],
   "sidebarWords": 20,
-  "scrollH": 199,
-  "clientH": 199,
-  "pageWords": 41,
+  "scrollH": 226,
+  "clientH": 226,
+  "pageWords": 38,
   "sizes": {
-   "13.00": 3,
-   "9.92": 6,
-   "11.52": 11,
-   "10.88": 1,
-   "12.80": 4,
-   "16.00": 1,
-   "14.40": 3,
-   "12.48": 1
+   "14.00": 9,
+   "12.00": 6,
+   "16.00": 1
   },
   "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 0,
-    "y": 645,
+    "y": 618,
     "w": 390,
-    "h": 199
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 8,
-    "y": 8,
-    "w": 83,
-    "h": 44
+    "h": 226
    },
    {
     "q": ".view-controls",
-    "x": 292,
-    "y": 152,
-    "w": 88,
-    "h": 176
+    "x": 322,
+    "y": 148,
+    "w": 60,
+    "h": 44
    }
   ],
-  "panelsShareOfScreen": 0.29,
+  "panelsShareOfScreen": 0.28,
   "hScroll": false
  },
- "empty-1440": {
+ "demo-sukhumvit-1280": {
   "controlsInView": 19,
   "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot"
+   "More",
+   "Mark roads",
+   "Edit road",
+   "radio",
+   "radio",
+   "radio",
+   "A · Low-rise 5 floors · 19 m 8,969",
+   "Design A details: all checks pass",
+   "B · High-rise 14 floors · 53.2 m 1",
+   "Design B details: all checks pass",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 54,
-  "scrollH": 298,
-  "clientH": 298,
-  "pageWords": 119,
+  "sidebarWords": 95,
+  "scrollH": 662,
+  "clientH": 662,
+  "pageWords": 113,
   "sizes": {
-   "11.00": 3,
-   "11.20": 6,
-   "11.52": 11,
-   "10.88": 1,
-   "16.80": 1,
-   "12.80": 6,
-   "14.40": 4,
-   "12.48": 1
+   "14.00": 29,
+   "12.00": 9,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
   "lowContrast": {},
   "boxes": [
@@ -109,203 +177,67 @@
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 298
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
-   },
-   {
-    "q": ".view-controls",
-    "x": 1401,
-    "y": 107,
-    "w": 29,
-    "h": 232
-   }
-  ],
-  "panelsShareOfScreen": 0.13,
-  "hScroll": false
- },
- "demo-sukhumvit-1280": {
-  "controlsInView": 37,
-  "controlsTotal": 51,
-  "names": [
-   "Zoom in",
-   "Zoom out",
-   "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 5 flo",
-   "B · High-rise all checks pass 14 f",
-   "LEGEND",
-   "checkbox",
-   "Draw plot",
-   "Clear plot",
-   "Undo",
-   "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Edge 5 faces a road",
-   "Edge 6 faces a road",
-   "Edge 7 faces a road",
-   "Edge 8 faces a road",
-   "Edge 1 road name",
-   "Edge 1 road width in metres"
-  ],
-  "sidebarWords": 2034,
-  "scrollH": 7189,
-  "clientH": 696,
-  "pageWords": 2165,
-  "sizes": {
-   "11.00": 3,
-   "11.20": 45,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 134,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 157,
-   "12.00": 59
-  },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 21,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 4,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "46",
-    "cls": "muted"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 4,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
-  "boxes": [
-   {
-    "q": ".panel",
-    "x": 12,
-    "y": 12,
-    "w": 360,
-    "h": 696
+    "h": 662
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 566,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 908,
-    "y": 12,
-    "w": 320,
-    "h": 209
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 934,
-    "y": 543,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 353,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 1241,
+    "x": 1198,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.41,
+  "panelsShareOfScreen": 0.36,
   "hScroll": false
  },
- "drawing-1440": {
-  "controlsInView": 22,
-  "controlsTotal": 22,
+ "drawn-no-road-1440": {
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
    "Undo",
    "Redo",
-   "Undo corner",
-   "Finish plot",
-   "Cancel",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot"
+   "More",
+   "Mark roads",
+   "Edit road",
+   "radio",
+   "radio",
+   "radio",
+   "A · Low-rise 1 floor · 2.8 m 9,929",
+   "Design A details: all checks pass",
+   "B · Not a high-rise (under 23 m) 2",
+   "Design B details: 1 check fails",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 73,
-  "scrollH": 394,
-  "clientH": 394,
-  "pageWords": 138,
+  "sidebarWords": 115,
+  "scrollH": 729,
+  "clientH": 729,
+  "pageWords": 133,
   "sizes": {
-   "11.00": 3,
-   "11.20": 6,
-   "11.52": 11,
-   "10.88": 1,
-   "16.80": 1,
-   "12.80": 6,
-   "14.40": 7,
-   "13.60": 3,
-   "12.48": 1
+   "14.00": 26,
+   "12.00": 10,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
   "lowContrast": {},
   "boxes": [
@@ -314,318 +246,263 @@
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 394
+    "h": 729
    },
    {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
+    "q": "[data-testid=zone-banner]",
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
+   },
+   {
+    "q": "[data-testid=results-card]",
+    "x": 28,
+    "y": 400,
+    "w": 328,
+    "h": 300
    },
    {
     "q": ".view-controls",
-    "x": 1401,
+    "x": 1358,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.15,
+  "panelsShareOfScreen": 0.28,
   "hScroll": false
  },
  "demo-sukhumvit-1440": {
-  "controlsInView": 37,
-  "controlsTotal": 51,
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 5 flo",
-   "B · High-rise all checks pass 14 f",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
-   "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
+   "More",
+   "Mark roads",
+   "Edit road",
    "radio",
    "radio",
    "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Edge 5 faces a road",
-   "Edge 6 faces a road",
-   "Edge 7 faces a road",
-   "Edge 8 faces a road",
-   "Edge 1 road name",
-   "Edge 1 road width in metres"
+   "A · Low-rise 5 floors · 19 m 8,969",
+   "Design A details: all checks pass",
+   "B · High-rise 14 floors · 53.2 m 1",
+   "Design B details: all checks pass",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 2034,
-  "scrollH": 7189,
-  "clientH": 876,
-  "pageWords": 2165,
+  "sidebarWords": 95,
+  "scrollH": 662,
+  "clientH": 662,
+  "pageWords": 113,
   "sizes": {
-   "11.00": 3,
-   "11.20": 45,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 134,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 157,
-   "12.00": 59
+   "14.00": 29,
+   "12.00": 9,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 21,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 4,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "46",
-    "cls": "muted"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 4,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 876
+    "h": 662
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 209
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 353,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 1401,
+    "x": 1358,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.34,
+  "panelsShareOfScreen": 0.26,
   "hScroll": false
  },
- "demo-sukhumvit-390": {
-  "controlsInView": 18,
-  "controlsTotal": 18,
+ "editing-drag-1440": {
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
+   "View",
+   "Bangkok buildable envelope",
+   "Draw plot",
+   "Undo",
+   "Redo",
+   "More",
+   "Mark roads",
+   "Edit road",
+   "radio",
+   "radio",
+   "radio",
+   "A · Low-rise 1 floor · 2.8 m 9,902",
+   "Design A details: all checks pass",
+   "B · Not a high-rise (under 23 m) 1",
+   "Design B details: 1 check fails",
+   "Rules and allowed space"
+  ],
+  "sidebarWords": 115,
+  "scrollH": 729,
+  "clientH": 729,
+  "pageWords": 133,
+  "sizes": {
+   "14.00": 26,
+   "12.00": 10,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
+  },
+  "lowContrast": {},
+  "boxes": [
+   {
+    "q": ".panel",
+    "x": 12,
+    "y": 12,
+    "w": 360,
+    "h": 729
+   },
+   {
+    "q": "[data-testid=zone-banner]",
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
+   },
+   {
+    "q": "[data-testid=results-card]",
+    "x": 28,
+    "y": 400,
+    "w": 328,
+    "h": 300
+   },
+   {
+    "q": ".view-controls",
+    "x": 1358,
+    "y": 107,
+    "w": 72,
+    "h": 32
+   }
+  ],
+  "panelsShareOfScreen": 0.28,
+  "hScroll": false
+ },
+ "demo-sukhumvit-390": {
+  "controlsInView": 11,
+  "controlsTotal": 11,
+  "names": [
+   "Zoom in",
+   "Zoom out",
+   "Drag to rotate map, click to reset",
+   "View",
    "Show",
-   "LEGEND",
    "Show details",
+   "Bangkok buildable envelope",
    "Draw plot",
    "Clear plot",
    "Undo",
    "Redo"
   ],
   "sidebarWords": 11,
-  "scrollH": 126,
-  "clientH": 126,
-  "pageWords": 42,
+  "scrollH": 138,
+  "clientH": 138,
+  "pageWords": 49,
   "sizes": {
-   "13.00": 3,
-   "9.92": 6,
-   "12.48": 4,
-   "12.80": 2,
-   "11.52": 11,
-   "10.88": 1,
-   "16.00": 1,
-   "14.40": 4
+   "14.00": 9,
+   "12.00": 11,
+   "16.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 1,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 0,
-    "y": 718,
+    "y": 706,
     "w": 390,
-    "h": 126
+    "h": 138
    },
    {
     "q": "[data-testid=zone-banner]",
     "x": 8,
     "y": 8,
-    "w": 136,
-    "h": 27
+    "w": 125,
+    "h": 25
    },
    {
     "q": "[data-testid=results-card]",
     "x": 8,
-    "y": 41,
-    "w": 272,
-    "h": 52
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 8,
-    "y": 99,
-    "w": 83,
-    "h": 44
+    "y": 39,
+    "w": 308,
+    "h": 48
    },
    {
     "q": ".view-controls",
-    "x": 292,
-    "y": 152,
-    "w": 88,
-    "h": 176
+    "x": 322,
+    "y": 148,
+    "w": 60,
+    "h": 44
    }
   ],
-  "panelsShareOfScreen": 0.26,
+  "panelsShareOfScreen": 0.23,
   "hScroll": false
  },
  "demo-sukhumvit-390-open": {
-  "controlsInView": 19,
-  "controlsTotal": 43,
+  "controlsInView": 18,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
    "Show",
-   "LEGEND",
    "Hide details",
-   "checkbox",
+   "Bangkok buildable envelope",
    "Draw plot",
    "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
+   "More",
+   "Mark roads",
+   "Edit road",
    "radio",
    "radio",
    "radio",
-   "radio",
-   "radio"
+   "Design A details: A · Low-rise, al",
+   "Design B details: B · High-rise, a"
   ],
-  "sidebarWords": 2036,
-  "scrollH": 7240,
+  "sidebarWords": 75,
+  "scrollH": 701,
   "clientH": 591,
-  "pageWords": 2064,
+  "pageWords": 112,
   "sizes": {
-   "9.92": 6,
-   "12.48": 33,
-   "12.80": 43,
-   "11.52": 134,
-   "10.88": 1,
-   "16.00": 1,
-   "14.40": 157,
-   "12.00": 59,
-   "11.20": 39
+   "12.00": 14,
+   "14.00": 26,
+   "16.00": 7
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 21,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "46",
-    "cls": "muted"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 3,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-inside"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 4,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
@@ -638,713 +515,242 @@
     "q": "[data-testid=zone-banner]",
     "x": 8,
     "y": 8,
-    "w": 136,
-    "h": 27
+    "w": 125,
+    "h": 25
    },
    {
     "q": "[data-testid=results-card]",
     "x": 8,
-    "y": 41,
-    "w": 272,
-    "h": 52
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 8,
-    "y": 99,
-    "w": 83,
-    "h": 44
+    "y": 39,
+    "w": 308,
+    "h": 48
    }
   ],
-  "panelsShareOfScreen": 0.77,
-  "hScroll": false
- },
- "drawn-no-road-1440": {
-  "controlsInView": 33,
-  "controlsTotal": 45,
-  "names": [
-   "Zoom in",
-   "Zoom out",
-   "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 1 flo",
-   "B · Not a high-rise (under 23 m) 1",
-   "LEGEND",
-   "checkbox",
-   "Draw plot",
-   "Clear plot",
-   "Undo",
-   "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Show the ordinary envelope",
-   "Show the high-rise envelope"
-  ],
-  "sidebarWords": 1963,
-  "scrollH": 7102,
-  "clientH": 876,
-  "pageWords": 2121,
-  "sizes": {
-   "11.00": 3,
-   "11.20": 44,
-   "13.60": 10,
-   "12.80": 45,
-   "12.48": 52,
-   "11.52": 131,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 153,
-   "12.00": 31
-  },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 12,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 2,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-inside"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 45,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 16,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
-  "boxes": [
-   {
-    "q": ".panel",
-    "x": 12,
-    "y": 12,
-    "w": 360,
-    "h": 876
-   },
-   {
-    "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
-   },
-   {
-    "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 294
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
-   },
-   {
-    "q": ".view-controls",
-    "x": 1401,
-    "y": 107,
-    "w": 29,
-    "h": 232
-   }
-  ],
-  "panelsShareOfScreen": 0.36,
+  "panelsShareOfScreen": 0.75,
   "hScroll": false
  },
  "demo-soi-1440": {
-  "controlsInView": 34,
-  "controlsTotal": 48,
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 8 flo",
-   "B · High-rise 1 check fails 23 flo",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
-   "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
+   "More",
+   "Mark roads",
+   "Edit road",
    "radio",
    "radio",
    "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Edge 5 faces a road",
-   "Edge 1 road name",
-   "Edge 1 road width in metres"
+   "A · Low-rise 8 floors · 22.4 m 6,6",
+   "Design A details: all checks pass",
+   "B · High-rise 23 floors · 64.4 m 9",
+   "Design B details: 1 check fails",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 1973,
-  "scrollH": 7112,
-  "clientH": 876,
-  "pageWords": 2110,
+  "sidebarWords": 96,
+  "scrollH": 662,
+  "clientH": 662,
+  "pageWords": 114,
   "sizes": {
-   "11.00": 3,
-   "11.20": 44,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 131,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 158,
-   "12.00": 76
+   "14.00": 29,
+   "12.00": 9,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 16,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "30",
-    "cls": "muted"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 2,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-inside"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 45,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 12,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 876
+    "h": 662
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 225
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 353,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 1401,
+    "x": 1358,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.35,
-  "hScroll": false
- },
- "editing-drag-1440": {
-  "controlsInView": 33,
-  "controlsTotal": 45,
-  "names": [
-   "Zoom in",
-   "Zoom out",
-   "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 1 flo",
-   "B · Not a high-rise (under 23 m) 1",
-   "LEGEND",
-   "checkbox",
-   "Draw plot",
-   "Clear plot",
-   "Undo",
-   "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Show the ordinary envelope",
-   "Show the high-rise envelope"
-  ],
-  "sidebarWords": 1963,
-  "scrollH": 7102,
-  "clientH": 876,
-  "pageWords": 2121,
-  "sizes": {
-   "11.00": 3,
-   "11.20": 44,
-   "13.60": 10,
-   "12.80": 45,
-   "12.48": 51,
-   "11.52": 131,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 153,
-   "12.00": 31
-  },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 12,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 2,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-inside"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 45,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 16,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
-  "boxes": [
-   {
-    "q": ".panel",
-    "x": 12,
-    "y": 12,
-    "w": 360,
-    "h": 876
-   },
-   {
-    "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
-   },
-   {
-    "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 294
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
-   },
-   {
-    "q": ".view-controls",
-    "x": 1401,
-    "y": 107,
-    "w": 29,
-    "h": 232
-   }
-  ],
-  "panelsShareOfScreen": 0.36,
+  "panelsShareOfScreen": 0.26,
   "hScroll": false
  },
  "demo-sukhumvit-768": {
-  "controlsInView": 39,
-  "controlsTotal": 51,
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 5 flo",
-   "B · High-rise all checks pass 14 f",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
-   "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
+   "More",
+   "Mark roads",
+   "Edit road",
    "radio",
    "radio",
    "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Edge 5 faces a road",
-   "Edge 6 faces a road",
-   "Edge 7 faces a road",
-   "Edge 8 faces a road",
-   "Edge 1 road name",
-   "Edge 1 road width in metres",
-   "Show the ordinary envelope",
-   "Show the high-rise envelope"
+   "A · Low-rise 5 floors · 19 m 8,969",
+   "Design A details: all checks pass",
+   "B · High-rise 14 floors · 53.2 m 1",
+   "Design B details: all checks pass",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 2034,
-  "scrollH": 7189,
-  "clientH": 1000,
-  "pageWords": 2165,
+  "sidebarWords": 95,
+  "scrollH": 662,
+  "clientH": 662,
+  "pageWords": 113,
   "sizes": {
-   "11.00": 3,
-   "11.20": 45,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 134,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 157,
-   "12.00": 59
+   "14.00": 29,
+   "12.00": 9,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 21,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 4,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "46",
-    "cls": "muted"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 4,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 1000
+    "h": 662
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 568,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 396,
-    "y": 51,
-    "w": 320,
-    "h": 209
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 422,
-    "y": 847,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 353,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 729,
+    "x": 686,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.62,
+  "panelsShareOfScreen": 0.43,
   "hScroll": false
  },
  "demo-corner-1440": {
-  "controlsInView": 35,
-  "controlsTotal": 49,
+  "controlsInView": 19,
+  "controlsTotal": 19,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 7 flo",
-   "B · High-rise all checks pass 16 f",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
-   "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
+   "More",
+   "Mark roads",
+   "Edit road",
    "radio",
    "radio",
    "radio",
-   "radio",
-   "radio",
-   "Edge 1 faces a road",
-   "Edge 2 faces a road",
-   "Edge 3 faces a road",
-   "Edge 4 faces a road",
-   "Edge 1 road name",
-   "Edge 1 road width in metres",
-   "Edge 2 road name",
-   "Edge 2 road width in metres"
+   "A · Low-rise 7 floors · 22.4 m 9,0",
+   "Design A details: all checks pass",
+   "B · High-rise 16 floors · 51.2 m 1",
+   "Design B details: all checks pass",
+   "Rules and allowed space"
   ],
-  "sidebarWords": 2269,
-  "scrollH": 7697,
-  "clientH": 876,
-  "pageWords": 2400,
+  "sidebarWords": 102,
+  "scrollH": 682,
+  "clientH": 682,
+  "pageWords": 120,
   "sizes": {
-   "11.00": 3,
-   "11.20": 45,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 134,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 163,
-   "12.00": 74
+   "14.00": 32,
+   "12.00": 9,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 22,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 4,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 4,
-    "eg": "34",
-    "cls": "muted"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 2,
-    "eg": "Office over 10,000 m²",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
     "x": 12,
     "y": 12,
     "w": 360,
-    "h": 876
+    "h": 682
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 209
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 373,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 1401,
+    "x": 1358,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.34,
+  "panelsShareOfScreen": 0.26,
   "hScroll": false
  },
  "mark-roads-1440": {
-  "controlsInView": 37,
-  "controlsTotal": 51,
+  "controlsInView": 28,
+  "controlsTotal": 31,
   "names": [
    "Zoom in",
    "Zoom out",
    "Drag to rotate map, click to reset",
-   "Tilt up",
-   "Tilt down",
-   "Rotate left",
-   "Rotate right",
-   "Top view (2D)",
-   "3D view",
-   "Back to plot",
-   "Help: how to move the map",
-   "A · Low-rise all checks pass 5 flo",
-   "B · High-rise all checks pass 14 f",
-   "LEGEND",
-   "checkbox",
+   "View",
+   "Bangkok buildable envelope",
    "Draw plot",
-   "Clear plot",
    "Undo",
    "Redo",
-   "Demo plot: Sukhumvit Road",
-   "Demo plot: Narrow soi",
-   "Demo plot: Corner plot",
-   "radio",
-   "radio",
-   "radio",
+   "More",
+   "Done",
+   "Edit road",
    "radio",
    "radio",
    "Edge 1 faces a road",
@@ -1356,62 +762,25 @@
    "Edge 7 faces a road",
    "Edge 8 faces a road",
    "Edge 1 road name",
-   "Edge 1 road width in metres"
+   "Edge 1 road width in metres",
+   "radio",
+   "radio",
+   "radio",
+   "A · Low-rise 5 floors · 19 m 8,969",
+   "Design A details: all checks pass"
   ],
-  "sidebarWords": 2048,
-  "scrollH": 7234,
+  "sidebarWords": 175,
+  "scrollH": 1002,
   "clientH": 876,
-  "pageWords": 2179,
+  "pageWords": 193,
   "sizes": {
-   "11.00": 3,
-   "11.20": 45,
-   "13.60": 10,
-   "12.80": 42,
-   "12.48": 53,
-   "11.52": 134,
-   "10.88": 1,
-   "16.80": 1,
-   "14.40": 157,
-   "12.00": 59
+   "14.00": 43,
+   "12.00": 16,
+   "20.00": 1,
+   "16.00": 6,
+   "28.00": 1
   },
-  "lowContrast": {
-   "rgb(255, 255, 255) on 43,138,62": {
-    "ratio": 4.37,
-    "n": 21,
-    "eg": "Inside zone ย.10-7",
-    "cls": "zone-banner inside"
-   },
-   "rgb(43, 138, 62) on 255,251,235": {
-    "ratio": 4.21,
-    "n": 1,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(43, 138, 62) on 255,255,255": {
-    "ratio": 4.37,
-    "n": 4,
-    "eg": "all checks pass",
-    "cls": "rd-verdict pass"
-   },
-   "rgb(108, 117, 125) on 241,246,253": {
-    "ratio": 4.32,
-    "n": 2,
-    "eg": "46",
-    "cls": "muted"
-   },
-   "rgb(108, 117, 125) on 248,249,250": {
-    "ratio": 4.45,
-    "n": 48,
-    "eg": "Bangkok Comprehensive Plan B.E. 2556 (20",
-    "cls": "rule-source"
-   },
-   "rgb(134, 142, 150) on 255,255,255": {
-    "ratio": 3.32,
-    "n": 4,
-    "eg": "Hotel over 80 rooms",
-    "cls": "rule-name"
-   }
-  },
+  "lowContrast": {},
   "boxes": [
    {
     "q": ".panel",
@@ -1422,34 +791,27 @@
    },
    {
     "q": "[data-testid=zone-banner]",
-    "x": 646,
-    "y": 12,
-    "w": 148,
-    "h": 31
+    "x": 234,
+    "y": 109,
+    "w": 122,
+    "h": 21
    },
    {
     "q": "[data-testid=results-card]",
-    "x": 1068,
-    "y": 12,
-    "w": 320,
-    "h": 209
-   },
-   {
-    "q": "[data-testid=legend]",
-    "x": 1094,
-    "y": 723,
-    "w": 336,
-    "h": 147
+    "x": 28,
+    "y": 693,
+    "w": 328,
+    "h": 280
    },
    {
     "q": ".view-controls",
-    "x": 1401,
+    "x": 1358,
     "y": 107,
-    "w": 29,
-    "h": 232
+    "w": 72,
+    "h": 32
    }
   ],
-  "panelsShareOfScreen": 0.34,
+  "panelsShareOfScreen": 0.32,
   "hScroll": false
  }
 }
