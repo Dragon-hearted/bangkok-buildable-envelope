@@ -66,9 +66,17 @@ test('no script, no other host, no map code, under 500 KB', async ({ page }) => 
   expect(bytes).toBeLessThan(MAX_BYTES);
 });
 
-test('the hero loads first, the cards load lazily, and every image keeps its place', async ({ page }) => {
+test('the hero is requested first and at high priority, the cards are lazy, and every image keeps its place', async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  const order: { path: string; priority: string }[] = [];
+  cdp.on('Network.requestWillBeSent', ({ type, request }) => {
+    if (type === 'Image') order.push({ path: new URL(request.url).pathname, priority: request.initialPriority });
+  });
   await page.goto(home());
   await loadImages(page);
+  expect(order[0]).toEqual({ path: '/landing/hero.webp', priority: 'High' });
+  expect(order.slice(1).map((r) => r.priority)).toEqual(['Low', 'Low', 'Low']);
   const images = await page.locator('img').evaluateAll((all) =>
     (all as HTMLImageElement[]).map((e) => ({
       src: e.getAttribute('src'),
@@ -109,10 +117,20 @@ for (const width of WIDTHS) {
           if (x > 1 && y > 1) overlaps.push(`${a.name} / ${b.name}`);
         }
       });
+      // A block is cut off, or spills out, when it is not wholly inside every box that holds it.
+      const outside = (r: DOMRect, e: HTMLElement) => {
+        for (let p = e.parentElement; p; p = p.parentElement) {
+          const o = p.getBoundingClientRect();
+          if (r.left < o.left - 1 || r.right > o.right + 1 || r.top < o.top - 1 || r.bottom > o.bottom + 1) return true;
+        }
+        return false;
+      };
+      // Or when its own text is larger than it is. The two sizes are 0 on an inline link.
+      const overfull = (e: HTMLElement) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1;
       return {
         count: boxes.length,
         overlaps,
-        cut: boxes.filter((b) => b.r.left < 0 || b.r.right > innerWidth || b.e.scrollWidth > b.e.clientWidth + 1).map((b) => b.name),
+        cut: boxes.filter((b) => b.r.left < 0 || b.r.right > innerWidth || overfull(b.e) || outside(b.r, b.e)).map((b) => b.name),
         sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -121,8 +139,51 @@ for (const width of WIDTHS) {
   });
 }
 
-test('every link takes keyboard focus in order, with a visible outline', async ({ page }) => {
+/**
+ * How much of each side of the focused link's outline is on screen, from 0 to 1, read from the pixels: an outline that
+ * a parent cuts off or something covers has the right style and still is not there.
+ */
+async function outlineSeen(page: Page): Promise<number[]> {
+  const box = await page.evaluate(() => {
+    const e = document.activeElement!;
+    e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  // 2 px of outline, 2 px from the link, and 2 px to spare.
+  const pad = 6;
+  const clip = { x: Math.floor(box.x) - pad, y: Math.floor(box.y) - pad, width: Math.ceil(box.width) + 2 * pad, height: Math.ceil(box.height) + 2 * pad };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(
+    async ({ png, pad }) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const { width: w, height: h } = bitmap;
+      const g = new OffscreenCanvas(w, h).getContext('2d')!;
+      g.drawImage(bitmap, 0, 0);
+      const { data } = g.getImageData(0, 0, w, h);
+      const blue = (x: number, y: number) => [11, 95, 255].every((v, i) => Math.abs(data[4 * (y * w + x) + i] - v) < 40);
+      // Along the middle 80% of a side (the corners may be round), the share of places with a blue pixel in the outer 5 px.
+      const share = (length: number, at: (along: number, depth: number) => boolean) => {
+        const from = Math.ceil(length * 0.1);
+        const to = Math.floor(length * 0.9);
+        let seen = 0;
+        for (let i = from; i < to; i++) if ([...Array(pad - 1).keys()].some((d) => at(i, d))) seen++;
+        return seen / (to - from);
+      };
+      return [
+        share(w, (i, d) => blue(i, d)),
+        share(h, (i, d) => blue(w - 1 - d, i)),
+        share(w, (i, d) => blue(i, h - 1 - d)),
+        share(h, (i, d) => blue(d, i)),
+      ];
+    },
+    { png, pad },
+  );
+}
+
+test('every link takes keyboard focus in order, with an outline that shows on all four sides', async ({ page }) => {
   await page.goto(home());
+  await loadImages(page);
   const links = await page.locator('a[href]').count();
   expect(links).toBe(7);
   for (let i = 0; i < links; i++) {
@@ -139,6 +200,7 @@ test('every link takes keyboard focus in order, with a visible outline', async (
       };
     });
     expect(focus).toEqual({ index: i, style: 'solid', width: 2, offset: 2, color: 'rgb(11, 95, 255)' });
+    for (const side of await outlineSeen(page)) expect(side, `link ${i}: top, right, bottom or left`).toBeGreaterThan(0.95);
   }
 });
 
