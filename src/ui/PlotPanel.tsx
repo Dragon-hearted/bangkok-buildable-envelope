@@ -1,6 +1,6 @@
 // Step 1, the plot: draw it, its area and zone, undo and redo. Demo plots and the rest are one click away in More.
-// While a new plot is drawn, the step holds only the drawing: the count, its area, one hint and three buttons.
-import type { MouseEvent } from 'react';
+// While a new plot is drawn, the step holds only the drawing: the count, its area, one hint, three buttons and More.
+import type { MouseEvent, ReactNode } from 'react';
 import { ringAreaM2, type LonLat } from '../core/geo/projection';
 import { formatThaiArea } from '../core/geo/units';
 import type { ZoneStatus } from '../core/types';
@@ -51,6 +51,35 @@ function hint(plot: LonLat[] | null, roadMode: boolean): string {
 }
 
 const corners = (n: number) => `${n} corner${n === 1 ? '' : 's'}`;
+
+/**
+ * What a drawing does not need: starting over, the undo of the inputs (off meanwhile) and the demos. Its own section
+ * state, so it is closed at each start, and the plot's More is as it was after Cancel.
+ */
+function DrawingMore({ ready, onStart, children }: { ready: boolean; onStart(): void; children: ReactNode }) {
+  const more = useSection('more');
+  const startOver = () => {
+    more.setOpen(false);
+    onStart();
+  };
+  return (
+    <>
+      <div className="plot-actions">
+        <DisclosureButton section={more} title="Start over, demo plots">
+          More
+        </DisclosureButton>
+      </div>
+      <DisclosureRegion section={more} className="more">
+        <div className="plot-buttons">
+          <button type="button" onClick={startOver} disabled={!ready} title="Start the new plot again">
+            Draw plot
+          </button>
+          {children}
+        </div>
+      </DisclosureRegion>
+    </>
+  );
+}
 
 export default function PlotPanel(props: Props) {
   const { plot, error, ready, roadMode, drawing, canUndo, canRedo, zone, zoneUnchecked, compact, draw } = props;
@@ -154,14 +183,10 @@ export default function PlotPanel(props: Props) {
             {error}
           </p>
         )}
-        {/* Out of sight, so the three buttons above are the choice; a Tab past Cancel shows these (panel.css). */}
-        <div className="plot-actions drawing-others" role="group" aria-label="Instead of this drawing">
-          <button type="button" onClick={draw.start} disabled={!ready} title="Start the new plot again">
-            Draw plot
-          </button>
+        <DrawingMore ready={ready} onStart={draw.start}>
           {history}
           {demos}
-        </div>
+        </DrawingMore>
       </section>
     );
   }

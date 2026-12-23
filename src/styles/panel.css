@@ -426,38 +426,6 @@ body {
   white-space: nowrap;
 }
 
-/* Draw plot (start over), Undo, Redo and the demos while a plot is drawn: specks in the corner of the step, still in
-   the tab order, until the keyboard reaches one. Then they show as usual. */
-.panel .drawing-others:not(:has(:focus-visible)) {
-  position: absolute;
-  top: 0;
-  right: 0;
-  flex-direction: row;
-  gap: 4px;
-  opacity: 0;
-}
-
-.panel .drawing-others:not(:has(:focus-visible)) :is(.history, .demos) {
-  flex-wrap: nowrap;
-  gap: 4px;
-  margin: 0;
-}
-
-.panel .drawing-others:not(:has(:focus-visible)) button {
-  width: 2px;
-  min-width: 0;
-  height: 2px;
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-}
-
-.panel .drawing-others:not(:has(:focus-visible)) .demos-label {
-  display: none;
-}
-
 /* ---- 2 Road and building type ---- */
 
 .road-summary {
