@@ -25,6 +25,8 @@ interface Site {
   whenIdle(): Promise<void>;
 }
 type Win = { __site: Site };
+/** The focus test's own function, kept on the page between two evaluate calls. */
+type Marked = { __marks(e: Element): string[] };
 
 const test = base.extend<{ allowedConsole: RegExp[]; pageErrors: string[] }>({
   allowedConsole: [[], { option: true }],
@@ -128,11 +130,7 @@ function measure() {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const rgb = (s: string) => (s.match(/[\d.]+/g) || []).map(Number);
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (w.nextNode()) {
-    const text = w.currentNode.textContent!.trim();
-    const e = w.currentNode.parentElement;
-    if (!text || !e || !vis(e) || e.closest('script,style')) continue;
+  const add = (e: Element, text: string) => {
     const s = getComputedStyle(e);
     sizes[parseFloat(s.fontSize).toFixed(2)] ??= `${e.className || e.tagName}: ${text.slice(0, 40)}`;
     let bg = [255, 255, 255];
@@ -146,6 +144,17 @@ function measure() {
     const [l1, l2] = [lum(rgb(s.color).slice(0, 3)), lum(bg)];
     const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     if (ratio < 4.5) lowContrast[`${s.color} on ${bg}`] ??= `${ratio.toFixed(2)} ${e.className || e.tagName}: ${text.slice(0, 40)}`;
+  };
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const text = w.currentNode.textContent!.trim();
+    const e = w.currentNode.parentElement;
+    if (text && e && vis(e) && !e.closest('script,style')) add(e, text);
+  }
+  // Text typed in a field is no text node.
+  for (const e of document.querySelectorAll<HTMLInputElement>('input:not([type=radio]):not([type=checkbox]), textarea')) {
+    if (!vis(e) || !e.value) continue;
+    add(e, e.value);
   }
   return {
     controls: seen.map((e) => (e.getAttribute('aria-label') || e.innerText || (e as HTMLInputElement).type || '').replace(/\s+/g, ' ').slice(0, 34)),
@@ -178,6 +187,9 @@ test.describe('the default result is short (slice 1)', () => {
       const m = await page.evaluate(measure);
       console.log(`${id}: panel ${m.scrollHeight} of ${m.clientHeight} px`);
       expect(m.scrollHeight).toBeLessThanOrEqual(m.clientHeight);
+      const box = (await page.locator('.panel').boundingBox())!;
+      expect(box.y, 'the panel starts on screen').toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, 'the panel ends on screen').toBeLessThanOrEqual(LAPTOP.height);
     });
   }
 
@@ -305,41 +317,81 @@ test.describe('alerts show with every section closed (slice 1)', () => {
 });
 
 test.describe('type and colour (slice 1)', () => {
-  test('at most 5 font sizes, none under 12 px, and every text pair at least 4.5 : 1, in every state', async ({ page }) => {
-    await page.setViewportSize(DESKTOP);
+  // MapLibre's own button hover is see-through: it left blue text straight on the map (slice 1 validation, C1).
+  test('the View button keeps a solid background at rest, on hover, pressed and open', async ({ page }) => {
     await open(page);
-    const sizes: Record<string, string> = {};
-    const low: Record<string, string> = {};
-    const add = async (state: string) => {
-      await page.waitForTimeout(400); // colours fade for up to 150 ms
-      const m = await page.evaluate(measure);
-      for (const [size, eg] of Object.entries(m.sizes)) sizes[size] ??= `${state}, ${eg}`;
-      for (const [pair, eg] of Object.entries(m.lowContrast)) low[pair] ??= `${state}, ${eg}`;
-    };
-    await add('empty');
-    await page.getByRole('button', { name: 'Draw plot' }).click();
-    await add('drawing');
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await site(page).loadDemo('sukhumvit');
-    await expect(page.getByTestId('results-max-gfa')).toBeVisible();
-    await add('result');
-    await openAll(page);
-    await add('result, every section open');
-    await site(page).setPlot(OUTSIDE_PLOT);
-    await site(page).setRoadEdge(0);
-    await site(page).setDisabledRules(['reg33-setback']);
-    await site(page).setFloors(30);
-    await expect(page.getByTestId('results-preview')).toBeVisible();
-    await openAll(page);
-    await add('alerts, every section open');
-    await openSection(page, 'view');
-    await page.getByTestId('help-button').click();
-    await add('help card');
-    console.log(`font sizes: ${JSON.stringify(sizes)}`);
-    expect(low, 'text pairs under 4.5 : 1').toEqual({});
-    expect(Math.min(...Object.keys(sizes).map(Number)), JSON.stringify(sizes)).toBeGreaterThanOrEqual(12);
-    expect(Object.keys(sizes).length, JSON.stringify(sizes)).toBeLessThanOrEqual(5);
+    const view = page.getByTestId('open-view');
+    const solid = (state: string) =>
+      expect.poll(() => view.evaluate((e) => getComputedStyle(e).backgroundColor), { message: state }).toMatch(/^rgb\(/);
+    await solid('at rest');
+    await view.hover();
+    await solid('on hover');
+    await page.mouse.down();
+    await solid('pressed');
+    await page.mouse.up();
+    await expect(view).toHaveAttribute('aria-expanded', 'true');
+    await solid('open, with the pointer on it');
+    await page.mouse.move(700, 450);
+    await solid('open');
   });
+
+  for (const [name, use] of [
+    ['1440 x 900', { viewport: DESKTOP }],
+    ['a phone, 390 x 844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+  ] as const) {
+    test.describe(name, () => {
+      test.use(use);
+
+      test('at most 5 font sizes, none under 12 px, and every text pair at least 4.5 : 1, in every state', async ({ page }) => {
+        const compact = use.viewport.width === 390;
+        await open(page);
+        const sizes: Record<string, string> = {};
+        const low: Record<string, string> = {};
+        const add = async (state: string) => {
+          await page.waitForTimeout(400); // colours fade for up to 150 ms
+          const m = await page.evaluate(measure);
+          for (const [size, eg] of Object.entries(m.sizes)) sizes[size] ??= `${state}, ${eg}`;
+          for (const [pair, eg] of Object.entries(m.lowContrast)) low[pair] ??= `${state}, ${eg}`;
+        };
+        /** The panel's sections with their folds open, then the View menu: on a phone that folds the sheet again. */
+        const addOpen = async (state: string) => {
+          for (const id of SECTIONS) if (id !== 'view') await openSection(page, id);
+          await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+          await expect(page.getByLabel('Edge 1 road width in metres')).toBeVisible();
+          await add(`${state}, every section open`);
+          await openSection(page, 'view');
+          await add(`${state}, View open`);
+        };
+        await add('empty');
+        await page.getByRole('button', { name: 'Draw plot' }).click();
+        await add('drawing');
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await site(page).loadDemo('sukhumvit');
+        await expect(page.getByTestId('results-card')).toBeVisible();
+        await add('result');
+        if (compact) {
+          await page.getByTestId('results-toggle').tap();
+          await expect(page.getByTestId('results-max-gfa')).toBeVisible();
+          await add('result, the strip open');
+        }
+        await addOpen('result');
+        await site(page).setPlot(OUTSIDE_PLOT);
+        await site(page).setRoadEdge(0);
+        await site(page).setDisabledRules(['reg33-setback']);
+        await site(page).setFloors(30);
+        await expect(page.getByTestId('results-preview')).toBeVisible();
+        await openSection(page, 'road');
+        await page.getByLabel('Edge 1 road width in metres').fill('12.5');
+        await addOpen('alerts');
+        await page.getByTestId('help-button').click();
+        await add('help card');
+        console.log(`${name}, font sizes: ${JSON.stringify(sizes)}`);
+        expect(low, 'text pairs under 4.5 : 1').toEqual({});
+        expect(Math.min(...Object.keys(sizes).map(Number)), JSON.stringify(sizes)).toBeGreaterThanOrEqual(12);
+        expect(Object.keys(sizes).length, JSON.stringify(sizes)).toBeLessThanOrEqual(5);
+      });
+    });
+  }
 });
 
 const ORDINARY = ['site-envelope-ordinary', 'site-envelope-ordinary-edge'];
@@ -453,6 +505,15 @@ test.describe('a quiet map (slice 2)', () => {
     return at(d);
   }
 
+  /** Hidden once the pointer move has been handled (two frames), and for 300 ms after. */
+  async function staysHidden(page: Page, what: string) {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    for (let i = 0; i < 6; i++) {
+      expect(await handles(page), what).toBe('hidden');
+      await page.waitForTimeout(50);
+    }
+  }
+
   test('the corner handles are hidden with the pointer away from the plot, and show within 24 px of it', async ({ page }) => {
     await openDemo(page, 'corner');
     await settle(page);
@@ -460,9 +521,13 @@ test.describe('a quiet map (slice 2)', () => {
     await page.mouse.move(...far);
     await expect.poll(() => handles(page), { message: '60 px away' }).toBe('hidden');
     await page.mouse.move(...(await awayFromPlot(page, 45)));
-    expect(await handles(page), '45 px away').toBe('hidden');
+    await staysHidden(page, '45 px away');
     await page.mouse.move(...(await awayFromPlot(page, 22)));
     await expect.poll(() => handles(page), { message: '22 px away' }).toBe('shown');
+    // Once shown they stay to 32 px, so that a pointer on the line does not make them flicker, and no further.
+    await page.mouse.move(...(await awayFromPlot(page, 34)));
+    await expect.poll(() => handles(page), { message: '34 px away' }).toBe('hidden');
+    await staysHidden(page, '34 px away');
     await page.mouse.move(...far);
     await expect.poll(() => handles(page), { message: 'away again' }).toBe('hidden');
     // While drawing they show, wherever the pointer is.
@@ -516,6 +581,17 @@ test.describe('keyboard and motion (section 10)', () => {
       if (everything) await openAll(page);
       // Number the controls that should take the focus; a radio group is one stop.
       const wanted = await page.evaluate((all) => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        // The mark: an outline on the control, on its label, or on what is drawn beside a hidden input; MapLibre's own
+        // buttons may use a ring (box-shadow). One text for each, empty where there is none.
+        const marks = (e: Element) => [
+          ...[e, e.closest('label'), e.nextElementSibling].map((x) => {
+            const s = x && getComputedStyle(x);
+            return s && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1.5 ? `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}` : '';
+          }),
+          e.closest('.maplibregl-ctrl') ? getComputedStyle(e).boxShadow.replace('none', '') : '',
+        ];
+        (window as unknown as Marked).__marks = marks;
         const sel = 'button, a[href], input, select, textarea, summary, [role=button]';
         const names: Record<string, string> = {};
         [...document.querySelectorAll<HTMLElement>(sel)].forEach((e, i) => {
@@ -525,9 +601,9 @@ test.describe('keyboard and motion (section 10)', () => {
           const radio = e as HTMLInputElement;
           const id = radio.type === 'radio' ? `radio-${radio.name}` : `control-${i}`;
           e.dataset.tabId = id;
+          e.dataset.unfocused = JSON.stringify(marks(e));
           names[id] ??= (e.getAttribute('aria-label') || e.innerText || radio.type || '').replace(/\s+/g, ' ').slice(0, 40);
         });
-        (document.activeElement as HTMLElement | null)?.blur();
         return names;
       }, everything);
       expect(Object.keys(wanted).length).toBeGreaterThan(10);
@@ -538,15 +614,9 @@ test.describe('keyboard and motion (section 10)', () => {
         const at = await page.evaluate(() => {
           const e = document.activeElement as HTMLElement | null;
           if (!e?.dataset.tabId) return null;
-          // The mark: an outline on the control, on its label, or on what is drawn beside a hidden input; MapLibre's own
-          // buttons may use a ring (box-shadow).
-          const outlined = (x: Element | null) => {
-            if (!x) return false;
-            const s = getComputedStyle(x);
-            return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1.5;
-          };
-          const ring = Boolean(e.closest('.maplibregl-ctrl')) && getComputedStyle(e).boxShadow !== 'none';
-          return { id: e.dataset.tabId, marked: ring || [e, e.closest('label'), e.nextElementSibling].some(outlined) };
+          // A mark that is there without the focus too says nothing.
+          const unfocused = JSON.parse(e.dataset.unfocused!) as string[];
+          return { id: e.dataset.tabId, marked: (window as unknown as Marked).__marks(e).some((m, i) => m !== '' && m !== unfocused[i]) };
         });
         if (!at) continue;
         if (!reached.has(at.id) && !at.marked) unmarked.push(wanted[at.id]);
@@ -644,7 +714,7 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
             () =>
               page.evaluate(([id, across]) => {
                 const r = document.getElementById(id)!.getBoundingClientRect();
-                const covered = [...document.querySelectorAll('.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass, .panel')].filter((e) => {
+                const covered = [...document.querySelectorAll('.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass, .maplibregl-ctrl-attrib, .panel')].filter((e) => {
                   const b = e.getBoundingClientRect();
                   return b.width > 0 && r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
                 });

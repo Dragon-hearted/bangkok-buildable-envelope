@@ -17,6 +17,7 @@ async function setSection(page: Page, id: SectionId, open: boolean): Promise<voi
     // Open already, but out of sight in a folded sheet: unfold it, so that what is in the section can be used.
     if (!open || (await button.isVisible())) return;
     await flipSheet(page);
+    await expect(page.locator(`#${await button.getAttribute('aria-controls')}`)).toBeVisible();
     return;
   }
   if (!(await button.isVisible())) await flipSheet(page);
@@ -24,9 +25,13 @@ async function setSection(page: Page, id: SectionId, open: boolean): Promise<voi
   await expect(button).toHaveAttribute('aria-expanded', String(open));
 }
 
+/** Fold or unfold the phone's sheet, and see it move. A desktop has none. */
 async function flipSheet(page: Page): Promise<void> {
   const sheet = page.getByTestId('sheet-toggle');
-  if (await sheet.isVisible()) await sheet.click();
+  if (!(await sheet.isVisible())) return;
+  const expanded = (await sheet.getAttribute('aria-expanded')) === 'true';
+  await sheet.click();
+  await expect(sheet).toHaveAttribute('aria-expanded', String(!expanded));
 }
 
 /** Open a closed section. Harmless when it is open already. */
