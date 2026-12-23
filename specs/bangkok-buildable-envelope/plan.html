@@ -33,7 +33,7 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 13/15 slices complete · <strong>Status:</strong> S12 complete; S13 and S14 in progress in parallel; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 14/15 slices complete · <strong>Status:</strong> S12 and S14 complete; S13 in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
@@ -337,7 +337,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[wip]</code> Phase S14: Self-hosted Draco decoder (added 23 Dec, candidate-approved)</h3>
+      <h3><code class="status">[x]</code> Phase S14: Self-hosted Draco decoder (added 23 Dec, candidate-approved)</h3>
       <p>Blocked by: S9. Tier: balanced. Parallel, in its own worktree (branch draco-selfhost).</p>
       <ul class="checklist">
         <li><code class="status">[]</code> With photoreal on, every request goes to the page's origin or tile.googleapis.com, and a Draco-compressed tile decodes (e2e test)</li>
@@ -509,6 +509,14 @@
         <li>Built: view buttons (tilt by 15°, rotate by 30°, 2D, 3D, Back to plot); a Help card listing only checked gestures, with Touch first on phones; a phone layout with a bottom sheet that folds while drawing, a side panel when the phone is sideways, a one-line results strip, the legend folded, attributions above the sheet and 44 px targets; and the S11 N1 far-tap fix.</li>
         <li>Beyond the brief: double-click zoom works again outside drawing; a right-drag or Ctrl+drag from a plot corner rotates the map; from 761 to 1199 px the zone banner sits above the results card.</li>
         <li>Two validation cycles: S12.md (FAIL, 1 critical: attribution over the view buttons with the sheet open, plus 5 warnings, all fixed) and S12-cycle2.md (PASS, 2 minor follow-ups: very short 320 px windows; an open legend next to an open results card at 568x320).</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-23T14:08+05:30 — S14 self-hosted Draco decoder, and parallel worktrees</summary>
+      <ul>
+        <li>At the candidate's request the last fixes ran in parallel, each in its own git worktree, based on a test-ports commit: <code>PW_DEV_PORT</code> and <code>PW_PHOTOREAL_PORT</code> move the Playwright ports.</li>
+        <li>S14: photoreal loaded the Draco worker from unpkg.com and the decoder from gstatic.com, and without them real tiles failed. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged. A test with Draco fixture tiles blocks every host but the site and tile.googleapis.com.</li>
+        <li><code>third-party-licenses.txt</code> serves the Apache-2.0 and MIT texts. Two validation cycles: S14.md (FAIL: wrong version in the README, no licence texts; both fixed) and S14-cycle2.md (PASS).</li>
       </ul>
     </details>
   </section>

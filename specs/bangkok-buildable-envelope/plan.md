@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 13/15 slices complete · **Status:** S12 complete; S13 and S14 in progress in parallel; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
+**Progress:** 14/15 slices complete · **Status:** S12 and S14 complete; S13 in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -58,7 +58,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S11 | Drawing recovery | Crossing refused per click while drawing, undo corner, Finish and Cancel buttons, no sticky preview line, undo/redo of every input edit, clear plot | S8 | builder, validator | [x] |
 | S12 | Navigation help and mobile | On-screen tilt, rotate, top view and back-to-plot controls with a how-to-move card; a phone layout with a bottom sheet | S11 | builder, validator | [x] |
 | S13 | Envelope edges and design tint | Outline edges on each envelope step; the design massing reads true orange over the envelope in photoreal | S9 | builder, validator | [wip] |
-| S14 | Self-hosted Draco decoder | Photoreal requests go only to the site and Google's tile host | S9 | builder, validator | [wip] |
+| S14 | Self-hosted Draco decoder | Photoreal requests go only to the site and Google's tile host | S9 | builder, validator | [x] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
 
@@ -578,6 +578,20 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
   - S12.md: FAIL, 1 critical (C1: attribution over the view buttons with the sheet open) and 5 warnings, all fixed.
   - S12-cycle2.md: PASS, 2 minor warnings left as follow-ups. N1: very short 320 px windows still overlap. N2: at 568x320 an open legend next to an open results card shows only its header.
 - The cycle-1 validation ran from about 04:20 to 13:20 IST, far over plan. Later validations had a hard timebox.
+
+</details>
+
+<details>
+<summary>2026-12-23T14:08+05:30 — S14 self-hosted Draco decoder, and parallel worktrees</summary>
+
+- At the candidate's request the last fixes ran in parallel. Each ran in its own git worktree, based on a test-ports commit: `PW_DEV_PORT` and `PW_PHOTOREAL_PORT` move the Playwright ports, so no checkout reuses another's dev server.
+- S14: photoreal loaded `draco-worker.js` from unpkg.com and the Draco decoder from gstatic.com. Without those hosts, real tiles failed to load. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged.
+- A new test with Draco-compressed fixture tiles blocks every host except the site and tile.googleapis.com, then loads a demo and zooms. It fails on the old code.
+- `third-party-licenses.txt` serves the Apache-2.0 and MIT texts.
+- Two validation cycles:
+  - S14.md: FAIL. C1: the README gave version 1.5.6. W1: no licence texts were served. Both fixed.
+  - S14-cycle2.md: PASS.
+- `@loaders.gl/draco` remains a transitive dependency imported by path. Declaring it in package.json would need approval.
 
 </details>
 
