@@ -657,6 +657,10 @@ function controlsClear(page: Page) {
       if (r.width === 0 || r.height === 0) continue;
       const name = el.dataset.testid ?? [...el.classList].find((c) => c.startsWith('maplibregl-ctrl-')) ?? el.title;
       shown.push(name);
+      // The View menu scrolls inside itself on a small phone: what counts is the part of the button that shows.
+      const menu = el.closest('[id^="section-"]')?.getBoundingClientRect();
+      if (menu && (r.top >= menu.bottom || r.bottom <= menu.top)) continue;
+      if (menu) [r.y, r.height] = [Math.max(r.top, menu.top), Math.min(r.bottom, menu.bottom) - Math.max(r.top, menu.top)];
       if (meets(r, attribution)) bad.push(`${name} meets the attribution`);
       if (meets(r, sheet)) bad.push(`${name} meets the sheet`);
       if (r.top < -0.5 || r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${name} is off screen`);

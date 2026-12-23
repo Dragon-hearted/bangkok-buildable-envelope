@@ -311,6 +311,7 @@ test.describe('type and colour (slice 1)', () => {
     const sizes: Record<string, string> = {};
     const low: Record<string, string> = {};
     const add = async (state: string) => {
+      await page.waitForTimeout(400); // colours fade for up to 150 ms
       const m = await page.evaluate(measure);
       for (const [size, eg] of Object.entries(m.sizes)) sizes[size] ??= `${state}, ${eg}`;
       for (const [pair, eg] of Object.entries(m.lowContrast)) low[pair] ??= `${state}, ${eg}`;
