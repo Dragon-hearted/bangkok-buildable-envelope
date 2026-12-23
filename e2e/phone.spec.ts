@@ -430,6 +430,102 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]] as const)
     });
   });
 
+/**
+ * The plot's corners and edge middles that are not on the open map: off screen, or under a panel or the attribution.
+ * Read once, after everything has stood still for 300 ms: the attribution moves after the sheet, so a poll could pass
+ * in between.
+ */
+const coveredPoints = async (page: Page) => {
+  const places = () =>
+    page.evaluate(() =>
+      ['.panel', '.map-top', '.maplibregl-ctrl-attrib'].map((q) => JSON.stringify(document.querySelector(q)?.getBoundingClientRect())).join() +
+      JSON.stringify((window as unknown as { __site: { getCamera(): unknown } }).__site.getCamera()),
+    );
+  for (let last = '', now = await places(); now !== last; now = await places()) {
+    last = now;
+    await page.waitForTimeout(300);
+  }
+  return page.evaluate(() => {
+    const hook = (window as unknown as { __site: { getPlot(): LonLat[]; toScreen(p: LonLat): [number, number] } }).__site;
+    const corners = hook.getPlot().map((p) => hook.toScreen(p));
+    const middles = corners.map(([x, y], i) => {
+      const [u, v] = corners[(i + 1) % corners.length];
+      return [(x + u) / 2, (y + v) / 2];
+    });
+    return [...corners, ...middles]
+      .map(([x, y], i) => ({ name: i < corners.length ? `corner ${i + 1}` : `edge ${i + 1 - corners.length}`, x, y }))
+      .filter(({ x, y }) => !document.elementFromPoint(x, y)?.classList.contains('maplibregl-canvas'))
+      .map(({ name, x, y }) => `${name} at ${Math.round(x)}, ${Math.round(y)}`);
+  });
+};
+
+for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]] as const)
+  test.describe(`the plot while roads are marked, at ${width} x ${height}`, () => {
+    test.use(phone(width, height));
+
+    test('no corner or edge ends up under the sheet, the strip or the attribution; the user can still move the map', async ({ page }) => {
+      await open(page);
+      const camera = () => page.evaluate(() => JSON.stringify((window as unknown as { __site: { getCamera(): unknown } }).__site.getCamera()));
+      const done = page.getByTestId('road-done');
+      const plots: [string, () => Promise<unknown>][] = [
+        ['a set plot', () => site(page).setPlot(SUKHUMVIT_PLOT)],
+        ...['sukhumvit', 'soi', 'corner'].map((id): [string, () => Promise<unknown>] => [id, () => site(page).loadDemo(id)]),
+      ];
+      for (const [name, place] of plots) {
+        await place();
+        await expect(page.getByTestId('results-card')).toBeVisible();
+        await set(sheetToggle(page), true);
+        await page.getByTestId('mark-roads').tap();
+        await inSight(done, `${name}: Done`);
+        expect(await coveredPoints(page), name).toEqual([]);
+        await done.tap();
+        await expect(done).toHaveCount(0);
+      }
+
+      // The other way in: the switch under Edit road, with the sheet open; the plot is cleared when the sheet folds.
+      await site(page).setPlot(SUKHUMVIT_PLOT);
+      await openSection(page, 'road');
+      await page.getByRole('radio', { name: 'Mark roads' }).check({ force: true });
+      await set(sheetToggle(page), false);
+      await inSight(done, 'Done, from Edit road');
+      expect(await coveredPoints(page), 'from Edit road').toEqual([]);
+
+      // A map that the user moves stays there, also when a road is marked.
+      await page.evaluate(() => (document.querySelector('.maplibregl-canvas') as HTMLElement).focus());
+      const before = await camera();
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(camera).not.toBe(before);
+      await page.waitForTimeout(600); // the key's own movement is over
+      const moved = await camera();
+      await site(page).setRoadEdge(1, 12);
+      await page.waitForTimeout(300);
+      expect(await camera(), 'marking a road moves nothing').toBe(moved);
+    });
+  });
+
+test.describe('an out-of-zone plot at 568 x 320', () => {
+  test.use(phone(568, 320));
+
+  test('with the strip and the View menu open the max floor area shows and no line is cut; the rest is back after', async ({ page }) => {
+    await open(page);
+    for (const [ring, status] of [[OUTSIDE_PLOT, 'outside'], [PARTIAL_PLOT, 'partial']] as const) {
+      await site(page).setPlot(ring);
+      await site(page).setDisabledRules(['reg33-setback', 'reg55-open-space']);
+      await expect(page.getByTestId('zone-banner')).toHaveAttribute('data-status', status);
+      await set(stripToggle(page), true);
+      await expect(page.getByTestId('results-preview')).toBeVisible();
+      await openSection(page, 'view');
+      await inSight(page.locator('.results-gfa'), `${status}: max floor area`);
+      await expect(page.locator('.results-body')).toBeHidden();
+      expect(await strip(page).evaluate((e) => e.scrollHeight - e.clientHeight), `${status}: nothing cut`).toBeLessThanOrEqual(0);
+      await expect.poll(() => layout(page)).toEqual([]);
+      await closeSection(page, 'view');
+      await expect(page.getByTestId('results-preview'), `${status}: the alert is back`).toBeVisible();
+      await set(stripToggle(page), false);
+    }
+  });
+});
+
 for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]] as const)
   test.describe(`the next step after a plot, at ${width} x ${height}`, () => {
     test.use(phone(width, height));

@@ -79,6 +79,30 @@ export default function App() {
   const [places, setPlaces] = useState(false);
   const numbersShown = edgeNumbers || state.roadMode || road.open;
   useEffect(() => map?.layers.setContours(contours), [map, contours]);
+
+  // On a phone the folded sheet is taller while roads are marked, and the attribution sits on it: no corner of the plot
+  // may end up under them. Runs when the mode starts and when the sheet changes size, not when the user moves the map.
+  const marking = compact && state.roadMode;
+  useEffect(() => {
+    const sheet = document.querySelector('.panel');
+    if (!map || !marking || !sheet) return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      // The attribution follows the sheet one frame later.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          const { plot } = store.getState();
+          if (plot && sheet.classList.contains('collapsed')) map.layers.uncoverPlot(plot);
+        });
+      });
+    });
+    observer.observe(sheet);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [map, marking, store]);
   useEffect(() => map?.layers.setEdgeNumbers(numbersShown), [map, numbersShown]);
   useEffect(() => map?.layers.setPlaces(places), [map, places]);
 
