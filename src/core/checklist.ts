@@ -155,6 +155,7 @@ interface Measure {
   unit: string;
   op: CheckItem['op'];
   status: CheckStatus;
+  byException?: boolean;
   note: string;
 }
 
@@ -192,9 +193,10 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
   const edgeDist = site.edges.map((e) =>
     plates.length ? Math.min(...plates.map((mp) => plateToSegmentM(mp, e.a, e.b))) : null,
   );
+  // Numbered from 1, as on the map and in the road list.
   const edgeName = (i: number) => {
     const r = site.edges[i].road;
-    return r ? `edge ${i} (${r.name || 'unnamed road'}, ${fmt(r.widthM)} m road)` : `edge ${i}`;
+    return r ? `edge ${i + 1} (${r.name || 'unnamed road'}, ${fmt(r.widthM)} m road)` : `edge ${i + 1}`;
   };
 
   // FAR (plan art. 17).
@@ -470,6 +472,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       unit: 'rooms',
       op: '≤',
       status: rooms <= max || ex.met ? 'pass' : 'fail',
+      byException: rooms > max && ex.met,
       note:
         `${rooms} rooms (an estimate)` +
         (rooms <= max
@@ -488,6 +491,7 @@ export function buildChecklist(d: DesignMetrics, c: CheckContext): CheckItem[] {
       unit: 'm²',
       op: '≤',
       status: d.gfaM2 <= max || ex.met ? 'pass' : 'fail',
+      byException: d.gfaM2 > max && ex.met,
       note:
         'GFA stands in for the business operating area (conservative).' +
         (d.gfaM2 <= max
