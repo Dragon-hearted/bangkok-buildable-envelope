@@ -153,10 +153,13 @@ describe('checklist items', () => {
     const p = plot();
     // One 30 m floor 2 m from the road edge: 30 / (12 + 2) = 2.14 > 2. At 3 m: 30 / 15 = 2.
     const at2 = buildChecklist(metrics(p.plate(2, 3.5, 3.5, 3.5), 1, 30, p.area), p.ctx());
-    expect(get(at2, 'height-plane').measured).toBeCloseTo(30 / 14, 4);
+    expect(get(at2, 'height-plane').measured).toBe(30);
+    expect(get(at2, 'height-plane').limit).toBeCloseTo(2 * 14, 3);
+    expect(get(at2, 'height-plane').unit).toBe('m');
     expect(get(at2, 'height-plane').status).toBe('fail');
     const at3 = buildChecklist(metrics(p.plate(3, 3.5, 3.5, 3.5), 1, 30, p.area), p.ctx());
-    expect(get(at3, 'height-plane').measured).toBeCloseTo(2, 4);
+    expect(get(at3, 'height-plane').measured).toBe(30);
+    expect(get(at3, 'height-plane').limit).toBeCloseTo(2 * 15, 3);
     expect(get(at3, 'height-plane').status).toBe('pass');
   });
 

@@ -147,14 +147,14 @@ function sizeLimit(c: DesignContext) {
     (g) => g.widthM >= access.largeRoadM && g.frontageM >= access.minFrontageM - LENGTH_EPS_M,
   );
   const check = (gfa: number): string | null => {
-    if (gfa > c.maxGfaM2 + 1e-6) return `pass FAR ${RULES['plan-far'].value} (plan art. 17)`;
+    if (gfa > c.maxGfaM2 + 1e-6) return `go over FAR ${RULES['plan-far'].value} (plan art. 17)`;
     if (hotelCapped && (unitCount('hotel', gfa).rooms ?? 0) > maxRooms)
       return `give over ${maxRooms} rooms, not allowed on this site (plan art. 17 (8))`;
     if (officeCapped && gfa > maxOffice)
-      return `pass ${maxOffice.toLocaleString('en-US')} m² of office, not allowed on this site (plan art. 17 (10))`;
+      return `go over ${maxOffice.toLocaleString('en-US')} m² of office, not allowed on this site (plan art. 17 (10))`;
     if (accessCapped && gfa > access.largeGfaM2) {
       const over = access.largeGfaM2.toLocaleString('en-US');
-      return `pass ${over} m², which needs a ${access.largeRoadM} m road (Reg 33 ข้อ 2)`;
+      return `go over ${over} m², which needs a ${access.largeRoadM} m road (Reg 33 ข้อ 2)`;
     }
     return null;
   };
@@ -375,7 +375,7 @@ function designB(c: DesignContext, cut: Cut): Design {
   if (area(plate) < MIN_FLOOR_M2) return none('Nothing is buildable after the 6 m high-rise setbacks (Reg 33 ข้อ 4).');
 
   const size = sizeLimit(c);
-  const atMax = `pass this tool's ${HIGH_RISE_CAP_M} m cap`;
+  const atMax = `go over this tool's ${HIGH_RISE_CAP_M} m cap`;
   // B aims at Reg 33 ข้อ 6 (share of the plot), which also covers Reg 55 ข้อ 33 if B ends up ordinary.
   const need = (fp: number, gfa: number) => openSpaceNeedM2(c.type, c.plotAreaM2, fp, gfa, true);
 
