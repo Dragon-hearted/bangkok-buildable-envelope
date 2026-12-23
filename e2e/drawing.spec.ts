@@ -46,7 +46,8 @@ const SPIRAL: XY[] = [[560, 290], [780, 290], [780, 510], [590, 510], [590, 350]
 const CROSSING: XY = [660, 220];
 const CROSSES = 'The plot crosses itself. Edges must not cross or touch.';
 const HINT = 'Click each corner. To close, click the first one.';
-const DRAW_BUTTONS = ['Finish plot', 'Undo corner', 'Cancel'];
+const OLD_PLOT = 'Result of the old plot. It changes when you finish the new one.';
+const DRAW_BUTTONS =['Finish plot', 'Undo corner', 'Cancel'];
 /** The rest (start over, the demos) is in More, which the folded phone sheet leaves out. */
 const BUTTONS = [...DRAW_BUTTONS, 'More'];
 
@@ -97,6 +98,32 @@ const seen = (page: Page) =>
     };
   });
 
+/** Every word that shows in the whole panel (button names too), in or out of step 1. */
+const words = (page: Page, where: 'panel' | 'outside step 1' = 'panel') =>
+  page.locator('.panel').evaluate((panel, all) => {
+    const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    while (walker.nextNode()) {
+      const e = walker.currentNode.parentElement!;
+      const r = e.getBoundingClientRect();
+      const shows = e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.width > 2 && r.height > 2;
+      if (shows && (all || !e.closest('.plot-panel'))) found.push(walker.currentNode.textContent!);
+    }
+    return found.join(' ').replace(/\s+/g, ' ').trim();
+  }, where === 'panel');
+
+const getPlot = (page: Page) => page.evaluate(() => (window as unknown as Win).__site.getPlot());
+
+/** A ring's area in m², worked out here and not by the app: triangles from the first corner, metres per degree at its latitude. */
+function ownArea(ring: LonLat[]) {
+  const perDegree = (6_371_008.8 * Math.PI) / 180;
+  const [lon0, lat0] = ring[0];
+  const xy = ring.map(([lon, lat]) => [(lon - lon0) * perDegree * Math.cos((lat0 * Math.PI) / 180), (lat - lat0) * perDegree]);
+  let twice = 0;
+  for (let i = 1; i < xy.length - 1; i++) twice += xy[i][0] * xy[i + 1][1] - xy[i + 1][0] * xy[i][1];
+  return Math.abs(twice) / 2;
+}
+
 /** The area on the panel while drawing. */
 const m2 = async (page: Page) => (await page.getByTestId('drawing-m2').textContent())!;
 /** Where the buttons are. */
@@ -108,8 +135,10 @@ test.describe('the panel while drawing', () => {
       await open(page);
       if (over) {
         await page.evaluate((r) => (window as unknown as Win).__site.setPlot(r), SUKHUMVIT_PLOT);
+        await expect(page.getByTestId('results-max-gfa')).toBeVisible();
         await openSection(page, 'more'); // open before: it goes too
       }
+      const others = await words(page, 'outside step 1');
       await button(page, 'Draw plot').click();
       await page.mouse.move(900, 600);
       await expect
@@ -122,9 +151,19 @@ test.describe('the panel while drawing', () => {
       await expect
         .poll(() => seen(page))
         .toEqual({ lines: [placedText(3), HINT, areaLine], buttons: BUTTONS, off: [], filled: ['Finish plot'] });
+      // The whole panel: nothing but the title and the drawing; over a plot, its steps 2 and 3 too, marked as the old plot's.
+      if (over) {
+        await expect(page.getByTestId('results-old-plot')).toBeInViewport({ ratio: 1 });
+        expect(await words(page, 'outside step 1')).toBe(others.replace('3 Result ', `3 Result ${OLD_PLOT} `));
+      } else {
+        expect(await words(page)).toBe([others, placedText(3), HINT, areaLine, ...BUTTONS].join(' '));
+        expect(others).toBe('Bangkok buildable envelope');
+      }
 
+      const at = await places(page, DRAW_BUTTONS);
       await click(page, CROSSING);
       await expect(page.getByTestId('plot-error')).toHaveText(CROSSES);
+      expect(await places(page, DRAW_BUTTONS), 'the buttons stay at a refusal').toBe(at);
       expect(await seen(page)).toEqual({
         lines: [placedText(3), HINT, areaLine, CROSSES],
         buttons: BUTTONS,
@@ -219,14 +258,20 @@ test.describe('the area while drawing', () => {
     expect(await m2(page)).toBe(three);
 
     await place(page, [SQUARE[3]], 3);
-    expect(await m2(page)).not.toBe(three);
+    const four = await m2(page);
+    expect(four).not.toBe(three);
     expect(await places(page), '4 corners').toBe(start);
     await button(page, 'Undo corner').click();
     await expect(page.getByTestId('drawing-m2')).toHaveText(three);
-    await place(page, [SQUARE[3]], 3);
-    const last = await m2(page);
+    await page.keyboard.press('Control+Shift+z'); // redo corner
+    await expect(page.getByTestId('drawing-corners')).toHaveText(placedText(4));
+    await expect(page.getByTestId('drawing-m2')).toHaveText(four);
     await button(page, 'Finish plot').click();
-    await expect(page.getByTestId('area-m2')).toHaveText(last);
+    await expect(page.getByTestId('area-m2')).toHaveText(four);
+    // Within 0.1 m² of the area worked out here from the plot's corners.
+    const own = ownArea((await getPlot(page))!);
+    expect(own).toBeGreaterThan(1000);
+    expect(Math.abs(Number(four.replace(/[^\d.]/g, '')) - own)).toBeLessThan(0.1);
   });
 
   test('no number when the closing side would cross; it is back once that corner goes', async ({ page }) => {
@@ -249,6 +294,8 @@ test('over an existing plot, Cancel brings the panel back as it was, More still 
   await openSection(page, 'more');
   const panel = () => page.locator('.panel').evaluate((e: HTMLElement) => ({ html: e.outerHTML, height: e.scrollHeight }));
   const before = await panel();
+  const plot = await getPlot(page);
+  expect(plot).toHaveLength(4);
   await button(page, 'Draw plot').click();
   await place(page, SQUARE.slice(0, 3));
   await click(page, CROSSING); // a refusal goes with the drawing
@@ -257,6 +304,7 @@ test('over an existing plot, Cancel brings the panel back as it was, More still 
   await button(page, 'Cancel').click();
   await expect(page.getByTestId('drawing')).toHaveCount(0);
   await expect.poll(panel).toEqual(before);
+  expect(await getPlot(page)).toEqual(plot);
 });
 
 test.describe('phone', () => {
@@ -287,6 +335,39 @@ test.describe('phone', () => {
     await button(page, 'Finish plot').tap();
     await expect(page.getByTestId('area-m2')).toHaveText(area);
   });
+
+  for (const over of [false, true]) {
+    test(`a refusal shows above the buttons, which stay under the finger (${over ? 'over an existing plot' : 'the first plot'})`, async ({ page }) => {
+      await open(page);
+      if (over) await page.evaluate((r) => (window as unknown as Win).__site.setPlot(r), SUKHUMVIT_PLOT);
+      await button(page, 'Draw plot').tap();
+      for (const [i, c] of ([[80, 300], [240, 300], [240, 460]] as XY[]).entries()) {
+        await page.touchscreen.tap(...c);
+        await expect(page.getByTestId('drawing-corners')).toHaveText(placedText(i + 1));
+        await page.waitForTimeout(400);
+      }
+      const refusal = page.getByTestId('plot-error');
+      // Folded, and for the first plot unfolded too (over a plot the open sheet covers most of the map).
+      for (const unfold of over ? [false] : [false, true]) {
+        if (unfold) {
+          await button(page, 'Undo corner').tap(); // clears the message
+          await expect(refusal).toHaveCount(0);
+          await page.touchscreen.tap(240, 460);
+          await expect(page.getByTestId('drawing-corners')).toHaveText(placedText(3));
+          await page.getByTestId('sheet-toggle').tap();
+          await page.waitForTimeout(400);
+        }
+        const at = await places(page, DRAW_BUTTONS);
+        await page.touchscreen.tap(160, 200);
+        await expect(refusal).toHaveText(CROSSES);
+        await expect(refusal).toBeInViewport({ ratio: 1 });
+        expect(await places(page, DRAW_BUTTONS), unfold ? 'unfolded' : 'folded').toBe(at);
+        const [message, finish] = [(await refusal.boundingBox())!, (await button(page, 'Finish plot').boundingBox())!];
+        expect(message.y + message.height).toBeLessThanOrEqual(finish.y);
+      }
+      await page.screenshot({ path: `e2e/screenshots/drawing-phone-refused-${over ? 'over' : 'first'}.png` });
+    });
+  }
 });
 
 for (const [width, height] of [[390, 844], [768, 1024], [1280, 720], [1440, 900]]) {
