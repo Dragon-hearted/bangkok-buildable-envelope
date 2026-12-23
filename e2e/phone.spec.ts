@@ -118,6 +118,14 @@ const layout = (page: Page) =>
     if (Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > width) wrong.push('sideways scroll');
     const card = document.querySelector('.map-top .results');
     if (card && card.scrollWidth > card.clientWidth) wrong.push('the strip scrolls sideways');
+    // The words of each short alert stay inside its own box, so they never run under the button beside it.
+    for (const alert of document.querySelectorAll('.results-alerts li')) {
+      const words = document.createRange();
+      words.selectNodeContents(alert);
+      if (words.getBoundingClientRect().right > alert.getBoundingClientRect().right + 0.5) wrong.push(`"${alert.textContent}" runs out of its box`);
+      const button = document.querySelector('.strip-action')?.getBoundingClientRect();
+      if (button?.width && alert.getBoundingClientRect().right > button.left + 0.5) wrong.push(`"${alert.textContent}" meets the button`);
+    }
     return wrong;
   }, page.viewportSize()!.width);
 
