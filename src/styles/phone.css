@@ -30,6 +30,9 @@
     border-radius: var(--radius-3) var(--radius-3) 0 0;
     box-shadow: 0 -1px 12px rgb(17 19 24 / 22%);
     overscroll-behavior: contain;
+    /* A narrow window on a desktop: the room for a scroll bar is kept, so nothing narrows when it appears. */
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
   }
 
   .panel .sheet-toggle {
