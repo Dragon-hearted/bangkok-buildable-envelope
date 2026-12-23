@@ -75,7 +75,8 @@ let unkeyed: Served | undefined;
 test.beforeAll(async ({}, workerInfo) => {
   test.setTimeout(180_000);
   if (LIVE) return;
-  const port = 5184 + 2 * workerInfo.parallelIndex;
+  // PW_PHOTOREAL_PORT moves the range for a parallel checkout.
+  const port = Number(process.env.PW_PHOTOREAL_PORT ?? 5184) + 2 * workerInfo.parallelIndex;
   keyed = await serve(KEY, port);
   unkeyed = await serve('', port + 1);
 });

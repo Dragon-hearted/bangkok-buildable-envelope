@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 declare const process: { env: Record<string, string | undefined> };
 
 const baseURL = process.env.BASE_URL;
+// Parallel checkouts each set their own dev port, so they never reuse another checkout's server.
+const devPort = process.env.PW_DEV_PORT ?? '5183';
 const PERF = /break-perf\.spec\.ts/;
 const chromium = {
   ...devices['Desktop Chrome'],
@@ -14,7 +16,7 @@ const chromium = {
 export default defineConfig({
   testDir: 'e2e',
   use: {
-    baseURL: baseURL ?? 'http://localhost:5183',
+    baseURL: baseURL ?? `http://localhost:${devPort}`,
   },
   projects: [
     {
@@ -35,8 +37,8 @@ export default defineConfig({
   webServer: baseURL
     ? undefined
     : {
-        command: 'npm run dev -- --port 5183 --strictPort',
-        url: 'http://localhost:5183',
+        command: `npm run dev -- --port ${devPort} --strictPort`,
+        url: `http://localhost:${devPort}`,
         reuseExistingServer: true,
       },
 });
