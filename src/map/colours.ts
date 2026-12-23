@@ -5,6 +5,10 @@ export const COLOURS = {
   massing: '#f59f00',
   beyondEnvelope: '#e03131',
   roadEdge: '#1971c2',
+  /** The road names: darker than the line, to read over the massing and the buildings. */
+  roadLabel: '#0b4a86',
+  /** The plot edge a click would mark or unmark: a lighter --primary, so the road line stands out on it. */
+  edgeHot: '#4d8dff',
   zone: '#c2255c',
   bts: '#2f9e44',
   mrt: '#1864ab',

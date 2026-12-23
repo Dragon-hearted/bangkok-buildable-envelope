@@ -4,6 +4,7 @@ import App from './App';
 import './styles/tokens.css';
 import './styles/panel.css';
 import './styles/map.css';
+import './styles/roads.css';
 import './styles/phone.css';
 
 createRoot(document.getElementById('root')!).render(
