@@ -29,7 +29,7 @@ function RoadSummary({ edges }: { edges: RoadEdgeState[] }) {
     <ul className="road-summary" data-testid="road-summary">
       {lines.slice(0, MAX_LINES).map((l) => (
         <li key={l.name + l.width}>
-          {l.name} · <span className="num">{l.width}</span>
+          {l.name} · {l.width}
         </li>
       ))}
       {more > 0 && <li>and {more} more under Edit road</li>}

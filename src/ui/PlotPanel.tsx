@@ -97,19 +97,17 @@ export default function PlotPanel(props: Props) {
     <section className="step plot-panel">
       {plot || drawing ? <StepHeading n={1}>Plot</StepHeading> : <h2 className="question">What can you build on this plot?</h2>}
       {plot && (
-        <p className="plot-stats">
-          <span data-testid="area-m2">{area(m2)}</span> ·{' '}
-          <span>
-            <span data-testid="vertex-count">{plot.length}</span> corners
-          </span>
-        </p>
+        <div className="plot-facts">
+          <p className="plot-stats">
+            <span data-testid="area-m2">{area(m2)}</span> ·{' '}
+            <span>
+              <span data-testid="vertex-count">{plot.length}</span> corners
+            </span>
+          </p>
+          {!compact && <ZoneBanner zone={zone} />}
+        </div>
       )}
-      {plot && !compact && (
-        <>
-          <ZoneBanner zone={zone} />
-          <Scope zone={zone} zoneUnchecked={zoneUnchecked} />
-        </>
-      )}
+      {plot && !compact && <Scope zone={zone} zoneUnchecked={zoneUnchecked} />}
       {!drawing && hintLine}
       {drawing && (
         <div className="drawing plot-actions" role="group" aria-label="New plot" data-testid="drawing">

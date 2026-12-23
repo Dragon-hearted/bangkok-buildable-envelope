@@ -217,6 +217,7 @@
     cursor: pointer;
   }
 
+  .results:not(.open) h2,
   .results:not(.open) .results-body,
   .results:not(.open) .results-meta,
   .results.open .results-summary {
