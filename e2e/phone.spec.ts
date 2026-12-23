@@ -463,6 +463,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]] a
       await expect(mark).toHaveCount(0);
       await inSight(page.getByTestId('road-mode-on'), 'the mode line');
       await inSight(done, 'Done');
+      await expect(done, 'the pressed button is gone, so the focus moves here').toBeFocused();
       await expect.poll(() => layout(page), { message: 'marking' }).toEqual([]);
 
       const [x, y] = await page.evaluate((mid) => {

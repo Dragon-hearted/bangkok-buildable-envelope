@@ -154,6 +154,8 @@ export default function ResultsCard({
               onClick={() => {
                 onMarkRoads();
                 foldSheet();
+                // This button goes away, so the focus moves to the one that ends the mode, in the folded sheet.
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="road-done"]')?.focus());
               }}
             >
               Mark roads
