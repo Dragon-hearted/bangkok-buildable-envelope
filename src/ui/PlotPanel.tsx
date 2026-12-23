@@ -43,7 +43,7 @@ const DRAWING_KEYS =
 function hint(plot: LonLat[] | null, roadMode: boolean): string {
   if (!plot) return 'Press Draw plot, then click each corner on the map.';
   // S5 W8: in Mark roads mode corners cannot be dragged, so the hint must not say they can.
-  if (roadMode) return 'Corner editing is paused while Mark roads is on. Choose Edit corners under Edit road to reshape the plot.';
+  if (roadMode) return 'Corner editing is paused while you mark roads. Press Done to reshape the plot.';
   // S8 C1: at the cap the midpoint handles are gone, so say why.
   if (plot.length >= MAX_CORNERS)
     return `Drag a corner, or right-click one to remove it. The plot has ${MAX_CORNERS} corners, the most the tool takes, so edge midpoints add no more.`;
