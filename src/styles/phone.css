@@ -85,6 +85,12 @@
     display: none;
   }
 
+  /* The sheet grows upward, so a refused click says why above the drawing: the count and its buttons stay under the
+     finger. Not in an open sheet with a plot: that one is at its full height and grows down, inside itself. */
+  .panel.is-drawing:is(.collapsed, :not(.has-plot)) .plot-panel > .error {
+    order: -1;
+  }
+
   /* Marking roads: the folded sheet holds the mode line and Done, and the map takes the taps. */
   .panel.collapsed.is-marking > .road-step {
     display: flex;

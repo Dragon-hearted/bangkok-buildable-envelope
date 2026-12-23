@@ -26,6 +26,11 @@ export default function ResultPanel({ state, store, inputWarnings, compact }: Pr
   return (
     <section className="step result-step" aria-label={card ? 'Key results' : 'Result'} data-testid={card ? 'results-card' : undefined}>
       <StepHeading n={3}>Result</StepHeading>
+      {state.drawing && (
+        <p className="stale-note" data-testid="results-old-plot">
+          Result of the old plot. It changes when you finish the new one.
+        </p>
+      )}
       {computeError && (
         <p className="error" role="alert">
           The envelope could not be computed: {computeError}. Move a corner, or press Undo.
