@@ -10,6 +10,15 @@ import { MapboxOverlay } from '@deck.gl/mapbox';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { PhotorealCallbacks, PhotorealSession } from './photoreal';
 import { usableTileset } from './photorealTileset';
+// Google's tiles are Draco-compressed glTF. loaders.gl would fetch its Draco worker from unpkg.com and the decoder
+// from www.gstatic.com; these are the files @loaders.gl/draco 4.5.5 ships instead (its worker, and the Draco 1.5.5
+// decoder in dist/libs), emitted by Vite unchanged with hashed names. Only their URLs are in this lazy chunk; the
+// browser fetches the files when the first Draco tile arrives. The decoder files are not in the package's exports,
+// hence the path. @loaders.gl/draco is not in package.json: it comes with @loaders.gl/3d-tiles, so check these
+// three files (and their licences, public/third-party-licenses.txt) on any loaders.gl upgrade.
+import dracoWorkerUrl from '@loaders.gl/draco/draco-worker.js?url';
+import dracoDecoderWasmUrl from '../../node_modules/@loaders.gl/draco/dist/libs/draco_decoder.wasm?url';
+import dracoWrapperUrl from '../../node_modules/@loaders.gl/draco/dist/libs/draco_wasm_wrapper.js?url';
 
 const ROOT = 'https://tile.googleapis.com/v1/3dtiles/root.json';
 
@@ -110,6 +119,10 @@ export function startPhotorealLayer(map: MapLibreMap, { key, onTile, onCopyright
     data: `${ROOT}?key=${encodeURIComponent(key)}`,
     loadOptions: {
       core: { fetch: fetchTile },
+      // Self-hosted Draco (see the imports): the worker, and the decoder it loads by these names. 'wasm' keeps
+      // loaders.gl off its asm.js fallback, which only exists on the CDN.
+      draco: { decoderType: 'wasm', workerUrl: dracoWorkerUrl },
+      modules: { 'draco_wasm_wrapper.js': dracoWrapperUrl, 'draco_decoder.wasm': dracoDecoderWasmUrl },
       tileset: {
         // Google's rule: the data attributions of every tile in view, updated as tiles load and the camera moves.
         onTraversalComplete(selected: Tile3D[]) {
