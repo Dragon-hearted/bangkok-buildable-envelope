@@ -305,6 +305,10 @@
     grid-template-columns: repeat(4, 1fr);
   }
 
+  .view-button.help-button {
+    grid-column: auto;
+  }
+
   /* From under the View button (about 200 px down) to above the attribution and the folded sheet. */
   .view-menu {
     width: min(304px, calc(100vw - 16px));

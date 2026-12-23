@@ -105,9 +105,6 @@
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-2);
-  transition:
-    background-color 120ms,
-    border-color 120ms;
 }
 
 .view-button:hover {

@@ -114,7 +114,7 @@ export default function ViewControls({ view, plot, helpOpen, onHelp, helpRef }: 
         data-testid="help-button"
         onClick={onHelp}
       >
-        How to move the map
+        Help
       </button>
     </div>
   );
