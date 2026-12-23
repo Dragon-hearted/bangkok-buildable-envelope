@@ -726,7 +726,7 @@ test.describe('568 x 320, a small phone on its side', () => {
     await expect(page.getByTestId('results-card')).toBeVisible();
     await page.getByTestId('results-toggle').tap();
     await openSection(page, 'view');
-    await expect(page.locator('.map-legend')).toHaveAttribute('open', '');
+    await expect(page.locator('.map-legend')).toBeVisible();
     const fit = await page.evaluate((meetsSource) => {
       const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
       const card = document.querySelector<HTMLElement>('[data-testid="results-card"]')!;

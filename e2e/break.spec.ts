@@ -724,18 +724,40 @@ test.describe('demo plots', () => {
           expect(r.designs!.A.failing).toEqual([]);
           await expect.poll(async () => (await site(page).massing()).length).toBe(r.designs!.A.floorCount);
 
-          // Key numbers: in the results card, all inside the viewport without scrolling.
-          for (const id of ['rules', 'view'] as const) await openSection(page, id);
-          for (const id of ['results-max-gfa', 'results-ordinary', 'results-highrise', 'results-design-A', 'results-design-B']) {
+          // Key numbers: in the results card, all inside the viewport without scrolling, with every section closed.
+          await expect(page.locator('[data-testid^="open-"][aria-expanded="true"]')).toHaveCount(0);
+          for (const id of ['results-max-gfa', 'results-design-A', 'results-design-B']) {
             const box = (await page.getByTestId(id).boundingBox())!;
             expect(box.y + box.height, id).toBeLessThanOrEqual(viewport.height);
             expect(box.x + box.width, id).toBeLessThanOrEqual(viewport.width);
             await expect(page.getByTestId(id)).toBeInViewport();
           }
-          // The results card and the legend do not overlap.
+          // Both envelopes are in Rules and allowed space: a scroll of the panel away, not clipped, with a height or a reason.
+          await openSection(page, 'rules');
+          const panel = (await page.locator('.panel').boundingBox())!;
+          for (const id of ['results-ordinary', 'results-highrise']) {
+            const line = page.getByTestId(id);
+            await line.scrollIntoViewIfNeeded();
+            await expect(line).toBeInViewport({ ratio: 1 });
+            await expect(line).toHaveText(/^(up to \d[\d,.]* m|none: .+)/);
+            const box = (await line.boundingBox())!;
+            expect(box.x, id).toBeGreaterThanOrEqual(panel.x);
+            expect(box.x + box.width, id).toBeLessThanOrEqual(panel.x + panel.width);
+            expect(await line.evaluate((e) => e.scrollWidth - e.clientWidth), `${id} is not clipped`).toBeLessThanOrEqual(0);
+          }
+          await closeSection(page, 'rules');
+          // The results card and the legend do not overlap, and all of the legend can be brought into view.
+          await openSection(page, 'view');
           const card = (await page.getByTestId('results-card').boundingBox())!;
           const legend = (await page.getByTestId('legend').boundingBox())!;
-          expect(card.y + card.height).toBeLessThan(legend.y);
+          const apart =
+            card.x + card.width <= legend.x || legend.x + legend.width <= card.x || card.y + card.height <= legend.y || legend.y + legend.height <= card.y;
+          expect(apart, `results card ${JSON.stringify(card)}, legend ${JSON.stringify(legend)}`).toBe(true);
+          for (const entry of await page.getByTestId('legend').locator('li').all()) {
+            await entry.scrollIntoViewIfNeeded();
+            await expect(entry).toBeInViewport({ ratio: 1 });
+          }
+          await closeSection(page, 'view');
 
           await settle(page);
           const suffix = viewport.width === 1280 ? '' : `-${viewport.width}`;
