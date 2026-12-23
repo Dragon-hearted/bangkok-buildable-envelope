@@ -5,7 +5,7 @@ import type { BuildingType, DesignId, SiteResult, ZoneStatus } from '../core/typ
 import DesignRow, { size, verdict } from './DesignRow';
 import { GeometryAlert, highRiseText, ordinaryText } from './EnvelopePanel';
 import { area } from './format';
-import { usePublishHeight } from './layout';
+import { foldSheet, usePublishHeight } from './layout';
 
 const TYPE_LABEL: Record<BuildingType, string> = { condo: 'Condo', hotel: 'Hotel', office: 'Office' };
 
@@ -23,6 +23,8 @@ interface Props {
   onSelect(id: DesignId): void;
   /** Turn every rule switched off in preview back on. */
   onRulesOn?(): void;
+  /** Start marking roads. Left out while the mode is on, or a plot is being drawn. */
+  onMarkRoads?(): void;
 }
 
 export function Scope({ zone, zoneUnchecked }: { zone: ZoneStatus | null; zoneUnchecked: boolean }) {
@@ -111,6 +113,7 @@ export default function ResultsCard({
   selected,
   onSelect,
   onRulesOn,
+  onMarkRoads,
 }: Props) {
   const [open, setOpen] = useState(false);
   // The View menu opens below the zone line and the strip, however tall they are.
@@ -129,13 +132,30 @@ export default function ResultsCard({
       }}
     >
       {!open && alerts.length > 0 && (
-        <ul className="results-alerts" role="status" data-testid="results-alerts">
-          {alerts.map((a) => (
-            <li key={a.text} className={a.kind}>
-              {a.text}
-            </li>
-          ))}
-        </ul>
+        <div className="results-alert-line">
+          <ul className="results-alerts" role="status" data-testid="results-alerts">
+            {alerts.map((a) => (
+              <li key={a.text} className={a.kind}>
+                {a.text}
+              </li>
+            ))}
+          </ul>
+          {/* The next step after a plot is drawn; its button in step 2 is in the folded sheet. */}
+          {onMarkRoads && !result.site.roadGroups.length && !missingWidths && (
+            <button
+              type="button"
+              className="strip-action"
+              title="Then tap each plot edge on the map that faces a public road"
+              data-testid="strip-mark-roads"
+              onClick={() => {
+                onMarkRoads();
+                foldSheet();
+              }}
+            >
+              Mark roads
+            </button>
+          )}
+        </div>
       )}
       <header>
         <h2>Result</h2>

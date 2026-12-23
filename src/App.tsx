@@ -234,6 +234,7 @@ export default function App() {
               selected={state.selectedDesign}
               onSelect={store.selectDesign}
               onRulesOn={() => store.setDisabledRules([])}
+              onMarkRoads={state.roadMode || state.drawing ? undefined : () => store.setRoadMode(true)}
             />
           )}
         </div>

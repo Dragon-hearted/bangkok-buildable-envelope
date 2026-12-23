@@ -118,6 +118,14 @@ const layout = (page: Page) =>
     if (Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > width) wrong.push('sideways scroll');
     const card = document.querySelector('.map-top .results');
     if (card && card.scrollWidth > card.clientWidth) wrong.push('the strip scrolls sideways');
+    // The words of each short alert stay inside its own box, so they never run under the button beside it.
+    for (const alert of document.querySelectorAll('.results-alerts li')) {
+      const words = document.createRange();
+      words.selectNodeContents(alert);
+      if (words.getBoundingClientRect().right > alert.getBoundingClientRect().right + 0.5) wrong.push(`"${alert.textContent}" runs out of its box`);
+      const button = document.querySelector('.strip-action')?.getBoundingClientRect();
+      if (button?.width && alert.getBoundingClientRect().right > button.left + 0.5) wrong.push(`"${alert.textContent}" meets the button`);
+    }
     return wrong;
   }, page.viewportSize()!.width);
 
@@ -239,14 +247,34 @@ for (const [width, height] of [[390, 844], [844, 390], [320, 568], [568, 320]]) 
             }
             await openSection(page, 'view');
             await expect.poll(() => layout(page), { message: `${state}, View open` }).toEqual([]);
-            // The numbers stay in sight beside the menu, the menu has room for a row of buttons, and it is usable.
-            await inSight(result ? page.getByTestId('results-toggle') : page.locator('.results-gfa'), `${state}, View open`);
+            // The max floor area stays in sight beside the menu, also when the open strip is scrolled to its end; the
+            // menu has room for a row of buttons, and it is usable.
+            for (const end of result ? [false, true] : [false]) {
+              await strip(page).evaluate((el, down) => el.scrollTo(0, down ? el.scrollHeight : 0), end);
+              await inSight(page.locator('.results-gfa'), `${state}, View open${end ? ', scrolled' : ''}`);
+              await inSight(stripToggle(page), `${state}, View open${end ? ', scrolled' : ''}: its button`);
+            }
+            await strip(page).evaluate((el) => el.scrollTo(0, 0));
             await expect.poll(async () => (await page.locator('.view-menu').boundingBox())!.height, { message: state }).toBeGreaterThanOrEqual(80);
             await inSight(page.getByTestId('view-tilt-up'), `${state}: tilt up`);
             if (!sheet) await capture(page, `${width}-${alert ? 'alert-' : ''}view-strip-${result ? 'open' : 'folded'}`);
             await closeSection(page, 'view');
           }
         }
+      }
+      // Marking roads: the sheet folds to the mode line and Done.
+      await set(stripToggle(page), false);
+      await set(sheetToggle(page), true);
+      await page.getByTestId('mark-roads').tap();
+      await inSight(page.getByTestId('road-done'), 'Done');
+      for (const result of [false, true]) {
+        await set(stripToggle(page), result);
+        const state = `marking roads, strip ${result ? 'open' : 'folded'}`;
+        await expect.poll(() => layout(page), { message: state }).toEqual([]);
+        await openSection(page, 'view');
+        await expect.poll(() => layout(page), { message: `${state}, View open` }).toEqual([]);
+        await inSight(page.locator('.results-gfa'), `${state}, View open`);
+        await closeSection(page, 'view');
       }
     });
 
@@ -381,6 +409,74 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]] as const)
     });
   });
 
+for (const [width, height] of [[390, 844], [320, 568], [844, 390], [568, 320]] as const)
+  test.describe(`the next step after a plot, at ${width} x ${height}`, () => {
+    test.use(phone(width, height));
+
+    test('Mark roads in the folded strip: the one filled button; tap it, tap an edge, tap Done', async ({ page }) => {
+      await open(page);
+      await site(page).setPlot(SUKHUMVIT_PLOT);
+      const mark = page.getByTestId('strip-mark-roads');
+      const done = page.getByTestId('road-done');
+      /** Buttons that show, filled with the main colour. */
+      const filled = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('button')]
+            .filter((b) => b.getBoundingClientRect().height > 0 && getComputedStyle(b).backgroundColor === 'rgb(11, 95, 255)')
+            .map((b) => b.dataset.testid ?? b.textContent),
+        );
+      await inSight(page.getByTestId('results-alerts').locator('li').filter({ hasText: 'No road marked' }), 'the alert');
+      await inSight(mark, 'Mark roads');
+      expect((await mark.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await filled()).toEqual(['strip-mark-roads']);
+      expect(await smallTargets(page)).toEqual([]);
+      await expect.poll(() => layout(page)).toEqual([]);
+      await capture(page, `${width}-next-step`);
+      await openSection(page, 'view');
+      await expect.poll(() => layout(page), { message: 'View open' }).toEqual([]);
+      await inSight(mark, 'Mark roads, View open');
+      await inSight(page.getByTestId('view-tilt-up'), 'the View menu');
+      await closeSection(page, 'view');
+
+      // With the sheet open its own Mark roads is the filled one; where the strip still has its button, that folds it.
+      await set(sheetToggle(page), true);
+      expect(await filled()).toEqual(['mark-roads']);
+      await expect.poll(() => layout(page), { message: 'sheet open' }).toEqual([]);
+      await inSight(page.locator('.results-gfa'), 'max floor area, sheet open');
+      if (width === 320) {
+        await expect(mark).toBeHidden();
+        await set(sheetToggle(page), false);
+      }
+      await mark.tap();
+      await expect(sheetToggle(page)).toHaveAttribute('aria-expanded', 'false');
+      await expect(mark).toHaveCount(0);
+      await inSight(page.getByTestId('road-mode-on'), 'the mode line');
+      await inSight(done, 'Done');
+      await expect.poll(() => layout(page), { message: 'marking' }).toEqual([]);
+
+      const [x, y] = await page.evaluate((mid) => {
+        const hook = (window as unknown as { __site: { toScreen(p: LonLat): [number, number] } }).__site;
+        return hook.toScreen(mid);
+      }, [(SUKHUMVIT_PLOT[0][0] + SUKHUMVIT_PLOT[1][0]) / 2, (SUKHUMVIT_PLOT[0][1] + SUKHUMVIT_PLOT[1][1]) / 2] as LonLat);
+      expect(await page.evaluate(([a, b]) => document.elementFromPoint(a, b)?.className, [x, y] as const), 'the edge is on the open map').toContain('maplibregl-canvas');
+      await page.touchscreen.tap(x, y);
+      await expect(page.getByTestId('road-edge-0')).toBeAttached();
+      await done.tap();
+      await expect(done).toHaveCount(0);
+      // The road counts, so there is no alert and no next step.
+      await expect(page.getByTestId('results-alerts')).toHaveCount(0);
+      await expect(mark).toHaveCount(0);
+      await expect.poll(() => layout(page), { message: 'done' }).toEqual([]);
+
+      // No road again, and a new plot under way: the drawing has its own next step.
+      await site(page).setPlot(SUKHUMVIT_PLOT);
+      await expect(mark).toBeVisible();
+      await page.getByRole('button', { name: 'Draw plot' }).tap();
+      await expect(page.getByTestId('drawing')).toBeVisible();
+      await expect(mark).toHaveCount(0);
+    });
+  });
+
 test.describe('alerts from a failure', () => {
   test.use(phone(390, 844));
   test.skip(Boolean(process.env.BASE_URL), 'changes the module the dev server sends; a built site has one bundle');
@@ -444,17 +540,63 @@ test.describe('alerts from a failure', () => {
   });
 });
 
-test.describe('tablet 768 x 1024', () => {
-  test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+for (const [width, height] of [[768, 1024], [1024, 768]]) {
+  test.describe(`tablet ${width} x ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true });
 
-  test('nothing overlaps: the panel with its sections closed and open, and the View menu', async ({ page }) => {
-    await openDemo(page, 'sukhumvit');
-    await expect.poll(() => layout(page), { message: 'closed' }).toEqual([]);
-    await capture(page, '768');
-    await openSection(page, 'view');
-    await expect.poll(() => layout(page), { message: 'View open' }).toEqual([]);
-    await capture(page, '768-view');
-    for (const id of SECTIONS) await openSection(page, id);
-    await expect.poll(() => layout(page), { message: 'every section open' }).toEqual([]);
+    test('the desktop layout: nothing overlaps and every target is at least 44 x 44 px, in each state', async ({ page }) => {
+      await open(page);
+      const check = async (state: string) => {
+        await expect.poll(() => layout(page), { message: state }).toEqual([]);
+        expect(await smallTargets(page), state).toEqual([]);
+      };
+      // The View menu ends above the attribution, and scrolls inside itself to the last line of the legend.
+      const withView = async (state: string) => {
+        await openSection(page, 'view');
+        await check(`${state}, View open`);
+        const last = page.locator('.map-legend > :last-child');
+        await last.scrollIntoViewIfNeeded();
+        await inSight(last, `${state}: the end of the View menu`);
+        await capture(page, `${width}-${state.replaceAll(' ', '-')}-view`);
+        await closeSection(page, 'view');
+      };
+      await expect(sheetToggle(page)).toBeHidden();
+      await check('empty');
+      await page.getByRole('button', { name: 'Draw plot' }).tap();
+      await check('drawing');
+      await withView('drawing');
+      await page.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      await site(page).loadDemo('sukhumvit');
+      await expect(strip(page)).toBeVisible();
+      await check('result');
+      await capture(page, `${width}`);
+      await withView('result');
+      await openSection(page, 'view');
+      await page.getByTestId('help-button').tap();
+      await expect(page.getByTestId('help-card')).toBeVisible();
+      expect(await smallTargets(page), 'help').toEqual([]);
+      await page.getByTestId('help-card').getByRole('button', { name: 'Close' }).tap();
+      await closeSection(page, 'view');
+      await page.getByTestId('mark-roads').tap();
+      await expect(page.getByTestId('road-done')).toBeVisible();
+      await check('marking roads');
+      await capture(page, `${width}-marking`);
+      await withView('marking roads');
+      await page.getByTestId('road-done').tap();
+      await site(page).setDisabledRules(['reg33-setback']);
+      for (const id of SECTIONS) await openSection(page, id);
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await check('every section open, a rule off');
+    });
   });
+}
+
+test('with a mouse the desktop layout keeps its own sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openDemo(page, 'sukhumvit');
+  const size = async (target: Locator) => (await target.boundingBox())!.height;
+  expect(await size(page.getByRole('button', { name: 'Draw plot' }))).toBe(32);
+  expect(await size(page.getByTestId('open-view'))).toBe(32);
+  expect(await size(page.locator('.maplibregl-ctrl-compass'))).toBe(29);
+  expect(await size(page.locator('.panel h1 a'))).toBeLessThan(30);
 });

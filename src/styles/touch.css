@@ -1,0 +1,83 @@
+/* Finger-sized targets, 44 px: in the phone layout (phone.css), and in the desktop layout on a touch screen, such as a
+   tablet's. With a mouse the desktop layout keeps its own sizes. Loaded before phone.css, which places things. */
+@media (max-width: 760px), (max-height: 500px), (pointer: coarse) {
+  .panel h1 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .panel button,
+  .panel .chip,
+  .panel .stepper button,
+  .panel .alert-button,
+  .data-status button,
+  .map-notice button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .segmented label,
+  .segmented input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .segmented label {
+    padding: 12px 0;
+  }
+
+  .photoreal-toggle label,
+  .switch {
+    min-height: 44px;
+  }
+
+  .photoreal-toggle input,
+  .switch input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .floor-table summary {
+    line-height: 44px;
+  }
+
+  /* 16 px text in fields, so a phone browser does not zoom in on focus. */
+  .road-edge-fields input {
+    min-height: 44px;
+    font-size: var(--text-3);
+  }
+
+  .map .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .view-open,
+  .view-button {
+    min-height: 44px;
+  }
+
+  .view-buttons {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .view-button.help-button {
+    grid-column: auto;
+  }
+
+  .help-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* The desktop layout on a touch screen: the taller buttons push the View menu down, to 202 px. It ends above the
+   attribution and scrolls inside itself. */
+@media (min-width: 761px) and (min-height: 501px) and (pointer: coarse) {
+  .view-menu {
+    max-height: calc(100vh - 202px - var(--attrib-h, 36px) - var(--google-line, 0px) - 8px);
+    max-height: calc(100dvh - 202px - var(--attrib-h, 36px) - var(--google-line, 0px) - 8px);
+    overscroll-behavior: contain;
+  }
+}
