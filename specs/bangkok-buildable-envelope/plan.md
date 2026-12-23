@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 14/15 slices complete · **Status:** S12 and S14 complete; S13 in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
+**Progress:** 15/15 slices complete · **Status:** all 15 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -57,7 +57,7 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
 | S11 | Drawing recovery | Crossing refused per click while drawing, undo corner, Finish and Cancel buttons, no sticky preview line, undo/redo of every input edit, clear plot | S8 | builder, validator | [x] |
 | S12 | Navigation help and mobile | On-screen tilt, rotate, top view and back-to-plot controls with a how-to-move card; a phone layout with a bottom sheet | S11 | builder, validator | [x] |
-| S13 | Envelope edges and design tint | Outline edges on each envelope step; the design massing reads true orange over the envelope in photoreal | S9 | builder, validator | [wip] |
+| S13 | Envelope edges and design tint | Outline edges on each envelope step; the design massing reads true orange over the envelope in photoreal | S9 | builder, validator | [x] |
 | S14 | Self-hosted Draco decoder | Photoreal requests go only to the site and Google's tile host | S9 | builder, validator | [x] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
@@ -585,13 +585,30 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 <summary>2026-12-23T14:08+05:30 — S14 self-hosted Draco decoder, and parallel worktrees</summary>
 
 - At the candidate's request the last fixes ran in parallel. Each ran in its own git worktree, based on a test-ports commit: `PW_DEV_PORT` and `PW_PHOTOREAL_PORT` move the Playwright ports, so no checkout reuses another's dev server.
-- S14: photoreal loaded `draco-worker.js` from unpkg.com and the Draco decoder from gstatic.com. Without those hosts, real tiles failed to load. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged.
+- S14: photoreal fetched `draco-worker.js` from unpkg.com and the Draco decoder from gstatic.com whenever a tile was Draco-compressed. With Draco fixture tiles and those hosts blocked, the view failed. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged.
 - A new test with Draco-compressed fixture tiles blocks every host except the site and tile.googleapis.com, then loads a demo and zooms. It fails on the old code.
 - `third-party-licenses.txt` serves the Apache-2.0 and MIT texts.
 - Two validation cycles:
   - S14.md: FAIL. C1: the README gave version 1.5.6. W1: no licence texts were served. Both fixed.
   - S14-cycle2.md: PASS.
 - `@loaders.gl/draco` remains a transitive dependency imported by path. Declaring it in package.json would need approval.
+- Live check at b61e602: with real tiles over the Sukhumvit demo, none of the 40 glb files checked was Draco-compressed (no `KHR_draco_mesh_compression`), and no decoder file was requested. Photoreal was `on` with all 84 drawn tiles lifted 31.242 m, 0 page errors, and requests to tile.googleapis.com and the site only. So S14 is a safeguard for Draco tiles; it changes nothing that this area's tiles load today.
+
+</details>
+
+<details>
+<summary>2026-12-23T14:55+05:30 — S13 envelope outline edges and true-orange design massing</summary>
+
+- Each envelope gets solid fill-extrusion rims in its own hue, at the footprint, the top of each real height step and the roof. MapLibre's line layers lie flat on the ground, so they could not draw these 3D edges.
+- On the 2x-plane slope there is a closed floor outline every 10 m.
+- While a design is shown, the envelope fills drop to a faint wash and the rims carry the shape. The massing now reads orange in both looks: hue 41.7 on the map and 42.1 on photoreal, against 38.9 with no envelope. Before the fix it was 49 to 60.
+- Two validation cycles:
+  - S13.md: FAIL, C1. The high-rise slope contours were loose stripes; they became closed rings.
+  - S13-cycle2.md: PASS, with 3 warnings:
+    - the worst-case 40-corner drag gets about 21% fewer updates at the same fps;
+    - from straight above, the rings look like hatching;
+    - there are no vertical edges.
+- Merged from branch envelope-look, with no conflicts.
 
 </details>
 
@@ -602,7 +619,7 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
 
 - **created:** 2026-12-22T02:08+05:30
 - **modified:** 2026-12-22T20:15+05:30
-- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9)
+- **commits:** 96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9), 150b953 (S9 fix), 7aaf1f7 (S11), 78c4658 (S12), b9625bb (S14, merged), 1d4b358 (S13, merged)
 - **agents:** orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)
 - **sessions:** the session that called start_assignment (transcript file in `~/.claude-tools/projects/-Users-<user>-testing-generalist-engineer-assignment/`)
 - **back refs:** `context/full-brief.md`, `DECISIONS.md`

@@ -33,13 +33,13 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 14/15 slices complete · <strong>Status:</strong> S12 and S14 complete; S13 in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 15/15 slices complete · <strong>Status:</strong> all 15 slices complete; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
         <dt>created</dt>      <dd>2026-12-22T02:08+05:30</dd>
         <dt>modified</dt>     <dd>2026-12-22T20:15+05:30</dd>
-        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9)</dd>
+        <dt>commits</dt>      <dd>96592a9 (S0), a5b2300 (S2), 2ceb21b (S1), b7ce20c (S3 + S4), 6ee8a03 (S5), ce4b345 (S6), d0ef381 (redaction, first push), 34d9916 (S7), abb34ef (S8), f9e7b34 (S10), a13021d (URL move), 07343fc (S9), 150b953 (S9 fix), 7aaf1f7 (S11), 78c4658 (S12), b9625bb (S14, merged), 1d4b358 (S13, merged)</dd>
         <dt>agent name</dt>        <dd>orchestrator (main session), researcher x4 (zoning pass 1 and 2, building code, site and stack)</dd>
         <dt>session id</dt>      <dd>the session that called start_assignment</dd>
         <dt>back refs</dt>    <dd><code>context/full-brief.md</code>, <code>DECISIONS.md</code></dd>
@@ -327,7 +327,7 @@
       <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
     </div>
     <div class="phase">
-      <h3><code class="status">[wip]</code> Phase S13: Envelope edges and design tint (added 23 Dec, candidate-approved)</h3>
+      <h3><code class="status">[x]</code> Phase S13: Envelope edges and design tint (added 23 Dec, candidate-approved)</h3>
       <p>Blocked by: S9. Tier: balanced. Parallel, in its own worktree (branch envelope-look).</p>
       <ul class="checklist">
         <li><code class="status">[]</code> An edge line at each envelope's footprint and at the top of each height step, in both looks; it follows the visibility switches, rule previews and the type change; a corner drag does not slow down</li>
@@ -515,8 +515,17 @@
       <summary>2026-12-23T14:08+05:30 — S14 self-hosted Draco decoder, and parallel worktrees</summary>
       <ul>
         <li>At the candidate's request the last fixes ran in parallel, each in its own git worktree, based on a test-ports commit: <code>PW_DEV_PORT</code> and <code>PW_PHOTOREAL_PORT</code> move the Playwright ports.</li>
-        <li>S14: photoreal loaded the Draco worker from unpkg.com and the decoder from gstatic.com, and without them real tiles failed. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged. A test with Draco fixture tiles blocks every host but the site and tile.googleapis.com.</li>
+        <li>S14: photoreal fetched the Draco worker from unpkg.com and the decoder from gstatic.com whenever a tile was Draco-compressed; with Draco fixture tiles and those hosts blocked, the view failed. It now uses the files @loaders.gl/draco 4.5.5 ships (its worker and the Draco 1.5.5 decoder), emitted by Vite and loaded only when photoreal is on. The default bundle is unchanged. A test with Draco fixture tiles blocks every host but the site and tile.googleapis.com.</li>
         <li><code>third-party-licenses.txt</code> serves the Apache-2.0 and MIT texts. Two validation cycles: S14.md (FAIL: wrong version in the README, no licence texts; both fixed) and S14-cycle2.md (PASS).</li>
+        <li>Live check at b61e602: with real tiles, none of 40 glb files checked was Draco-compressed and no decoder file was requested; photoreal was on with 0 page errors, requests to tile.googleapis.com and the site only. S14 is a safeguard for Draco tiles; it changes nothing this area's tiles load today.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-23T14:55+05:30 — S13 envelope outline edges and true-orange design massing</summary>
+      <ul>
+        <li>Each envelope gets solid fill-extrusion rims in its own hue at the footprint, the top of each real height step and the roof, with a closed floor outline every 10 m on the 2x-plane slope. MapLibre's line layers lie flat on the ground, so they could not draw these edges.</li>
+        <li>While a design is shown, the envelope fills drop to a faint wash and the rims carry the shape, so the massing reads orange in both looks (hue 41.7 on the map and 42.1 on photoreal, against 38.9 bare; 49 to 60 before).</li>
+        <li>Two validation cycles: S13.md (FAIL, C1: the high-rise contours were loose stripes, made closed rings) and S13-cycle2.md (PASS, 3 warnings: the worst-case 40-corner drag gets about 21% fewer updates at the same fps; rings look like hatching from straight above; no vertical edges).</li>
       </ul>
     </details>
   </section>
