@@ -317,6 +317,24 @@ test.describe('alerts show with every section closed (slice 1)', () => {
 });
 
 test.describe('type and colour (slice 1)', () => {
+  // MapLibre's own button hover is see-through: it left blue text straight on the map (slice 1 validation, C1).
+  test('the View button keeps a solid background at rest, on hover, pressed and open', async ({ page }) => {
+    await open(page);
+    const view = page.getByTestId('open-view');
+    const solid = (state: string) =>
+      expect.poll(() => view.evaluate((e) => getComputedStyle(e).backgroundColor), { message: state }).toMatch(/^rgb\(/);
+    await solid('at rest');
+    await view.hover();
+    await solid('on hover');
+    await page.mouse.down();
+    await solid('pressed');
+    await page.mouse.up();
+    await expect(view).toHaveAttribute('aria-expanded', 'true');
+    await solid('open, with the pointer on it');
+    await page.mouse.move(700, 450);
+    await solid('open');
+  });
+
   for (const [name, use] of [
     ['1440 x 900', { viewport: DESKTOP }],
     ['a phone, 390 x 844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
