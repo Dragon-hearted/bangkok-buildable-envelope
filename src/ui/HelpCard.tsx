@@ -59,7 +59,7 @@ export default function HelpCard({ onClose }: Props) {
       </header>
 
       {compact && touch}
-      <h3>The buttons in View</h3>
+      <h3>The buttons on the right</h3>
       <ul className="help-buttons">
         <li>
           <span className="help-icon">{VIEW_ICONS.tiltUp}</span>
