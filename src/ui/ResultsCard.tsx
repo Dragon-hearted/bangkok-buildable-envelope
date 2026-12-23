@@ -1,10 +1,11 @@
-// The key numbers on a phone (S12): a strip over the map, folded to the max floor area until Show is pressed. On a
-// desktop the same pieces make step 3 of the panel (ResultPanel.tsx).
-import { useState } from 'react';
+// The key numbers on a phone (S12): a strip over the map, folded to its alerts, the max floor area and the selected
+// design until Show is pressed. On a desktop the same pieces make step 3 of the panel (ResultPanel.tsx).
+import { useRef, useState } from 'react';
 import type { BuildingType, DesignId, SiteResult, ZoneStatus } from '../core/types';
-import DesignRow from './DesignRow';
+import DesignRow, { size, verdict } from './DesignRow';
 import { GeometryAlert, highRiseText, ordinaryText } from './EnvelopePanel';
 import { area } from './format';
+import { usePublishHeight } from './layout';
 
 const TYPE_LABEL: Record<BuildingType, string> = { condo: 'Condo', hotel: 'Hotel', office: 'Office' };
 
@@ -84,6 +85,22 @@ export function NoRoad({ result, missingWidths }: { result: SiteResult; missingW
   );
 }
 
+/**
+ * The alerts in a few words each, for the folded strip: opened, it has them in full. A plot outside or partly outside
+ * the zone is not here, as the zone line above the strip says it.
+ */
+function shortAlerts(result: SiteResult, zoneUnchecked: boolean, missingWidths: number): { text: string; kind: 'fail' | 'warn' }[] {
+  const off = result.rules.filter((r) => r.disabled).length;
+  return [
+    result.warnings.some((w) => w.code === 'geometry-check-failed') && { text: 'Geometry check failed', kind: 'fail' as const },
+    off > 0 && { text: `Preview: ${off} rule${off === 1 ? '' : 's'} off`, kind: 'warn' as const },
+    zoneUnchecked && { text: 'Zone not checked', kind: 'warn' as const },
+    missingWidths > 0
+      ? { text: 'Road width missing', kind: 'warn' as const }
+      : !result.site.roadGroups.length && { text: 'No road marked', kind: 'warn' as const },
+  ].filter((a) => a !== false);
+}
+
 export default function ResultsCard({
   result,
   type,
@@ -96,16 +113,44 @@ export default function ResultsCard({
   onRulesOn,
 }: Props) {
   const [open, setOpen] = useState(false);
+  // The View menu opens below the zone line and the strip, however tall they are.
+  const stack = useRef<HTMLElement | null>(null);
+  usePublishHeight(stack, '--top-h');
+  const alerts = shortAlerts(result, zoneUnchecked, missingWidths);
+  const design = result.designs.find((d) => d.id === selected);
+  const { text, kind } = design ? verdict(design) : { text: '', kind: 'none' };
   return (
-    <aside className={`results${open ? ' open' : ''}`} aria-label="Key results" data-testid="results-card">
+    <aside
+      className={`results${open ? ' open' : ''}`}
+      aria-label="Key results"
+      data-testid="results-card"
+      ref={(el) => {
+        stack.current = el?.parentElement ?? null;
+      }}
+    >
+      {!open && alerts.length > 0 && (
+        <ul className="results-alerts" role="status" data-testid="results-alerts">
+          {alerts.map((a) => (
+            <li key={a.text} className={a.kind}>
+              {a.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <header>
         <h2>Result</h2>
         <span className="muted results-meta">
           {TYPE_LABEL[type]} · {area(result.plotAreaM2)} plot
         </span>
-        <span className="results-summary" data-testid="results-summary">
-          {area(result.maxGfaM2)} max floor area
-        </span>
+        <div className="results-summary" data-testid="results-summary">
+          <span className="results-gfa">{area(result.maxGfaM2)} max floor area</span>{' '}
+          {design && (
+            <span className={`results-selected${designsStale ? ' stale' : ''}`} data-testid="results-selected">
+              {design.id} · {design.floorCount ? `${size(design)} · ` : 'Nothing buildable'}
+              {design.floorCount > 0 && <span className={`rd-verdict ${kind}`}>{text}</span>}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="results-toggle"
@@ -142,6 +187,11 @@ export default function ResultsCard({
           ))}
         </div>
         <NoRoad result={result} missingWidths={missingWidths} />
+        {missingWidths > 0 && result.site.roadGroups.length > 0 && (
+          <p className="hint" data-testid="results-missing-width">
+            A road edge has no usable width yet, so it does not count as a road: enter it under Edit road.
+          </p>
+        )}
       </div>
     </aside>
   );
