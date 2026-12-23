@@ -128,11 +128,16 @@ const smallTargets = (page: Page) =>
     for (const e of document.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [role="button"]')) {
       // The attribution's links are words in a line of text, in the wording that the data licences ask for.
       if (e.closest('.maplibregl-ctrl-attrib')) continue;
-      // A tap anywhere on its label works a checkbox or a radio button.
-      const target = (e instanceof HTMLInputElement && ['checkbox', 'radio'].includes(e.type) && e.closest('label')) || e;
-      const r = target.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      if (r.width < 43.5 || r.height < 43.5) small.push(`${e.dataset.testid ?? (target.textContent!.trim() || e.tagName)}: ${r.width.toFixed(1)} x ${r.height.toFixed(1)}`);
+      // A tap anywhere on its label works a checkbox. A segment (Condo, Mark roads) is a radio button over its whole
+      // label: both count.
+      const label = e instanceof HTMLInputElement && ['checkbox', 'radio'].includes(e.type) ? e.closest('label') : null;
+      const targets = !label ? [e] : (e as HTMLInputElement).type === 'radio' ? [label, e] : [label];
+      for (const target of targets) {
+        const r = target.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.width < 44 || r.height < 44)
+          small.push(`${e.dataset.testid ?? ((label ?? e).textContent!.trim() || e.tagName)} (${target.tagName}): ${r.width.toFixed(2)} x ${r.height.toFixed(2)}`);
+      }
     }
     return small;
   });
@@ -272,6 +277,8 @@ for (const [width, height] of [[390, 844], [844, 390], [320, 568], [568, 320]]) 
       for (const id of SECTIONS) if (id !== 'view') await openSection(page, id);
       await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
       expect(await smallTargets(page), 'every section open').toEqual([]);
+      for (const name of ['Edit corners', 'Mark roads', 'Condo', 'Hotel', 'Office'])
+        expect((await page.getByRole('radio', { name, exact: true }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
     });
 
     test('alerts show with the strip and the sheet folded, and in full when the strip opens', async ({ page }) => {
