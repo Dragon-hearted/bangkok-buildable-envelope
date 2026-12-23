@@ -1,8 +1,8 @@
 # Bangkok buildable envelope
 
-A browser tool for a first look at a plot in Asok / Phrom Phong, Bangkok (zone ย.10-7), for developers and architects. You draw the plot, mark the edges that face a road and pick condo, hotel or office. It shows the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around the plot. It is a concept tool, not a permit check.
+A browser tool for a first look at a plot in Asok / Phrom Phong, Bangkok (zone ย.10-7), for developers and architects. You draw the plot, mark the edges that face a road and pick condo, hotel or office. It shows the rules that apply, the 3D space the building may fill, and up to two concept designs with pass/fail checklists, among the real buildings around the plot. It is a concept tool, not a permit check.
 
-Live: https://plot-envelope.pages.dev
+Live: https://plot-envelope.pages.dev (landing page), https://plot-envelope.pages.dev/app/ (the tool)
 
 ## Setup
 
@@ -20,23 +20,24 @@ npm ci
 npm run dev -- --port 5183 --strictPort
 ```
 
-Then open http://localhost:5183. Plain `npm run dev` uses Vite's default port, 5173.
+Then open http://localhost:5183/app/ for the tool, or http://localhost:5183 for the landing page. Plain `npm run dev` uses Vite's default port, 5173.
 
-The optional Photoreal 3D toggle needs a Google Map Tiles API browser key: put `VITE_GOOGLE_MAP_TILES_KEY=<your key>` in a `.env.local` file (gitignored) and restart the dev server or rebuild. Without it the toggle is disabled and the rest of the tool works the same.
+The optional Photoreal 3D switch in the View menu needs a Google Map Tiles API browser key: put `VITE_GOOGLE_MAP_TILES_KEY=<your key>` in a `.env.local` file (gitignored) and restart the dev server or rebuild. Without it the switch is disabled and the rest of the tool works the same.
 
 Test and build:
 
 ```sh
 npm test                               # unit tests (Vitest)
 npx playwright install chromium        # once
-npx playwright test                    # browser tests; starts a dev server on port 5183 or reuses one
+npx playwright test                    # browser tests; starts a dev server on port 5183 or reuses one;
+                                       # the landing and photoreal tests build and serve the site themselves
 npm run build                          # type check, then build into dist/
 ```
 
-To run the smoke test against a deployed site:
+To run the smoke and landing page tests against a deployed site:
 
 ```sh
-BASE_URL=https://plot-envelope.pages.dev npx playwright test e2e/smoke.spec.ts
+BASE_URL=https://plot-envelope.pages.dev npx playwright test smoke landing
 ```
 
 The browser tests need internet access for the base map. One WebGL test has failed once in a parallel run against the live site and passed when run alone.
@@ -61,14 +62,34 @@ The build script also rewrites `public/data/README.md`. Overture keeps releases 
 
 ## Use
 
+One panel on the left holds three steps: the plot, the road and building type, and the result. Details stay closed until you open them. Warnings always show in their step, also when its details are closed.
+
 - **Draw a plot.** Press Draw plot, then click each corner on the map (tap on a touch screen). To close it, press Enter or Finish plot, or click the first corner. A click whose edge would cross or touch another edge, or that would pass 40 corners, is refused with the reason, and the corners placed so far stay. A close is refused the same way if the plot would cross itself, have under 3 corners, or fall outside 100 m² to 5 ha; the drawing stays open.
 - **While drawing.** Undo corner, Backspace or Ctrl+Z (⌘Z) removes the last corner; Ctrl+Shift+Z (⌘⇧Z) puts it back. Cancel or Escape ends the drawing and brings back the plot from before, unchanged. The old plot stays until the new one is accepted. Mark roads is off until the drawing ends.
-- **Edit the plot.** Drag a corner, or an edge midpoint to add a corner. Right-click a corner to remove it. Clear plot removes the plot and its road edges.
-- **Road edges.** Choose Mark roads, then click each plot edge that faces a public road, or press its edge number. Check the name and width filled in from the map data.
-- **Undo and Redo.** The buttons, Ctrl+Z (⌘Z) and Ctrl+Shift+Z (⌘⇧Z) or Ctrl+Y step back and forward through your inputs: the plot, its road edges, their names and widths, the building type, the rule switches and the floor counts. Each drag, demo load or typed field is one step; the last 100 are kept. The view is not undone: the selected design, Mark roads, Photoreal 3D, the envelope switches and the camera. In a text field the keys work as the field's own.
-- **Move the view.** The buttons under + and − (top right): Tilt up and Tilt down (15° a press, from straight down to 60°), Rotate left and Rotate right (30°), 2D (top view, north up), 3D (the opening tilted view) and Back to plot (fits the plot; the site before there is one). They work the same with Photoreal 3D on. The compass faces north and looks straight down when clicked, and rotates and tilts when dragged.
-- **How to move the map.** The Help button under the view buttons opens a card with every gesture; Close, a click outside or Escape closes it (Escape then leaves a drawing open). Mouse: drag to pan, scroll to zoom, right-drag or Ctrl+drag to rotate and tilt, double-click to zoom in. Trackpad: pinch or two-finger scroll to zoom; two-finger rotate does nothing, so hold Ctrl and drag. Keyboard, with the map focused: arrows pan, + and − zoom, Shift+← and Shift+→ rotate, Shift+↑ and Shift+↓ tilt. Touch: drag to pan, pinch to zoom, twist two fingers to rotate, drag two fingers up or down to tilt. While drawing, a double-click or double-tap does not zoom: on the last corner it finishes the plot.
-- **On a phone.** Below 761 px wide, or under 501 px tall, the inputs are a bottom sheet (a panel down the left on a phone held sideways). Folded, it shows the title and Draw plot, Clear plot, Undo and Redo (and the demos before there is a plot); Show details opens the rest, up to 70% of the screen, scrolling inside. While drawing it folds to the count, Undo corner, Finish plot and Cancel. The result is one line at the top (Show opens the numbers and designs), and the legend is behind its Legend button. Buttons are at least 44 px. The view buttons show while the sheet is folded; on a screen under 701 px tall, + and − give way to pinch zoom. The map and data attributions stay above the sheet.
+- **Edit the plot.** Drag a corner to reshape it, or the middle of an edge to add a corner. The handles show when the pointer is near the plot, or after a tap on it. Right-click a corner to remove it. More opens Clear plot (which removes the plot and its road edges), the demo plots and the area in Thai units.
+- **Mark the road.** Press Mark roads, then click each plot edge that faces a public road; click it again to unmark it. The step then shows each road's name and width, with "est." for an estimate from the map data. Edit road opens the names and widths to check and correct, and the edge numbers, which mark an edge without the map. Choose Edit corners there to go back to reshaping the plot.
+- **Building type.** Pick Condo, Hotel or Office.
+- **Read the result.** It shows the max floor area, then designs A and B with their floors, height and floor area. Click a design to see it on the map inside its own envelope. The button that says "All checks pass" or "1 check fails" opens that design's details: the floor count, which you can change, the areas, the checklist with the document and clause for each check, and the floor table.
+- **Rules and allowed space.** This button under the designs opens the zone, the station distance, the height of both envelopes with the reasons, and every rule with its value, document and clause. "Preview without this rule" switches some rules off to show what they change. The result then says it is a preview, with a button that turns the rules back on.
+- **Undo and Redo.** The buttons, Ctrl+Z (⌘Z) and Ctrl+Shift+Z (⌘⇧Z) or Ctrl+Y step back and forward through your inputs: the plot, its road edges, their names and widths, the building type, the rule switches and the floor counts. Each drag, demo load or typed field is one step; the last 100 are kept. The view is not undone: the selected design, Mark roads, the camera and the switches in the View menu. In a text field the keys work as the field's own.
+- **View menu.** View, under the zoom buttons and the compass (top right), opens everything that changes the map:
+  - Tilt up and Tilt down (15° a press, from straight down to 60°), Rotate left and Rotate right (30°), 2D (top view, north up), 3D (the opening tilted view) and Back to plot (fits the plot; the site before there is one). They work the same with Photoreal 3D on.
+  - Switches for Photoreal 3D, the ordinary and the high-rise envelope, height contours, edge numbers, and shops and places. At first the map shows only the selected design's envelope. Edge numbers also show while Edit road is open.
+  - The legend, and the button How to move the map.
+
+  The compass faces north and looks straight down when clicked, and rotates and tilts when dragged.
+- **How to move the map.** The button of that name in the View menu opens a card with every gesture; Close, a click outside or Escape closes it (Escape then leaves a drawing open). Mouse: drag to pan, scroll to zoom, right-drag or Ctrl+drag to rotate and tilt, double-click to zoom in. Trackpad: pinch or two-finger scroll to zoom; two-finger rotate does nothing, so hold Ctrl and drag. Keyboard, with the map focused: arrows pan, + and − zoom, Shift+← and Shift+→ rotate, Shift+↑ and Shift+↓ tilt. Touch: drag to pan, pinch to zoom, twist two fingers to rotate, drag two fingers up or down to tilt. While drawing, a double-click or double-tap does not zoom: on the last corner it finishes the plot.
+- **On a phone.** Below 761 px wide, or under 501 px tall, the panel is a bottom sheet (a panel down the left on a phone held sideways). Folded, it shows the title and Draw plot, Clear plot, Undo and Redo (and the demos before there is a plot); Show details opens the rest, up to 70% of the screen, scrolling inside. While drawing it folds to the count, Undo corner, Finish plot and Cancel. The zone and the result are at the top of the map: Show opens the numbers and designs. Buttons are at least 44 px. The View button shows while the sheet is folded; on a screen under 701 px tall, + and − give way to pinch zoom. The map and data attributions stay above the sheet.
+
+## Demo plots
+
+Three plots open with one click, from the landing page or from the tool. Each fills in the plot, its road edges and a building type, and gives a finished result (`src/state/demoPlots.ts`). Road names and widths come from the map data, as for a plot you draw.
+
+| Demo | Type | Plot | Road edges (estimated width) | Max floor area | What it shows |
+|---|---|---|---|---|---|
+| [Sukhumvit Road](https://plot-envelope.pages.dev/app/?demo=sukhumvit) | Office | Irregular, 8 corners, 2,293.3 m² | Sukhumvit Road, 20.5 m | 18,346.6 m² | A plot east of Soi 22, about 430 m from BTS Phrom Phong, where a high-rise is possible |
+| [Narrow soi](https://plot-envelope.pages.dev/app/?demo=soi) | Condo | 5 corners, 1,226.5 m² | Soi Sukhumvit 20, 6 m (the default for its road class) | 9,812.4 m² | A road too narrow for a high-rise (Reg 33 ข้อ 2): design B fails the access check |
+| [Corner plot](https://plot-envelope.pages.dev/app/?demo=corner) | Hotel | 4 corners, 1,753.5 m² | Sukhumvit Road, 21 m; Soi Sukhumvit 22, 6 m | 14,028.2 m² | Two roads: the 2x plane is measured to the wider one (Reg 55 ข้อ 46) |
 
 ## Method
 
@@ -81,9 +102,9 @@ All of it runs in the browser. There is no server: the site data is static files
 5. **The 2x plane.** Height may not exceed twice the horizontal distance to the far side of the road. The far side is the plot edge moved out by the road width. So upper layers step back. On a corner, the wider road's plane can replace the narrower one's (ข้อ 46).
 6. **Two envelopes.** The ordinary one stops at 23 m. The high-rise one exists only if a road at least 10 m wide runs along at least 12 m of the plot. It stops where the plane closes it, or at 300 m.
 7. **Floor area ratio (FAR) and open space.** FAR is the total floor area divided by the plot area. It is capped at 8, so floor area is at most 8 times the plot. Open space (the plot minus the footprint) must meet both the plan's 4% of floor area and the national minimum for the building class.
-8. **Designs** (`src/core/designs.ts`). A is low-rise, under 23 m and kept under 10,000 m². B uses the high-rise envelope. If the plot does not qualify for high-rise access, B is still drawn and fails the access check. If a size limit binds first, B can come out low-rise. The tool adds floors until a limit stops it, and shrinks the footprint until the open space passes. You can change the floor count; floors above the envelope are kept so that the checks fail visibly. Designs are massing only: the outer volume of the building, floor by floor.
+8. **Designs** (`src/core/designs.ts`). A is low-rise, under 23 m and kept under 10,000 m². B uses the high-rise envelope. If the plot does not qualify for high-rise access, B is still drawn and fails the access check. If a size limit binds first, B can come out low-rise. On a plot about 12 m wide or less B has no floors, because a high-rise stays 6 m from every edge. The tool adds floors until a limit stops it, and shrinks the footprint until the open space passes. You can change the floor count; floors above the envelope are kept so that the checks fail visibly. Designs are massing only: the outer volume of the building, floor by floor.
 9. **Checklist** (`src/core/checklist.ts`). Each design's floor plates are measured again against the plot edges and the 2x plane, with distance code separate from the envelope builder. The required distances come from the same rule functions as the envelope. A floor that breaks a limit shows as a failed check.
-10. **Live update.** `src/core/compute.ts` is a pure function of the inputs. It reruns once per screen frame as you edit (`src/state/store.ts`). On a slow plot the designs update when you let go of a corner. The rules panel can switch some rules off to show what each one changes.
+10. **Live update.** `src/core/compute.ts` is a pure function of the inputs. It reruns once per screen frame as you edit (`src/state/store.ts`). On a slow plot the designs update when you let go of a corner. Some rules can be switched off, under Rules and allowed space, to show what each one changes.
 
 Design assumptions, not rules: floor-to-floor 2.8 m (condo), 3.2 m (hotel), 3.8 m (office); condo units of 35 m² at 70% net to gross; hotel rooms of 30 m² at 60%.
 
@@ -101,9 +122,13 @@ Design assumptions, not rules: floor-to-floor 2.8 m (condo), 3.2 m (hotel), 3.8 
 
 Details and counts are in [`public/data/README.md`](public/data/README.md).
 
+### Fonts
+
+Inter, IBM Plex Mono and Archivo Black, under the SIL Open Font License 1.1 ([`public/third-party-licenses.txt`](public/third-party-licenses.txt)).
+
 ### Rules
 
-The values come from `src/core/rules/data.ts`. The documents:
+The values come from `src/core/rules/data.ts`. The tool shows the document and clause for each rule. The documents:
 
 - **Plan**: [Bangkok Comprehensive Plan B.E. 2556 (2013)](https://download.asa.or.th/03media/04law/cpa/mr56-bma-full.pdf)
 - **Reg 55**: [Ministerial Regulation No. 55 (B.E. 2543), Building Control Act](https://data.yotathai.org/legacy/uploads/2/8/0/3/28039899/กฎกระทรวงฉบับที่_55_พรบ.ควบคุมอาคาร_update.pdf)

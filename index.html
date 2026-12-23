@@ -6,23 +6,144 @@
     <title>Bangkok buildable envelope: see what you can build on a plot</title>
     <meta
       name="description"
-      content="Draw a plot in Asok or Phrom Phong, Bangkok, mark the road it faces, and see the buildable envelope and two concept designs. Covers one zone, ย.10-7."
+      content="Draw a plot in Asok or Phrom Phong, Bangkok, mark the road it faces, and see the buildable envelope and up to two concept designs. Covers one zone, ย.10-7."
     />
+    <link rel="canonical" href="https://plot-envelope.pages.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://plot-envelope.pages.dev/" />
+    <meta property="og:title" content="See what you can build on a Bangkok plot" />
+    <meta
+      property="og:description"
+      content="Draw a plot in Asok or Phrom Phong, mark the road it faces, and see the buildable envelope and up to two concept designs. A concept tool, not a permit check."
+    />
+    <meta property="og:image" content="https://plot-envelope.pages.dev/landing/hero.webp" />
+    <link rel="preload" href="/fonts/archivo-black-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/landing/landing.css" />
   </head>
   <body>
+    <header>
+      <p class="name">Bangkok buildable envelope</p>
+    </header>
+
     <main>
-      <p>Bangkok buildable envelope</p>
-      <h1>See what you can build on a Bangkok plot.</h1>
-      <p>Draw a plot in Asok or Phrom Phong, mark the road it faces, and pick condo, hotel or office.</p>
-      <p><a class="button" href="/app/">Open the tool</a></p>
-      <p class="note">Covers one zone, <span lang="th">ย.10-7</span>. A concept tool, not a permit check.</p>
-      <h2>Open a demo plot</h2>
-      <ul>
-        <li><a href="/app/?demo=sukhumvit">Sukhumvit Road</a>, office</li>
-        <li><a href="/app/?demo=soi">Narrow soi</a>, condo</li>
-        <li><a href="/app/?demo=corner">Corner plot</a>, hotel</li>
-      </ul>
+      <section class="hero">
+        <div>
+          <h1>See what you can build on a Bangkok plot.</h1>
+          <p class="lead">Draw a plot in Asok or Phrom Phong, mark the road it faces, and pick condo, hotel or office.</p>
+          <p><a class="button primary" href="/app/">Open the tool</a></p>
+          <p class="note">Covers one zone, <span lang="th">ย.10-7</span>. A concept tool, not a permit check.</p>
+        </div>
+        <figure>
+          <img
+            src="/landing/hero.webp"
+            width="1440"
+            height="900"
+            fetchpriority="high"
+            alt="3D map of the buildings along Sukhumvit Road. A concept design stands on the demo plot, with the translucent envelope a building there may fill."
+          />
+          <figcaption>
+            The Sukhumvit Road demo. Map data ©&nbsp;OpenStreetMap contributors, ©&nbsp;Overture Maps Foundation. Base map:
+            OpenFreeMap ©&nbsp;OpenMapTiles.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section>
+        <h2>Open a demo plot</h2>
+        <ul class="cards">
+          <li>
+            <a class="card" href="/app/?demo=sukhumvit">
+              <img
+                src="/landing/demo-sukhumvit.webp"
+                width="720"
+                height="450"
+                loading="lazy"
+                alt="3D map with a concept design on an irregular plot beside Sukhumvit Road."
+              />
+              <h3>Sukhumvit Road</h3>
+              <p>Office. An irregular plot with 8 corners.</p>
+            </a>
+          </li>
+          <li>
+            <a class="card" href="/app/?demo=soi">
+              <img
+                src="/landing/demo-soi.webp"
+                width="720"
+                height="450"
+                loading="lazy"
+                alt="3D map with a concept design on a small plot on Soi Sukhumvit 20, with taller buildings nearby."
+              />
+              <h3>Narrow soi</h3>
+              <p>Condo. A road of about 6 m (estimated), too narrow for a high-rise.</p>
+            </a>
+          </li>
+          <li>
+            <a class="card" href="/app/?demo=corner">
+              <img
+                src="/landing/demo-corner.webp"
+                width="720"
+                height="450"
+                loading="lazy"
+                alt="3D map with a concept design on the corner of Sukhumvit Road and Soi Sukhumvit 22."
+              />
+              <h3>Corner plot</h3>
+              <p>Hotel. Two roads, with height measured to the wider one.</p>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>1. Draw the plot</h3>
+            <p>From 100 m² to 5 ha, with up to 40 corners.</p>
+          </li>
+          <li>
+            <h3>2. Mark the road</h3>
+            <p>Its name and width fill in from map data. You can edit both.</p>
+          </li>
+          <li>
+            <h3>3. Read the result</h3>
+            <p>You get up to two concept designs, each with a pass/fail checklist.</p>
+          </li>
+        </ol>
+      </section>
+
+      <div class="limits">
+        <section>
+          <h2>What it checks</h2>
+          <ul class="facts">
+            <li>Floor area ratio (FAR): floor area is at most 8 times the plot.</li>
+            <li>Open space: at least 4% of floor area, and the national minimum for the building class.</li>
+            <li>Setbacks: from the road, the sides and the rear.</li>
+            <li>Height: at most twice the distance to the far side of the road.</li>
+            <li>
+              Road access: a high-rise, or any building of 10,000 m² or more, needs a road at least 10 m wide. Large hotels and
+              offices have a further rule.
+            </li>
+          </ul>
+          <p class="note">The tool shows the document and clause for each rule.</p>
+        </section>
+        <section>
+          <h2>What it does not do</h2>
+          <ul class="facts">
+            <li>It does not cover the next Bangkok plan. The rules are from the 2013 plan, and a revision is pending.</li>
+            <li>It does not use an official zone boundary. This one is traced by hand.</li>
+            <li>It does not survey roads. Widths are estimates, so check each road you mark.</li>
+            <li>It does not know most building heights. 94.1% are a 9 m default.</li>
+            <li>It does not check permits, parking, environmental impact (EIA) approval or land titles.</li>
+          </ul>
+        </section>
+      </div>
+
+      <p class="again"><a class="button" href="/app/">Open the tool</a></p>
     </main>
+
+    <footer>
+      <a href="https://github.com/Dragon-hearted/bangkok-buildable-envelope#sources">Sources and licences</a>
+      <a href="https://github.com/Dragon-hearted/bangkok-buildable-envelope">Source code</a>
+    </footer>
   </body>
 </html>
