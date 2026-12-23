@@ -85,6 +85,17 @@
     display: none;
   }
 
+  /* Marking roads: the folded sheet holds the mode line and Done, and the map takes the taps. */
+  .panel.collapsed.is-marking > .road-step {
+    display: flex;
+  }
+
+  .panel.collapsed.is-marking > .plot-panel,
+  .panel.collapsed.is-marking .road-step > :not(.road-mode, .plot-buttons),
+  .panel.collapsed.is-marking .edit-road {
+    display: none;
+  }
+
   /* The title's 44 px target has its own air around the text. */
   .panel.collapsed .plot-panel {
     margin-top: 0;

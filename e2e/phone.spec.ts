@@ -346,6 +346,41 @@ for (const [width, height] of [[390, 844], [844, 390], [320, 568], [568, 320]]) 
   });
 }
 
+for (const [width, height] of [[390, 844], [320, 568], [844, 390]] as const)
+  test.describe(`marking a road at ${width} x ${height}`, () => {
+    test.use(phone(width, height));
+
+    test('Mark roads folds the sheet; the mode and Done stay in sight; a tap on an edge marks it; Done ends the mode', async ({ page }) => {
+      await open(page);
+      await site(page).setPlot(SUKHUMVIT_PLOT);
+      await expect(page.getByTestId('results-card')).toBeVisible();
+      await set(sheetToggle(page), true);
+      await page.getByTestId('mark-roads').tap();
+      await expect(sheetToggle(page)).toHaveAttribute('aria-expanded', 'false');
+      const done = page.getByTestId('road-done');
+      await inSight(page.getByTestId('road-mode-on'), 'the mode line');
+      await inSight(done, 'Done');
+      await expect(page.getByTestId('open-road')).toHaveAttribute('aria-expanded', 'false');
+      expect(await smallTargets(page)).toEqual([]);
+      await expect.poll(() => layout(page)).toEqual([]);
+
+      // The edge on Sukhumvit Road. The plot is fitted above the sheet, so its middle is on the open map.
+      const [x, y] = await page.evaluate((mid) => {
+        const hook = (window as unknown as { __site: { toScreen(p: LonLat): [number, number] } }).__site;
+        return hook.toScreen(mid);
+      }, [(SUKHUMVIT_PLOT[0][0] + SUKHUMVIT_PLOT[1][0]) / 2, (SUKHUMVIT_PLOT[0][1] + SUKHUMVIT_PLOT[1][1]) / 2] as LonLat);
+      expect(await page.evaluate(([a, b]) => document.elementFromPoint(a, b)?.className, [x, y] as const), 'the edge is on the open map').toContain('maplibregl-canvas');
+      await page.touchscreen.tap(x, y);
+      await expect(page.getByTestId('road-edge-0')).toBeAttached();
+      await inSight(done, 'Done after the first road');
+      await done.tap();
+      await expect(done).toHaveCount(0);
+      await expect(page.getByTestId('road-mode-on')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Draw plot' })).toBeVisible();
+      await expect.poll(() => layout(page)).toEqual([]);
+    });
+  });
+
 test.describe('alerts from a failure', () => {
   test.use(phone(390, 844));
   test.skip(Boolean(process.env.BASE_URL), 'changes the module the dev server sends; a built site has one bundle');

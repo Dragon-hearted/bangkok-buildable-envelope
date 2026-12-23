@@ -58,9 +58,11 @@ interface Props {
   store: SiteStore;
   section: Section;
   compact: boolean;
+  /** Marking starts from the button here: a phone folds its sheet, so the map can be tapped. */
+  onMarking(): void;
 }
 
-export default function RoadStep({ plot, state, store, section, compact }: Props) {
+export default function RoadStep({ plot, state, store, section, compact, onMarking }: Props) {
   const { roadEdges, result, roadMode } = state;
   const drawing = state.drawing !== null;
   const missing = roadEdges.filter((e) => e.widthM === null).length;
@@ -71,7 +73,10 @@ export default function RoadStep({ plot, state, store, section, compact }: Props
   const flipMode = (e: MouseEvent) => {
     if (e.detail > 1) return;
     store.setRoadMode(!roadMode);
-    if (!roadMode) section.setOpen(true);
+    if (roadMode) return;
+    // The edge numbers help on a desktop. On a phone the map does, and the folded sheet keeps the mode line and Done.
+    if (!compact) section.setOpen(true);
+    onMarking();
   };
   return (
     <section className="step road-step">
@@ -85,7 +90,7 @@ export default function RoadStep({ plot, state, store, section, compact }: Props
       <p className="road-mode" role="status" data-testid="road-mode-on">
         {roadMode && (
           <>
-            <strong>Marking roads.</strong> Click each plot edge on the map that faces a public road, then press Done.
+            <strong>Marking roads.</strong> {compact ? 'Tap' : 'Click'} each plot edge on the map that faces a public road, then press Done.
           </>
         )}
       </p>
@@ -107,7 +112,7 @@ export default function RoadStep({ plot, state, store, section, compact }: Props
         >
           {roadMode ? 'Done' : 'Mark roads'}
         </button>
-        <DisclosureButton section={section} title="Road names, widths and edge numbers">
+        <DisclosureButton section={section} className="edit-road" title="Road names, widths and edge numbers">
           Edit road
         </DisclosureButton>
       </div>
