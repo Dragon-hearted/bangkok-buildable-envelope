@@ -89,6 +89,15 @@ export function NoRoad({ result, missingWidths }: { result: SiteResult; missingW
   );
 }
 
+/** While a new plot is drawn, the numbers are still those of the plot from before. */
+export function OldPlot({ testId }: { testId: string }) {
+  return (
+    <p className="stale-note" data-testid={testId}>
+      Result of the old plot. It changes when you finish the new one.
+    </p>
+  );
+}
+
 /**
  * The alerts in a few words each, for the folded strip: opened, it has them in full. A plot outside or partly outside
  * the zone is not here, as the zone line above the strip says it.
@@ -189,6 +198,7 @@ export default function ResultsCard({
         </button>
       </header>
       <div className="results-body" id="results-body">
+        {oldPlot && <OldPlot testId="strip-old-plot" />}
         <Scope zone={zone} zoneUnchecked={zoneUnchecked} />
         <Preview result={result} onRulesOn={onRulesOn} />
         <GeometryAlert result={result} />
