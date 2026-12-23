@@ -2,6 +2,7 @@
 // type / rule / floor toggling stays consistent, and loading and failure states are shown. Every test fails on a
 // console error or an uncaught page error (the S5 fixture), except the network failures a test provokes on purpose.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { ringAreaM2 } from '../src/core/geo/projection';
 import { clickDemo, closeSection, openSection, TOOL } from './helpers';
 
 type LonLat = [number, number];
@@ -410,9 +411,13 @@ test.describe('a corner drag let go off the map (S8 cycle 3 C1)', () => {
     await expect(page.getByTestId('results-designs-stale')).toHaveCount(0);
     await expect(page.getByTestId('designs-stale')).toHaveCount(0);
     expect(await page.getByTestId('results-card').innerText()).toBe(card);
-    // The card shows the numbers of getResult().
-    await expect(page.getByTestId('results-max-gfa')).toContainText(`${en1(now.maxGfaM2!)} m²`);
-    await expect(page.getByTestId('area-m2')).toContainText(en1(now.plotAreaM2!));
+    // The card shows the numbers of getResult(), computed here from the plot: getResult() rounds to 2 decimals, and
+    // rounding that again to 1 can end 0.1 off (2,273.349 m² to 2,273.35 to 2,273.4). Max floor area: FAR 8.
+    const areaM2 = ringAreaM2(released);
+    expect(now.plotAreaM2!).toBe(Math.round(areaM2 * 100) / 100);
+    expect(now.maxGfaM2!).toBe(Math.round(areaM2 * 8 * 100) / 100);
+    await expect(page.getByTestId('results-max-gfa')).toContainText(`${en1(areaM2 * 8)} m²`);
+    await expect(page.getByTestId('area-m2')).toHaveText(`${en1(areaM2)} m²`);
     for (const id of ['A', 'B'] as const) {
       await expect(page.getByTestId(`results-design-${id}`)).toContainText(`${now.designs![id].floorCount} floor`);
     }
@@ -782,10 +787,8 @@ test.describe('demo plots', () => {
     expect(n).toBeGreaterThan(3);
     for (let i = 0; i < n; i++) await switches.nth(i).click();
     await expect(preview).toHaveText(new RegExp(`^Preview: ${n} rules off\\.`));
-    await closeSection(page, 'rules'); // open, the rules scroll the panel, and step 3 with it
     await expect(preview).toBeInViewport();
     await clickDemo(page, 'soi');
-    await openSection(page, 'rules');
     expect((await site(page).getResult()).disabledRules).toEqual([]);
     await expect(preview).toHaveCount(0);
     for (let i = 0; i < n; i++) await expect(switches.nth(i)).not.toBeChecked();

@@ -202,10 +202,10 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
       await expect(page.getByTestId('results-max-gfa')).toBeHidden();
 
       // The legend opens and folds, and the photoreal switch beside it is finger-sized.
-      await openSection(page, 'view');
+      await page.getByTestId('open-view').tap();
       await expect(page.getByTestId('legend-ordinary')).toBeVisible();
       await fingerSized(page.locator('.photoreal-toggle label'), 'photoreal toggle');
-      await closeSection(page, 'view');
+      await page.getByTestId('open-view').tap();
       await expect(page.getByTestId('legend-ordinary')).toBeHidden();
 
       // Expanded: at most 70% of the height, scrolling inside; every input reachable; finger-sized steppers.
@@ -282,7 +282,7 @@ for (const [width, height] of [[390, 844], [360, 740]]) {
     test('the view buttons and the help card work by tap', async ({ page }) => {
       await open(page);
       const before = await site(page).camera();
-      await openSection(page, 'view');
+      await page.getByTestId('open-view').tap();
       await page.getByTestId('view-rotate-right').tap();
       await expect.poll(async () => angle((await site(page).camera()).bearing, before.bearing)).toBeCloseTo(30, 1);
       await page.getByTestId('view-tilt-down').tap();
@@ -383,12 +383,22 @@ test.describe('desktop 1280 x 720', () => {
     const zoom = (await button(page, 'Zoom in').boundingBox())!;
     expect(Math.abs(view.x + view.width - (zoom.x + zoom.width))).toBeLessThan(1);
     expect(view.y).toBeGreaterThan(zoom.y);
-    for (const sel of ['[data-testid="results-card"]', '[data-testid="legend"]', '.maplibregl-ctrl-attrib', '.panel']) {
-      const other = (await page.locator(sel).boundingBox())!;
-      const overlap =
-        view.x < other.x + other.width && other.x < view.x + view.width && view.y < other.y + other.height && other.y < view.y + view.height;
-      expect(overlap, `view buttons overlap ${sel}`).toBe(false);
-    }
+    // The View button, the view buttons themselves, and the whole menu they are in (the legend is in it too).
+    const region = page.locator(`#${await page.getByTestId('open-view').getAttribute('aria-controls')}`);
+    await expect(region).toBeVisible();
+    const boxes = {
+      'the View button': view,
+      'the view buttons': (await page.getByRole('group', { name: 'View', exact: true }).boundingBox())!,
+      'the View menu': (await region.boundingBox())!,
+    };
+    for (const [what, box] of Object.entries(boxes))
+      for (const sel of ['[data-testid="results-card"]', '[data-testid="legend"]', '.maplibregl-ctrl-attrib', '.panel']) {
+        if (what === 'the View menu' && sel.includes('legend')) continue;
+        const other = (await page.locator(sel).boundingBox())!;
+        const overlap =
+          box.x < other.x + other.width && other.x < box.x + box.width && box.y < other.y + other.height && other.y < box.y + box.height;
+        expect(overlap, `${what} overlap ${sel}`).toBe(false);
+      }
     for (const id of VIEW_BUTTONS) {
       const b = page.getByTestId(id);
       await expect(b).toBeVisible();
@@ -656,14 +666,21 @@ function controlsClear(page: Page) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       const name = el.dataset.testid ?? [...el.classList].find((c) => c.startsWith('maplibregl-ctrl-')) ?? el.title;
-      shown.push(name);
       // The View menu scrolls inside itself on a small phone: what counts is the part of the button that shows.
       const menu = el.closest('[id^="section-"]')?.getBoundingClientRect();
-      if (menu && (r.top >= menu.bottom || r.bottom <= menu.top)) continue;
+      if (menu && (r.top >= menu.bottom - 0.5 || r.bottom <= menu.top + 0.5)) continue; // scrolled out of the menu
       if (menu) [r.y, r.height] = [Math.max(r.top, menu.top), Math.min(r.bottom, menu.bottom) - Math.max(r.top, menu.top)];
+      shown.push(name);
       if (meets(r, attribution)) bad.push(`${name} meets the attribution`);
       if (meets(r, sheet)) bad.push(`${name} meets the sheet`);
       if (r.top < -0.5 || r.left < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${name} is off screen`);
+    }
+    // The open View menu as a whole, not only its buttons.
+    const view = document.getElementById(document.querySelector('[data-testid="open-view"]')!.getAttribute('aria-controls')!)!.getBoundingClientRect();
+    if (view.height > 0) {
+      if (meets(view, attribution)) bad.push('the View menu meets the attribution');
+      if (meets(view, sheet)) bad.push('the View menu meets the sheet');
+      if (view.top < -0.5 || view.left < -0.5 || view.right > innerWidth + 0.5 || view.bottom > innerHeight + 0.5) bad.push('the View menu is off screen');
     }
     return { shown, bad };
   }, MEETS);
@@ -677,6 +694,9 @@ for (const [width, height] of [[390, 844], [360, 740], [375, 667], [320, 568]]) 
       await open(page);
       const short = height <= 700;
       const check = async (state: string, viewButtons: boolean) => {
+        // The state the label names, before openSection, which folds an open sheet by itself.
+        await expect(sheetToggle(page), state).toHaveAttribute('aria-expanded', String(!viewButtons));
+        await expect(page.getByTestId('open-view'), state).toBeVisible({ visible: viewButtons });
         // The view buttons are in the View menu: open with the sheet folded, closed with the sheet open.
         if (viewButtons) await openSection(page, 'view');
         await expect.poll(async () => (await controlsClear(page)).bad, { message: state }).toEqual([]);
@@ -725,7 +745,7 @@ test.describe('568 x 320, a small phone on its side', () => {
     await page.getByTestId('demo-sukhumvit').tap();
     await expect(page.getByTestId('results-card')).toBeVisible();
     await page.getByTestId('results-toggle').tap();
-    await openSection(page, 'view');
+    await page.getByTestId('open-view').tap();
     await expect(page.locator('.map-legend')).toBeVisible();
     const fit = await page.evaluate((meetsSource) => {
       const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
@@ -779,6 +799,8 @@ test.describe('desktop, short window and corner drags', () => {
     await openView.click();
     await expect(openView).toHaveAttribute('aria-expanded', 'true');
     const menu = await openView.getAttribute('aria-controls');
+    await expect(page.locator(`#${menu}`)).toBeVisible(); // and so not of zero size
+    await expect(page.getByTestId('view-tilt-up')).toBeInViewport({ ratio: 1 });
     const { buttons, hits } = await page.evaluate(([id, meetsSource]) => {
       const meets = eval(meetsSource) as (a: DOMRect, b: DOMRect) => boolean;
       const view = document.getElementById(id)!.getBoundingClientRect();
