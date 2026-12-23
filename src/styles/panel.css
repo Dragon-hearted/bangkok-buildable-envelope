@@ -53,6 +53,20 @@ body {
   box-shadow: 0 1px 8px rgb(17 19 24 / 22%);
 }
 
+/* Where a scroll bar takes room (a mouse on macOS, Windows), it goes into the right margin: the content keeps its
+   width when a section opens and the panel starts to scroll. The bar is thin, so a focus outline still fits beside it. */
+@media not ((max-width: 760px) or (max-height: 500px)) {
+  .panel {
+    padding-inline-end: 0;
+    scrollbar-width: thin;
+  }
+
+  .panel > * {
+    box-sizing: border-box;
+    width: calc(360px - 2 * var(--space-4));
+  }
+}
+
 /* Below 1200 px wide the attribution reaches under the panel's side of the map, so the panel ends above it. */
 @media (max-width: 1199px) {
   .panel {
