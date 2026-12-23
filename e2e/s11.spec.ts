@@ -28,6 +28,7 @@ interface Site {
   toScreen(p: LonLat): XY;
   undo(): void;
   getDrawing(): { placed: number; points: LonLat[] | null } | null;
+  whenIdle(): Promise<void>;
 }
 type Win = { __site: Site };
 
@@ -75,6 +76,11 @@ async function open(page: Page) {
   await page.goto('/');
   await page.waitForFunction(() => '__site' in window, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('data-loading')).toHaveCount(0, { timeout: 60_000 });
+  // The first load done (base map tiles, the site data on the map) before a test points at the map: the browser hands
+  // a pointer move to the page once per frame, and a frame of the first load can take seconds on a busy machine.
+  await page.evaluate(() =>
+    Promise.race([(window as unknown as Win).__site.whenIdle(), new Promise((r) => setTimeout(r, 20_000))]),
+  );
 }
 
 /** A click with a pause, so two corners are never read as a double-click (as in e2e/s1.spec.ts). */
@@ -94,6 +100,14 @@ async function drag(page: Page, from: XY, to: XY) {
 }
 
 const placed = (page: Page) => page.getByTestId('drawing-corners');
+/** The drawing's preview point (after the placed corners) is drawn within 2 px of a screen point. */
+async function previewAt(page: Page, [x, y]: XY) {
+  const drawing = await site(page).getDrawing();
+  const point = drawing?.points?.[drawing.placed];
+  if (!point) return false;
+  const [px, py] = await site(page).toScreen(point);
+  return Math.hypot(px - x, py - y) < 2;
+}
 const placedText = (n: number) => `New plot: ${n} corner${n === 1 ? '' : 's'} placed`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const alert = (page: Page) => page.getByTestId('plot-error');
@@ -125,9 +139,13 @@ test.describe('refused while drawing (criterion 1)', () => {
   test('the candidate case: a click whose edge would cross is refused, the corners stay, undo a corner, finish a good plot', async ({ page }) => {
     await open(page);
     await drawCorners(page, SQUARE.slice(0, 3));
-    // Optional criterion: the refusal shows on hover, before the click (cursor and a red outline).
+    // Optional criterion: the refusal shows on hover, before the click (cursor and a red outline). Each step waits
+    // for its condition, with room for slow frames, not for a fixed time (S12: this test failed once under load).
     await page.mouse.move(CROSSING[0], CROSSING[1], { steps: 5 });
-    await expect.poll(() => page.locator('.maplibregl-canvas').evaluate((c: HTMLElement) => c.style.cursor)).toBe('not-allowed');
+    await expect.poll(() => previewAt(page, CROSSING), { timeout: 20_000, message: 'the preview follows the pointer' }).toBe(true);
+    await expect
+      .poll(() => page.locator('.maplibregl-canvas').evaluate((c: HTMLElement) => c.style.cursor), { timeout: 20_000 })
+      .toBe('not-allowed');
 
     await click(page, CROSSING);
     await expect(alert(page)).toHaveText(CROSSES);
@@ -140,10 +158,12 @@ test.describe('refused while drawing (criterion 1)', () => {
     await button(page, 'Undo corner').click();
     await expect(placed(page)).toHaveText(placedText(2));
     await expect(alert(page)).toHaveCount(0);
-    for (const c of SQUARE.slice(2)) await click(page, c);
-    await expect(placed(page)).toHaveText(placedText(4));
+    for (const [i, c] of SQUARE.slice(2).entries()) {
+      await click(page, c);
+      await expect(placed(page)).toHaveText(placedText(3 + i), { timeout: 20_000 });
+    }
     await button(page, 'Finish plot').click();
-    await expect(page.getByTestId('vertex-count')).toHaveText('4');
+    await expect(page.getByTestId('vertex-count')).toHaveText('4', { timeout: 20_000 });
     await expect(page.getByTestId('drawing')).toHaveCount(0);
     await expect(alert(page)).toHaveCount(0);
     expect(await site(page).getPlot()).toHaveLength(4);
@@ -595,4 +615,36 @@ test.describe('touch (criterion 11)', () => {
     await expect(page.getByTestId('vertex-count')).toHaveText('3');
     await expect(page.getByTestId('drawing')).toHaveCount(0);
   });
+
+  // A laptop with a touch screen: corners by mouse, then a finger. terra-draw commits its preview point, which the
+  // mouse left elsewhere; a far tap closed the plot (S11 cycle 2 N1).
+  for (const [name, rest] of [
+    ['the mouse left the map', [200, 400]],
+    ['the mouse rests on the first corner', [SQUARE[0][0] + 4, SQUARE[0][1] + 3]],
+    ['the mouse rests mid-map', [700, 560]],
+  ] as [string, XY][]) {
+    test(`mouse corners, then a far tap (${name}): one more corner, at the tap, and the drawing stays open (S12 N1)`, async ({ page }) => {
+      await open(page);
+      await drawCorners(page, SQUARE.slice(0, 3));
+      await page.mouse.move(rest[0], rest[1], { steps: 6 });
+      await page.waitForTimeout(300);
+      const far = SQUARE[3]; // 180 px from the first corner, 220 px from the last
+      await page.touchscreen.tap(...far);
+      await expect(placed(page)).toHaveText(placedText(4));
+      await expect(page.getByTestId('drawing')).toBeVisible();
+      expect(await site(page).getPlot()).toBeNull();
+      const drawing = (await site(page).getDrawing())!;
+      expect(drawing.placed).toBe(4);
+      const [x, y] = await site(page).toScreen(drawing.points![3]);
+      expect(Math.hypot(x - far[0], y - far[1]), 'the new corner is at the tap').toBeLessThan(2);
+      // The first three are untouched.
+      for (const [i, c] of SQUARE.slice(0, 3).entries()) {
+        const [cx, cy] = await site(page).toScreen(drawing.points![i]);
+        expect(Math.hypot(cx - c[0], cy - c[1]), `corner ${i + 1}`).toBeLessThan(2);
+      }
+      // A tap near the first corner still closes it (within 22 px).
+      await page.touchscreen.tap(SQUARE[0][0] + 10, SQUARE[0][1] + 8);
+      await expect(page.getByTestId('vertex-count')).toHaveText('4');
+    });
+  }
 });

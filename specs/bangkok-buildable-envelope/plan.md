@@ -2,7 +2,7 @@
 
 > A browser tool: draw a plot in Asok / Phrom Phong, mark the road it faces, pick condo, hotel or office, and see the rules that apply, the 3D space the building may fill, and two concept designs with pass/fail checklists, among the real buildings around it.
 
-**Progress:** 12/13 slices complete · **Status:** S11 complete; S12 navigation and mobile in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
+**Progress:** 13/15 slices complete · **Status:** S12 complete; S13 and S14 in progress in parallel; C5 code freeze 23 Dec 18:00 IST; C6 submission review · **Part:** single
 
 > **Status markers:** [] idle · [wip] in progress · [x] complete · [f] failed.
 > All tasks start [] ; the build workflow updates them as it works.
@@ -56,7 +56,9 @@ A static Vite + React + TypeScript site. All rules and geometry run in the brows
 | S9 | Photoreal toggle (stretch, gated) | Google Photorealistic 3D Tiles toggle, only if S7 is done by 23 Dec 12:00 IST and the candidate approves the key | S7 | builder, validator | [x] |
 | S10 | Repo README | Setup, method, data and rule sources, known limits | S7, S8 | builder, validator | [x] |
 | S11 | Drawing recovery | Crossing refused per click while drawing, undo corner, Finish and Cancel buttons, no sticky preview line, undo/redo of every input edit, clear plot | S8 | builder, validator | [x] |
-| S12 | Navigation help and mobile | On-screen tilt, rotate, top view and back-to-plot controls with a how-to-move card; a phone layout with a bottom sheet | S11 | builder, validator | [] |
+| S12 | Navigation help and mobile | On-screen tilt, rotate, top view and back-to-plot controls with a how-to-move card; a phone layout with a bottom sheet | S11 | builder, validator | [x] |
+| S13 | Envelope edges and design tint | Outline edges on each envelope step; the design massing reads true orange over the envelope in photoreal | S9 | builder, validator | [wip] |
+| S14 | Self-hosted Draco decoder | Photoreal requests go only to the site and Google's tile host | S9 | builder, validator | [wip] |
 
 **Human-review checkpoints:** C1 plan approval (now). C2 morning review at 09:30 IST 22 Dec (S0-S4 results). C3 approval before S7 (repo, push, deploy). C4 S9 go/no-go at 23 Dec 12:00 IST. C5 code freeze 23 Dec 18:00 IST. C6 candidate reviews every submission field before `submit_application`.
 
@@ -80,6 +82,8 @@ flowchart LR
   S8 --> S10
   S8 --> S11[S11 Drawing recovery]
   S11 --> S12[S12 Navigation and mobile]
+  S9 --> S13[S13 Envelope edges and tint]
+  S9 --> S14[S14 Self-hosted Draco]
 ```
 
 Overnight wave 1: S0 and S2 in parallel. Wave 2: S1 and S3 in parallel. Wave 3: S4 (and S5 if S1, S2 and S3 pass validation).
@@ -273,6 +277,22 @@ One typed table. Each entry has its id, value, unit, Thai and English names, doc
   - [ ] At 390x844 and 360x740 with touch, nothing scrolls sideways, at least 40% of the map stays visible with the sheet collapsed, main tap targets are at least 44 px, the attributions stay visible, and a plot can be drawn by tapping.
   - [ ] Desktop layout and every existing test unchanged.
 - **Blocked by:** S11. **Tier:** balanced.
+- **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
+
+### S13. Envelope edges and design tint (added 23 Dec, candidate-approved)
+- **What to build:** an edge line at each envelope's footprint and at the top of each height step, in both looks. While photoreal is on with a design shown, the massing reads true orange.
+- **Acceptance criteria:**
+  - [ ] The outlines follow the envelope visibility switches, rule previews and the type change. A corner drag does not slow down.
+  - [ ] The design A massing colour is checked in a screenshot in both looks.
+- **Blocked by:** S9. **Tier:** balanced. **Parallel:** in its own worktree (branch envelope-look).
+- **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
+
+### S14. Self-hosted Draco decoder (added 23 Dec, candidate-approved)
+- **What to build:** serve the Draco decoder and the loaders.gl worker files from the site's own build, loaded only when photoreal turns on.
+- **Acceptance criteria:**
+  - [ ] With photoreal on, every request goes to the page's origin or tile.googleapis.com, and a Draco-compressed tile decodes. An e2e test checks both.
+  - [ ] The default bundle grows by under 2 kB gzip.
+- **Blocked by:** S9. **Tier:** balanced. **Parallel:** in its own worktree (branch draco-selfhost).
 - **Validation:** `npm run typecheck && npm test && npm run build && npx playwright test`
 
 </details>
@@ -539,6 +559,25 @@ Cut bonus FAR inputs (now N7), the station 500 m rings, the "Method and sources"
   - S11.md: PASS, 4 warnings, all fixed by the builder.
   - S11-cycle2.md: PASS, 1 warning, N1: on a mouse plus touchscreen device, a far tap can close the plot. It goes to S12.
 - e2e/break-perf.spec.ts now runs in its own Playwright project after the others. Under CPU contention its compute count failed on HEAD too, so this is not an S11 regression.
+
+</details>
+
+<details>
+<summary>2026-12-23T13:55+05:30 — S12 navigation help and phone layout</summary>
+
+- Built:
+  - view buttons in a MapLibre control: tilt by 15°, rotate by 30°, 2D, 3D, Back to plot;
+  - a Help card listing only gestures that were checked, with Touch first on phones;
+  - a phone layout at `(max-width: 760px), (max-height: 500px)`: a bottom sheet that folds by itself while drawing, a side panel when the phone is sideways, a one-line results strip, the legend folded, attributions above the sheet, and 44 px targets;
+  - the S11 N1 far-tap fix.
+- Beyond the brief:
+  - double-click zoom works again outside drawing (terra-draw had switched it off);
+  - a right-drag or Ctrl+drag from a plot corner now rotates the map, as the Help card says;
+  - from 761 to 1199 px the zone banner sits above the results card.
+- Two validation cycles:
+  - S12.md: FAIL, 1 critical (C1: attribution over the view buttons with the sheet open) and 5 warnings, all fixed.
+  - S12-cycle2.md: PASS, 2 minor warnings left as follow-ups. N1: very short 320 px windows still overlap. N2: at 568x320 an open legend next to an open results card shows only its header.
+- The cycle-1 validation ran from about 04:20 to 13:20 IST, far over plan. Later validations had a hard timebox.
 
 </details>
 

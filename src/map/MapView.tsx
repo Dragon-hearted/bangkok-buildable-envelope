@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef } from 'react';
 import type { LonLat } from '../core/geo/projection';
 import type { SiteStore } from '../state/store';
+import { createViewControl, START_VIEW, type ViewControl } from './camera';
 import { createPhotoreal, type Photoreal } from './photoreal';
 import { EDGE_PX, pickEdge } from './pickEdge';
 import { createPlotDraw, type PlotDraw } from './plotDraw';
@@ -15,12 +16,18 @@ setWorkerUrl(workerUrl);
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 /** The site data's licence notice; the base style adds OpenFreeMap's own (OpenFreeMap, OpenMapTiles, OpenStreetMap). */
 const DATA_ATTRIBUTION = 'Site data © OpenStreetMap contributors, © Overture Maps Foundation (ODbL)';
+/** The usual longest gap between the two clicks of a double-click (the Windows and macOS default). */
+const DOUBLE_CLICK_MS = 500;
 
 export interface MapController {
   draw: PlotDraw;
   layers: SiteLayers;
   /** The photoreal view (Google 3D Tiles), off by default. */
   photoreal: Photoreal;
+  /** Tilt, rotate, top and 3D view, back to the plot (S12). */
+  view: ViewControl;
+  /** An empty control under MapLibre's zoom and compass buttons, for the view buttons (rendered by React). */
+  viewSlot: HTMLElement;
   /** Page coordinates (CSS pixels) of a lon/lat point. */
   toScreen(p: LonLat): [number, number];
   /** Every map layer in drawing order, with its layout visibility (null when the style leaves it unset). */
@@ -62,10 +69,7 @@ export default function MapView({ store, onReady, onProblem }: Props) {
         container: container.current!,
         style: STYLE,
         // Close enough that the buildings read in 3D, and that a plot drawn here is plot-sized (under 5 ha).
-        center: [100.5648, 13.7316],
-        zoom: 17,
-        pitch: 60,
-        bearing: -15,
+        ...START_VIEW,
         attributionControl: { compact: false, customAttribution: DATA_ATTRIBUTION },
       });
     } catch (err) {
@@ -74,6 +78,16 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       return;
     }
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+    // The view buttons go right under the zoom and compass buttons, so MapLibre stacks them in its own corner.
+    const viewSlot = document.createElement('div');
+    viewSlot.className = 'maplibregl-ctrl view-slot';
+    map.addControl({ onAdd: () => viewSlot, onRemove: () => viewSlot.remove() }, 'top-right');
+    // The phone layout lifts the bottom notices clear of MapLibre's attribution, whose height depends on wrapping.
+    const attribution = map.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-bottom-right');
+    const attributionHeight = attribution
+      ? new ResizeObserver(() => document.documentElement.style.setProperty('--attrib-h', `${attribution.offsetHeight}px`))
+      : undefined;
+    if (attribution) attributionHeight?.observe(attribution);
 
     // With a listener, MapLibre reports load failures here instead of on the console.
     let loaded = false;
@@ -96,8 +110,17 @@ export default function MapView({ store, onReady, onProblem }: Props) {
       photoreal = createPhotoreal(map, undefined, (on) => layers.setPhotoreal(on));
       // Mark roads pauses corner editing, so terra-draw's midpoint handles cannot take the click.
       let roadMode = false;
+      let drawing = false;
       const sync = () => {
         const state = store.getState();
+        // A double-click on the last corner finishes the plot; it must not zoom in as well (S12).
+        if ((state.drawing !== null) !== drawing) {
+          drawing = state.drawing !== null;
+          if (drawing) map.doubleClickZoom.disable();
+          // Back on once a double-click whose first click finished the plot is over: its dblclick comes with the
+          // second click, within the usual 500 ms double-click time.
+          else setTimeout(() => store.getState().drawing === null && map.doubleClickZoom.enable(), DOUBLE_CLICK_MS);
+        }
         // terra-draw reports each plot it holds, so the store's plot is the same array. A different one came from
         // undo, redo or Clear plot (S11): terra-draw shows it, editable, without reporting it back.
         if (draw && state.plot !== draw.shown()) draw.showPlot(state.plot);
@@ -135,6 +158,8 @@ export default function MapView({ store, onReady, onProblem }: Props) {
         draw,
         layers,
         photoreal,
+        view: createViewControl(map, (ring) => layers.fitPlot(ring)),
+        viewSlot,
         toScreen(p) {
           const rect = map.getCanvasContainer().getBoundingClientRect();
           const { x, y } = map.project(p);
@@ -158,6 +183,8 @@ export default function MapView({ store, onReady, onProblem }: Props) {
 
     return () => {
       onReady(null);
+      attributionHeight?.disconnect();
+      document.documentElement.style.removeProperty('--attrib-h');
       unsubscribe?.();
       photoreal?.destroy();
       draw?.destroy();

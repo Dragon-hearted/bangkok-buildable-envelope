@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compute } from './core/compute';
 import type { EnvelopeKind } from './core/types';
 import MapView, { type MapController, type MapProblem } from './map/MapView';
@@ -7,12 +7,15 @@ import { demoPlot, type DemoId } from './state/demoPlots';
 import { loadSiteData } from './state/siteData';
 import { createSiteStore, summarize } from './state/store';
 import type { EnvelopeVisibility } from './ui/EnvelopePanel';
+import HelpCard from './ui/HelpCard';
 import { keyAction, pressable, typingIn, type KeyAction } from './ui/keys';
+import { isCompact } from './ui/layout';
 import Legend from './ui/Legend';
 import MapNotice, { PhotorealNotice } from './ui/MapNotice';
 import { GoogleAttribution, photorealShown } from './ui/PhotorealToggle';
 import ResultsCard from './ui/ResultsCard';
 import Sidebar, { type DrawControls } from './ui/Sidebar';
+import ViewControls from './ui/ViewControls';
 import ZoneBanner from './ui/ZoneBanner';
 
 /** Before the map is ready: off, or unconfigured without a key. */
@@ -31,6 +34,12 @@ export default function App() {
   const [mapProblem, setMapProblem] = useState<MapProblem | null>(null);
   const [show, setShow] = useState<EnvelopeVisibility>({ ordinary: true, highRise: true });
   const photoreal = usePhotoreal(map?.photoreal);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const closeHelp = useCallback((refocus: boolean) => {
+    setHelpOpen(false);
+    if (refocus) helpButton.current?.focus();
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -64,7 +73,9 @@ export default function App() {
     (ring: [number, number][], bearing?: number): boolean => {
       if (!map || !map.draw.setPlot(ring)) return false;
       const { plot } = store.getState();
-      if (plot) map.layers.focus(plot, bearing);
+      // On a phone the camera waits a frame: a demo collapses the sheet, and the plot is fitted above it (S12).
+      if (plot && isCompact()) requestAnimationFrame(() => map.layers.focus(plot, bearing));
+      else if (plot) map.layers.focus(plot, bearing);
       return true;
     },
     [map, store],
@@ -151,6 +162,7 @@ export default function App() {
       setFloors: (design, n) => store.setFloors(design, n),
       selectDesign: (id) => store.selectDesign(id),
       getMassing: () => map.layers.massing(),
+      getCamera: () => map.view.camera(),
       getResult() {
         store.flush();
         const { status, attribution } = map.photoreal.getState();
@@ -180,29 +192,43 @@ export default function App() {
   return (
     <>
       <MapView store={store} onReady={setMap} onProblem={onProblem} />
-      {state.plot && <ZoneBanner zone={state.zone} />}
+      {/* The zone banner, results and legend: where they always were on a desktop; stacked top left on a phone. */}
+      <div className="map-top">
+        {state.plot && <ZoneBanner zone={state.zone} />}
+        {state.plot && state.result && (
+          <ResultsCard
+            result={state.result}
+            type={state.type}
+            zone={state.zone}
+            zoneUnchecked={state.dataError !== null}
+            missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
+            designsStale={state.designsStale}
+            selected={state.selectedDesign}
+            onSelect={store.selectDesign}
+          />
+        )}
+        <Legend photoreal={photorealShown(photoreal)} />
+      </div>
       <MapNotice
         ready={map !== null}
         problem={mapProblem?.kind === 'tiles' && tilesDismissed ? null : mapProblem}
         onDismiss={() => setTilesDismissed(true)}
       />
-      <Legend photoreal={photorealShown(photoreal)} />
       <GoogleAttribution state={photoreal} />
       {photoreal.status === 'failed' && photoreal.failure && (
         <PhotorealNotice reason={photoreal.failure} onDismiss={() => map?.photoreal.set(false)} />
       )}
-      {state.plot && state.result && (
-        <ResultsCard
-          result={state.result}
-          type={state.type}
-          zone={state.zone}
-          zoneUnchecked={state.dataError !== null}
-          missingWidths={state.roadEdges.filter((e) => e.widthM === null).length}
-          designsStale={state.designsStale}
-          selected={state.selectedDesign}
-          onSelect={store.selectDesign}
+      {map && (
+        <ViewControls
+          slot={map.viewSlot}
+          view={map.view}
+          plot={state.plot}
+          helpOpen={helpOpen}
+          onHelp={() => setHelpOpen((open) => !open)}
+          helpRef={helpButton}
         />
       )}
+      {helpOpen && <HelpCard onClose={closeHelp} />}
       <Sidebar
         state={state}
         store={store}

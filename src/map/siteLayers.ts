@@ -15,6 +15,7 @@ import type { SiteState } from '../state/store';
 import { COLOURS, PHOTOREAL_COLOURS } from './colours';
 import { createDesignLayer, type MassingFloor } from './designLayer';
 import { buildingsOnPlot } from './hiddenBuildings';
+import { COMPACT_QUERY, SIDE_QUERY } from '../ui/layout';
 
 type FC = GeoJSON.FeatureCollection;
 const EMPTY: FC = { type: 'FeatureCollection', features: [] };
@@ -69,6 +70,8 @@ export interface SiteLayers {
   setPhotoreal(on: boolean): void;
   /** Move the camera onto the plot, pitched, with room for the side panel and the results card. */
   focus(ring: LonLat[], bearing?: number): void;
+  /** Fit the plot in view as focus does, keeping the tilt and bearing, animated (Back to plot, S12). */
+  fitPlot(ring: LonLat[]): void;
   /** Place the edge labels again for the current camera (after a zoom, rotation or pitch). */
   placeLabels(): void;
 }
@@ -176,6 +179,23 @@ function stationPlatforms(data: SiteData): FC {
     type: 'FeatureCollection',
     features: data.stations.filter((s) => s.geometry.type !== 'Point') as GeoJSON.Feature[],
   };
+}
+
+/**
+ * Room around the plot in the phone layout (S12), from where the panels are on screen: the sheet at the foot (or
+ * at the side, on a phone held sideways), the map controls on the right, the zone banner and results at the top.
+ */
+function compactPadding(w: number, h: number) {
+  const panel = document.querySelector('.panel')?.getBoundingClientRect();
+  const topStack = document.querySelector('.map-top')?.getBoundingClientRect().bottom ?? 0;
+  const side = window.matchMedia(SIDE_QUERY).matches;
+  const pad = side
+    ? { top: Math.max(topStack + 12, Math.round(h * 0.3)), bottom: 40, left: (panel?.right ?? 0) + 16, right: 160 }
+    : { top: Math.max(topStack + 12, Math.round(h * 0.35)), bottom: h - (panel?.top ?? h) + 16, left: 16, right: 104 };
+  // MapLibre refuses a padding that leaves no room; the plot then gets at least 80 px each way.
+  pad.top = Math.max(8, Math.min(pad.top, h - 80 - pad.bottom));
+  pad.left = Math.max(8, Math.min(pad.left, w - 80 - pad.right));
+  return pad;
 }
 
 /** Adds the site layers. Call after the style has loaded and terra-draw has started. */
@@ -315,6 +335,19 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     source('site-edge-labels').setData(labels);
   };
 
+  /** The camera that fits the plot, with room above it for a tall envelope and clear of the panels. */
+  function plotCamera(ring: LonLat[], bearing: number) {
+    if (ring.length < 3) return undefined;
+    const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
+    // The big top padding puts the plot low in the view, leaving room above it for a tall envelope; the side
+    // paddings keep it clear of the sidebar (left), the results card (top right) and the legend (bottom right).
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const padding = window.matchMedia(COMPACT_QUERY).matches
+      ? compactPadding(w, h)
+      : { top: Math.round(h * 0.53), bottom: 60, left: 420, right: Math.min(360, Math.max(120, w - 420 - 400)) };
+    return map.cameraForBounds(bounds, { padding, bearing, maxZoom: 17.7 });
+  }
+
   return {
     update(state) {
       if (state.data && state.data !== last.data) {
@@ -363,17 +396,13 @@ export function createSiteLayers(map: MapLibreMap): SiteLayers {
     },
 
     focus(ring, bearing = map.getBearing()) {
-      if (ring.length < 3) return;
-      const bounds = ring.reduce((b, p) => b.extend(p), new LngLatBounds(ring[0], ring[0]));
-      // The big top padding puts the plot low in the view, leaving room above it for a tall envelope; the side
-      // paddings keep it clear of the sidebar (left), the results card (top right) and the legend (bottom right).
-      const { clientWidth: w, clientHeight: h } = map.getContainer();
-      const camera = map.cameraForBounds(bounds, {
-        padding: { top: Math.round(h * 0.53), bottom: 60, left: 420, right: Math.min(360, Math.max(120, w - 420 - 400)) },
-        bearing,
-        maxZoom: 17.7,
-      });
+      const camera = plotCamera(ring, bearing);
       if (camera) map.jumpTo({ ...camera, pitch: 50 });
+    },
+
+    fitPlot(ring) {
+      const camera = plotCamera(ring, map.getBearing());
+      if (camera) map.easeTo({ ...camera, pitch: map.getPitch(), duration: 500 });
     },
   };
 }

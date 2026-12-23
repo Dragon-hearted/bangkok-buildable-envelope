@@ -12,6 +12,14 @@ import { cornerError, MAX_CORNERS, plotError } from '../state/plotCheck';
 import type { DrawingState } from '../state/store';
 import { COLOURS } from './colours';
 
+/**
+ * The app owns double-click zoom (MapView: off while drawing, on otherwise, S12). terra-draw turns it off whenever a
+ * mode starts, and one of its modes always runs, so before this a double-click never zoomed.
+ */
+class Adapter extends TerraDrawMapLibreGLAdapter<MapLibreMap> {
+  override setDoubleClickToZoom() {}
+}
+
 /** terra-draw refuses coordinates with more decimals than its adapter precision. */
 const PRECISION = 9;
 const round = (v: number) => Number(v.toFixed(PRECISION));
@@ -171,8 +179,21 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
   let gesture = false;
   /** The last press on the map was a finger or a pen, which aim less finely than a mouse (TOUCH_CLOSE_PX). */
   let coarse = false;
+  /** The press is MapLibre's rotate and tilt (a right button, or Ctrl): it never moves a corner (S12 W5). */
+  let turning = false;
   const pressed = (e: PointerEvent) => {
     coarse = e.pointerType !== 'mouse';
+    turning = e.button !== 0 || e.ctrlKey;
+    // terra-draw commits its preview point as the corner, and only moves it to a tap when no mouse has moved since.
+    // After a mouse hover (a laptop with a touch screen), or unstick, it sits elsewhere: on the first corner, the far
+    // tap closed the plot (S11 cycle 2 N1). So a finger or pen moves it to the tap before terra-draw sees the tap.
+    if (coarse && e.isPrimary && drawingNow() && placedCorners().length > 0) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const { lng, lat } = map.unproject([x, y]);
+      polygon.onMouseMove({ lng: round(lng), lat: round(lat), containerX: x, containerY: y, button: 'neither', heldKeys: [], isContextMenu: false });
+    }
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
@@ -279,11 +300,13 @@ export function createPlotDraw(map: MapLibreMap, events: PlotEvents): PlotDraw {
   });
 
   const draw = new TerraDraw({
-    adapter: new TerraDrawMapLibreGLAdapter({ map, coordinatePrecision: PRECISION }),
+    adapter: new Adapter({ map, coordinatePrecision: PRECISION }),
     modes: [
       polygon,
       new TerraDrawSelectMode({
         allowManualDeselection: false, // the plot stays editable
+        // A right-drag or Ctrl+drag from a corner rotates the map, as the help card says, and moves no corner.
+        pointerEvents: { rightClick: true, contextMenu: false, leftClick: true, onDragStart: () => !turning, onDrag: true, onDragEnd: true },
         keyEvents: null,
         styles: {
           selectedPolygonColor: COLOUR,

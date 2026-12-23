@@ -54,7 +54,7 @@ export default function PlotPanel({ plot, error, ready, roadMode, drawing, canUn
     <section className="plot-panel">
       <h2>Plot</h2>
       <div className="plot-actions">
-        <div className="plot-buttons">
+        <div className="plot-buttons main-buttons">
           <button type="button" onClick={draw.start} disabled={!ready}>
             Draw plot
           </button>

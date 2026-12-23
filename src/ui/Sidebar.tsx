@@ -1,9 +1,11 @@
+import { useEffect, useRef, useState } from 'react';
 import type { EnvelopeKind } from '../core/types';
 import type { PhotorealState } from '../map/photoreal';
 import type { DemoId } from '../state/demoPlots';
 import type { SiteState, SiteStore } from '../state/store';
 import DesignPanel from './DesignPanel';
 import EnvelopePanel, { type EnvelopeVisibility } from './EnvelopePanel';
+import { useCompact, usePublishHeight } from './layout';
 import PhotorealToggle from './PhotorealToggle';
 import PlotPanel from './PlotPanel';
 import RoadEdgesPanel from './RoadEdgesPanel';
@@ -69,8 +71,31 @@ function DataStatus({ state }: { state: SiteState }) {
 
 export default function Sidebar({ state, store, ready, draw, onDemo, show, onShow, photoreal, onPhotoreal }: Props) {
   const { plot } = state;
+  // On a phone the sidebar is a bottom sheet (S12): collapsed, it shows the title and the plot buttons over the map.
+  const compact = useCompact();
+  const [expanded, setExpanded] = useState(false);
+  const drawing = state.drawing !== null;
+  // While drawing, taps must reach the map: the sheet folds down to the drawing's own buttons.
+  useEffect(() => {
+    if (drawing) setExpanded(false);
+  }, [drawing]);
+  const sheet = useRef<HTMLElement>(null);
+  // The attribution, the legend and the camera fit sit above it.
+  usePublishHeight(sheet, '--sheet-h', compact);
+  const classes = ['panel', expanded ? 'expanded' : 'collapsed', drawing && 'is-drawing', plot && 'has-plot'].filter(Boolean).join(' ');
   return (
-    <aside className="panel" aria-label="Inputs and details">
+    <aside className={classes} aria-label="Inputs and details" ref={sheet}>
+      <button
+        type="button"
+        className="sheet-toggle"
+        aria-expanded={expanded}
+        title={expanded ? 'Fold the sheet down to show more of the map' : 'Road edges, building type, site, envelope, designs and rules'}
+        data-testid="sheet-toggle"
+        onClick={() => setExpanded((open) => !open)}
+      >
+        <span className="sheet-grip" aria-hidden="true" />
+        {expanded ? 'Hide details' : 'Show details'}
+      </button>
       <header>
         <h1>Bangkok buildable envelope</h1>
         <p className="subtitle">Zone ย.10-7 · Asok / Phrom Phong · 2013 Bangkok plan</p>
@@ -86,7 +111,10 @@ export default function Sidebar({ state, store, ready, draw, onDemo, show, onSho
         canUndo={state.canUndo}
         canRedo={state.canRedo}
         draw={draw}
-        onDemo={onDemo}
+        onDemo={(id) => {
+          setExpanded(false); // the plot, its envelope and the result then show on the map
+          onDemo(id);
+        }}
         onUndo={store.undo}
         onRedo={store.redo}
         onClear={store.clearPlot}

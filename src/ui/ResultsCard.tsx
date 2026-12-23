@@ -1,5 +1,6 @@
 // The key numbers, top right over the map, so they stay in view while the sidebar scrolls (S5 W4): the scope, max
 // floor area, both envelope heights, and designs A and B (a click shows that design on the map).
+import { useState } from 'react';
 import type { BuildingType, Design, DesignId, Envelope, SiteResult, ZoneStatus } from '../core/types';
 import { title } from './DesignPanel';
 import { GeometryAlert } from './EnvelopePanel';
@@ -100,44 +101,61 @@ export default function ResultsCard({
   selected,
   onSelect,
 }: Props) {
+  // On a phone the card folds to one line (S12): the max floor area and a Show button. A desktop shows it all.
+  const [open, setOpen] = useState(false);
   return (
-    <aside className="results" aria-label="Key results" data-testid="results-card">
+    <aside className={`results${open ? ' open' : ''}`} aria-label="Key results" data-testid="results-card">
       <header>
         <h2>Result</h2>
-        <span className="muted">
+        <span className="muted results-meta">
           {TYPE_LABEL[type]} · {area(result.plotAreaM2)} plot
         </span>
+        <span className="results-summary" data-testid="results-summary">
+          {area(result.maxGfaM2)} max floor area
+        </span>
+        <button
+          type="button"
+          className="results-toggle"
+          aria-expanded={open}
+          aria-controls="results-body"
+          data-testid="results-toggle"
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Hide' : 'Show'}
+        </button>
       </header>
-      <Scope zone={zone} zoneUnchecked={zoneUnchecked} />
-      <Preview result={result} />
-      <GeometryAlert result={result} announce />
-      <dl>
-        <dt>Max floor area</dt>
-        <dd data-testid="results-max-gfa">
-          {area(result.maxGfaM2)} <span className="muted">(FAR 8)</span>
-        </dd>
-        <dt>Ordinary envelope</dt>
-        <dd data-testid="results-ordinary">{ordinaryText(result.envelope.ordinary)}</dd>
-        <dt>High-rise envelope</dt>
-        <dd data-testid="results-highrise">{highRiseText(result, missingWidths)}</dd>
-      </dl>
-      <div className={`result-designs${designsStale ? ' stale' : ''}`} aria-busy={designsStale}>
-        {designsStale && (
-          <p className="hint" data-testid="results-designs-stale">
-            Designs update when you let go: this plot is slow to fit floors to.
+      <div className="results-body" id="results-body">
+        <Scope zone={zone} zoneUnchecked={zoneUnchecked} />
+        <Preview result={result} />
+        <GeometryAlert result={result} announce />
+        <dl>
+          <dt>Max floor area</dt>
+          <dd data-testid="results-max-gfa">
+            {area(result.maxGfaM2)} <span className="muted">(FAR 8)</span>
+          </dd>
+          <dt>Ordinary envelope</dt>
+          <dd data-testid="results-ordinary">{ordinaryText(result.envelope.ordinary)}</dd>
+          <dt>High-rise envelope</dt>
+          <dd data-testid="results-highrise">{highRiseText(result, missingWidths)}</dd>
+        </dl>
+        <div className={`result-designs${designsStale ? ' stale' : ''}`} aria-busy={designsStale}>
+          {designsStale && (
+            <p className="hint" data-testid="results-designs-stale">
+              Designs update when you let go: this plot is slow to fit floors to.
+            </p>
+          )}
+          {result.designs.map((d) => (
+            <DesignRow key={d.id} d={d} on={d.id === selected} onSelect={() => onSelect(d.id)} />
+          ))}
+        </div>
+        {!result.site.roadGroups.length && (
+          <p className="hint" data-testid="results-no-road">
+            {missingWidths
+              ? 'A road edge has no usable width yet: enter it under Road edges. Until then the road rules are off.'
+              : 'No road edge yet: mark the edges that face a road for the road setbacks, the 2x plane and high-rise access.'}
           </p>
         )}
-        {result.designs.map((d) => (
-          <DesignRow key={d.id} d={d} on={d.id === selected} onSelect={() => onSelect(d.id)} />
-        ))}
       </div>
-      {!result.site.roadGroups.length && (
-        <p className="hint" data-testid="results-no-road">
-          {missingWidths
-            ? 'A road edge has no usable width yet: enter it under Road edges. Until then the road rules are off.'
-            : 'No road edge yet: mark the edges that face a road for the road setbacks, the 2x plane and high-rise access.'}
-        </p>
-      )}
     </aside>
   );
 }

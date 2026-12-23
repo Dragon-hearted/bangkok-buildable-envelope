@@ -33,7 +33,7 @@
   <!-- ===== HEADER + UPDATABLE METADATA ===== -->
   <header>
     <h1>Plan: Bangkok buildable envelope tool (zone ย.10-7)</h1>
-    <p><strong>Progress:</strong> 12/13 slices complete · <strong>Status:</strong> S11 complete; S12 navigation and mobile in progress; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
+    <p><strong>Progress:</strong> 13/15 slices complete · <strong>Status:</strong> S12 complete; S13 and S14 in progress in parallel; C5 code freeze 23 Dec 18:00 IST; C6 submission review · <strong>Part:</strong> single · <strong>Build:</strong> <code>/build-plan specs/bangkok-buildable-envelope/plan.md</code></p>
     <details class="meta">
       <summary>Metadata</summary>
       <dl>
@@ -310,7 +310,7 @@
     </div>
 
     <div class="phase">
-      <h3><code class="status">[]</code> Phase S12: Navigation help and mobile (added 23 Dec after candidate review)</h3>
+      <h3><code class="status">[x]</code> Phase S12: Navigation help and mobile (added 23 Dec after candidate review)</h3>
       <p>Blocked by: S11. Tier: balanced.</p>
       <h4>1. Navigation</h4>
       <ul class="checklist">
@@ -325,6 +325,25 @@
         <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code> — desktop layout and every existing test unchanged</li>
       </ul>
       <div class="loop">🔁 <strong>Do not exit this phase until every box above is checked.</strong> If any command fails, fix the cause and re-run — loop until all pass.</div>
+    </div>
+    <div class="phase">
+      <h3><code class="status">[wip]</code> Phase S13: Envelope edges and design tint (added 23 Dec, candidate-approved)</h3>
+      <p>Blocked by: S9. Tier: balanced. Parallel, in its own worktree (branch envelope-look).</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> An edge line at each envelope's footprint and at the top of each height step, in both looks; it follows the visibility switches, rule previews and the type change; a corner drag does not slow down</li>
+        <li><code class="status">[]</code> With photoreal on and a design shown, the massing reads true orange; checked in a screenshot in both looks</li>
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code></li>
+      </ul>
+    </div>
+
+    <div class="phase">
+      <h3><code class="status">[wip]</code> Phase S14: Self-hosted Draco decoder (added 23 Dec, candidate-approved)</h3>
+      <p>Blocked by: S9. Tier: balanced. Parallel, in its own worktree (branch draco-selfhost).</p>
+      <ul class="checklist">
+        <li><code class="status">[]</code> With photoreal on, every request goes to the page's origin or tile.googleapis.com, and a Draco-compressed tile decodes (e2e test)</li>
+        <li><code class="status">[]</code> The default bundle grows by under 2 kB gzip</li>
+        <li><code class="status">[]</code> <code>npm run typecheck &amp;&amp; npm test &amp;&amp; npm run build &amp;&amp; npx playwright test</code></li>
+      </ul>
     </div>
   </section>
 
@@ -482,6 +501,14 @@
         <li>Built: a per-click crossing check that keeps the drawing; Undo corner, Finish plot and Cancel with keys; the old plot kept until a new one is accepted; snapshot undo and redo of every input, capped at 100 steps; Clear plot; a 10 px mouse and 22 px touch close distance (terra-draw's default was 40 px).</li>
         <li>Two validation cycles: S11.md (PASS, 4 warnings, all fixed by the builder) and S11-cycle2.md (PASS, 1 warning, N1: on a mouse plus touchscreen device a far tap can close the plot; it goes to S12).</li>
         <li><code>e2e/break-perf.spec.ts</code> now runs in its own Playwright project after the others. Under CPU contention its compute count failed on HEAD too, so this is not an S11 regression.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>2026-12-23T13:55+05:30 — S12 navigation help and phone layout</summary>
+      <ul>
+        <li>Built: view buttons (tilt by 15°, rotate by 30°, 2D, 3D, Back to plot); a Help card listing only checked gestures, with Touch first on phones; a phone layout with a bottom sheet that folds while drawing, a side panel when the phone is sideways, a one-line results strip, the legend folded, attributions above the sheet and 44 px targets; and the S11 N1 far-tap fix.</li>
+        <li>Beyond the brief: double-click zoom works again outside drawing; a right-drag or Ctrl+drag from a plot corner rotates the map; from 761 to 1199 px the zone banner sits above the results card.</li>
+        <li>Two validation cycles: S12.md (FAIL, 1 critical: attribution over the view buttons with the sheet open, plus 5 warnings, all fixed) and S12-cycle2.md (PASS, 2 minor follow-ups: very short 320 px windows; an open legend next to an open results card at 568x320).</li>
       </ul>
     </details>
   </section>

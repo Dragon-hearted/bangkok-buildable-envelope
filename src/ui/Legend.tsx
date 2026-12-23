@@ -1,6 +1,7 @@
-// What each colour on the map means. Bottom right, over the map, always available.
-import type { CSSProperties } from 'react';
+// What each colour on the map means. Bottom right, over the map, always available (on a phone, top left, folded).
+import { useEffect, useState, type CSSProperties } from 'react';
 import { COLOURS, PHOTOREAL_COLOURS } from '../map/colours';
+import { useCompact } from './layout';
 
 const fill = (background: string, opacity = 1): CSSProperties => ({ background, opacity });
 
@@ -30,8 +31,17 @@ export default function Legend({ photoreal = false }: { photoreal?: boolean }) {
   const items = photoreal
     ? ITEMS.filter((i) => !CONTEXT_BUILDINGS.has(i.key)).map((i) => ({ ...i, swatch: PHOTOREAL_SWATCH[i.key] ?? i.swatch }))
     : ITEMS;
+  // Open on a desktop; on a phone folded behind its Legend button, so it does not cover the map (S12).
+  const compact = useCompact();
+  const [open, setOpen] = useState(!compact);
+  useEffect(() => setOpen(!compact), [compact]);
   return (
-    <details className={`map-legend${photoreal ? ' photoreal' : ''}`} open data-testid="legend">
+    <details
+      className={`map-legend${photoreal ? ' photoreal' : ''}`}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      data-testid="legend"
+    >
       <summary>Legend</summary>
       {photoreal && (
         <p className="legend-view" data-testid="legend-photoreal">

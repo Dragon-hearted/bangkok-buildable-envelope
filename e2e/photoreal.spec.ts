@@ -24,6 +24,7 @@ interface Site {
   toScreen(p: [number, number]): [number, number];
   photorealProject(p: [number, number]): [number, number] | null;
   photorealLift(): number[];
+  getCamera(): { pitch: number; bearing: number };
   whenIdle(): Promise<void>;
 }
 type Win = { __site: Site };
@@ -526,6 +527,83 @@ test.describe('with a key, Google answered by the fixture', () => {
     await click([560, 480]);
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('vertex-count')).toHaveText('4');
+  });
+
+  test('the view buttons with photoreal on: each moves the camera, and deck.gl draws every point where MapLibre does (S12)', async ({ page }) => {
+    await routeGoogle(page);
+    await site(page).loadDemo('sukhumvit');
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    const points: [number, number][] = [
+      [100.5648, 13.7316],
+      [100.5643, 13.7339],
+      [100.5655, 13.7298],
+      [100.5672, 13.7322],
+    ];
+    const camera = () => page.evaluate(() => (window as unknown as Win).__site.getCamera());
+    const turn = (a: number, b: number) => ((((a - b) % 360) + 540) % 360) - 180;
+    const presses: { id: string; check(c: { pitch: number; bearing: number }, before: { pitch: number; bearing: number }): void }[] = [
+      { id: 'view-top', check: (c) => [c.pitch, turn(c.bearing, 0)].forEach((v) => expect(v).toBeCloseTo(0, 3)) },
+      { id: 'view-rotate-right', check: (c, b) => expect(turn(c.bearing, b.bearing)).toBeCloseTo(30, 1) },
+      { id: 'view-3d', check: (c) => [c.pitch - 60, turn(c.bearing, -15)].forEach((v) => expect(v).toBeCloseTo(0, 3)) },
+      { id: 'view-tilt-down', check: (c, b) => expect(c.pitch).toBeCloseTo(b.pitch - 15, 1) },
+      { id: 'view-rotate-left', check: (c, b) => expect(turn(c.bearing, b.bearing)).toBeCloseTo(-30, 1) },
+      { id: 'view-to-plot', check: (c, b) => [c.pitch - b.pitch, turn(c.bearing, b.bearing)].forEach((v) => expect(v).toBeCloseTo(0, 3)) },
+    ];
+    for (const { id, check } of presses) {
+      const before = await camera();
+      await page.getByTestId(id).click();
+      await settle(page);
+      check(await camera(), before);
+      for (const { deck, map } of await site(page).projections(points)) {
+        expect(deck, id).not.toBeNull();
+        expect(Math.hypot(deck![0] - map[0], deck![1] - map[1]), `${id}: deck ${deck} vs map ${map}`).toBeLessThan(0.5);
+      }
+    }
+    expect(await status(page)).toBe('on');
+    await site(page).setPhotoreal(false);
+  });
+
+  test("on a phone (390 x 844) with photoreal on: Google's line and the map attribution sit above the sheet, uncovered (S12)", async ({ page }) => {
+    await routeGoogle(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await site(page).loadDemo('corner');
+    await site(page).setPhotoreal(true);
+    await expect.poll(() => status(page), { timeout: 30_000 }).toBe('on');
+    const fit = () =>
+      page.evaluate(() => {
+        const line = document.querySelector<HTMLElement>('[data-testid="photoreal-attribution"]')!;
+        const attribution = document.querySelector<HTMLElement>('.maplibregl-ctrl-attrib')!;
+        const sheet = document.querySelector('.panel')!.getBoundingClientRect();
+        // Nothing on top at its left end, middle or right end (the map controls are on the right).
+        const onTop = (el: HTMLElement) => {
+          const r = el.getBoundingClientRect();
+          return [r.left + 3, r.left + r.width / 2, r.right - 3].every((x) => {
+            const hit = document.elementFromPoint(x, r.top + r.height / 2);
+            return hit !== null && el.contains(hit);
+          });
+        };
+        const l = line.getBoundingClientRect();
+        const a = attribution.getBoundingClientRect();
+        return {
+          lineOnTop: onTop(line),
+          attributionOnTop: onTop(attribution),
+          lineAboveSheet: l.bottom <= sheet.top + 0.5,
+          attributionAboveLine: a.bottom <= l.top + 0.5,
+          lineInView: l.left >= 0 && l.right <= innerWidth + 0.5 && l.top >= 0,
+          unclipped: line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight,
+          noSidewaysScroll: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+    const all = { lineOnTop: true, attributionOnTop: true, lineAboveSheet: true, attributionAboveLine: true, lineInView: true, unclipped: true, noSidewaysScroll: true };
+    await expect.poll(fit, { message: 'sheet folded' }).toEqual(all);
+    await expect(page.getByTestId('google-maps')).toBeVisible();
+    // Opened, the sheet takes the attributions up with it.
+    await page.getByTestId('sheet-toggle').click();
+    await expect.poll(fit, { message: 'sheet open' }).toEqual(all);
+    await settle(page);
+    await page.screenshot({ path: 'e2e/screenshots/s12-photoreal-phone.png' });
+    await site(page).setPhotoreal(false);
   });
 
   const cases: { name: string; root?: Answer; tiles?: Answer; reason: string; console?: RegExp }[] = [

@@ -1,5 +1,6 @@
 import type { RuleId } from './core/rules/data';
 import type { BuildingType, DesignId } from './core/types';
+import type { Camera } from './map/camera';
 import type { MassingFloor } from './map/designLayer';
 import type { PhotorealStatus } from './map/photoreal';
 import type { DemoId } from './state/demoPlots';
@@ -31,6 +32,8 @@ declare global {
       selectDesign(id: DesignId): void;
       /** The design floors rendered on the map now. */
       getMassing(): MassingFloor[];
+      /** The camera now (read only, S12): pitch and bearing in degrees, the zoom, the centre, the pitch range. */
+      getCamera(): Camera;
       /** Runs any pending recompute, then returns a JSON-safe summary, with the photoreal view's state. */
       getResult(): ResultSummary & { photoreal: PhotorealStatus; photorealAttribution: string };
       /** Turn the photoreal view (Google 3D Tiles) on or off, as the toggle does. Ignored without a key. loadTimeoutMs
