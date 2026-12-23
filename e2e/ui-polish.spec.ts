@@ -625,7 +625,6 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
       test.use(width === 390 ? { viewport: { width, height }, hasTouch: true, isMobile: true } : { viewport: { width, height } });
 
       test('empty, drawing, a result, every section open, and the View menu', async ({ page }) => {
-        const phone = width === 390;
         await open(page);
         await expect.poll(() => layout(page), { message: 'empty' }).toEqual(CLEAR);
         await page.getByRole('button', { name: 'Draw plot' }).click();
@@ -659,7 +658,7 @@ test.describe('no overlap and no sideways scroll (section 10)', () => {
         await closeSection(page, 'view');
 
         // Every section of the panel open: it scrolls inside itself, down only.
-        for (const id of SECTIONS) if (id !== 'view') if (!phone || id !== 'more' || (await page.getByTestId('open-more').count())) await openSection(page, id);
+        for (const id of SECTIONS) if (id !== 'view') await openSection(page, id);
         await expect.poll(() => layout(page), { message: 'every section open' }).toEqual(CLEAR);
       });
     });
